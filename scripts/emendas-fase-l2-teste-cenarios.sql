@@ -49,12 +49,14 @@ BEGIN
  BEGIN PERFORM public.emenda_k_confirmar_envio(d,'211','https://example.org/211','2026-01-01'); RAISE EXCEPTION 'Envio antigo aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN PERFORM public.emenda_k_confirmar_envio(n,'213','https://example.org/213','2026-01-01'); RAISE EXCEPTION 'Envio antes da reconferência aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
  PERFORM public.emenda_subempenho_assinar(n,g,'Pessoa Reconferida','Cargo Sintético','212','https://example.org/212','2026-01-01');
- IF NOT public.emenda_k_confirmar_envio(n,'213','https://example.org/213','2026-01-01') OR (SELECT status FROM public.emenda_subempenhos WHERE id=sub)<>'em_liquidacao' THEN RAISE EXCEPTION 'Confirmação K3 não avançou'; END IF;
+ IF NOT public.emenda_k_confirmar_envio(n,'213','https://example.org/213','2026-01-01') THEN RAISE EXCEPTION 'RPC K3 não confirmou'; END IF;
+ IF (SELECT status FROM public.emenda_subempenhos WHERE id=sub)<>'em_liquidacao' THEN RAISE EXCEPTION 'Confirmação K3 não avançou'; END IF;
  a:=public.emenda_subempenho_documentar(sub,'aviso_subempenho','220','https://example.org/220','2026-01-01',100.00);
  SELECT to_jsonb(x) INTO antigo FROM public.emenda_subempenhos x WHERE id=sub;
  novo_aviso:=public.emenda_l_substituir_documento(a,'221','https://example.org/221','2026-01-01','Correção de referência documental','REV4','https://example.org/rev4',true,gen_random_uuid());
  IF (SELECT valor_documentado FROM public.emenda_subempenho_documentos WHERE id=novo_aviso)<>100.00 OR (SELECT to_jsonb(x) FROM public.emenda_subempenhos x WHERE id=sub) IS DISTINCT FROM antigo THEN RAISE EXCEPTION 'Valor ou estado alterado pela revisão'; END IF;
  BEGIN PERFORM public.emenda_subempenho_concluir_etapa(sub,'aviso_subempenho'); RAISE EXCEPTION 'Cliente obsoleto concluiu aviso sem versão'; EXCEPTION WHEN check_violation THEN NULL; END;
- IF NOT public.emenda_l_concluir_documento(novo_aviso) OR (SELECT valor_subempenhado FROM public.emenda_subempenhos WHERE id=sub)<>100.00 THEN RAISE EXCEPTION 'Conclusão de aviso incorreta'; END IF;
+ IF NOT public.emenda_l_concluir_documento(novo_aviso) THEN RAISE EXCEPTION 'RPC aviso não concluiu'; END IF;
+ IF (SELECT valor_subempenhado FROM public.emenda_subempenhos WHERE id=sub)<>100.00 THEN RAISE EXCEPTION 'Conclusão de aviso incorreta'; END IF;
 END $test$;
 RESET ROLE;
