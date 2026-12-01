@@ -35,7 +35,8 @@ describe("Emendas · experiência operacional simplificada",()=>{
   expect(flow).toContain("onAbrirLimites");
  });
  it("rascunho não depende da matriz; documento e conclusão continuam protegidos",()=>{
-  expect(flow).toContain("const podeCriar=podeEditar&&!!aloc");
+  expect(flow).toContain("const podeCriar=podeEditar&&neDisponivel&&!g.declarada_sem_execucao&&saldo!==null&&saldo>0");
+  expect(flow).toContain("faseIAtiva(ne)");
   expect(flow).not.toContain("podeCriar=podeEditar&&matrizPronta");
   expect(flow).toContain("const podeRegistrar=podeEditar&&habilitada&&politicaAtiva&&!documento");
   expect(flow).toContain("emenda_subempenho_documentar");
