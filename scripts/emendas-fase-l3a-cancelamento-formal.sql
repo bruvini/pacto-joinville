@@ -59,7 +59,7 @@ BEGIN
  IF auth.uid() IS NULL OR NOT coalesce(public.has_any_role(auth.uid(),ARRAY['admin'::public.app_role]),false)
  THEN RAISE EXCEPTION 'Cancelamento formal exige administrador.' USING ERRCODE='42501'; END IF;
  IF c.id IS NULL OR c.registrado_por IS DISTINCT FROM auth.uid() OR c.snapshot_anterior->'subempenho' IS DISTINCT FROM to_jsonb(a)
- OR c.valor_anterior IS DISTINCT FROM CASE WHEN a.status='subempenhado' THEN a.valor_subempenhado ELSE a.valor_solicitado END
+ OR c.valor_anterior IS DISTINCT FROM (CASE WHEN a.status='subempenhado' THEN a.valor_subempenhado ELSE a.valor_solicitado END)
  OR n.status<>'cancelado' OR n.valor_subempenhado IS NOT NULL OR n.motivo_cancelamento IS DISTINCT FROM c.motivo
  OR (to_jsonb(n)-ARRAY['status','valor_subempenhado','motivo_cancelamento','atualizado_em']) IS DISTINCT FROM (to_jsonb(a)-ARRAY['status','valor_subempenhado','motivo_cancelamento','atualizado_em'])
  OR a.status='cancelado' OR public.emenda_l3_tem_pagamentos(a.id)
