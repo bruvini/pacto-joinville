@@ -1,3 +1,4 @@
+import {RetificacaoLinkDocumentoEmenda} from "@/components/emendas/RetificacaoLinkDocumentoEmenda";
 import {useMatrizInstitucionalEmenda} from '@/hooks/useMatrizInstitucionalEmenda';
 import {useRascunhoDocumentoEmenda} from "@/hooks/useRascunhoDocumentoEmenda";
 import {CampoNumeroSei,CampoLinkSei,CabecalhoEtapaFinanceira,EstadoDocumentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
@@ -196,7 +197,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
         Nenhuma solicitação de subempenho para esta competência.
        </p>}
        {subs.map(sub=><SubempenhoCard key={sub.id} sub={sub}
-        aloc={aloc} matrizes={dados.data!.pol} institucionalAtiva={!!vigente}
+        aloc={aloc} matrizes={dados.data!.pol} institucionalAtiva={!!vigente} podeAdministrar={podeAdministrar}
         onConfigurar={abrirConfiguracao}
         docs={dados.data!.docs.filter(d=>d.subempenho_id===sub.id)}
         assinaturas={dados.data!.ass.filter(a=>a.subempenho_id===sub.id)}
@@ -220,9 +221,9 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  </section>;
 }
 
-function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,onAtualizar}:{
+function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,podeAdministrar,onAtualizar}:{
  sub:Sub;aloc?:Aloc;docs:Doc[];assinaturas:Ass[];matrizes:Politica[];institucionalAtiva:boolean;
- onConfigurar:()=>void;podeEditar:boolean;onAtualizar:()=>Promise<void>;
+ onConfigurar:()=>void;podeEditar:boolean;podeAdministrar:boolean;onAtualizar:()=>Promise<void>;
 }){
  const [motivo,setMotivo]=useState("");
  const [aberto,setAberto]=useState(sub.status!=="subempenhado");
@@ -274,7 +275,7 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
       onConfigurar={onConfigurar}
       documento={docs.find(d=>d.tipo===tipo)}
       assinaturas={assinaturas.filter(a=>a.documento_id===docs.find(d=>d.tipo===tipo)?.id)}
-      podeEditar={podeEditar} onAtualizar={onAtualizar}/>)}
+      podeEditar={podeEditar} podeAdministrar={podeAdministrar} onAtualizar={onAtualizar}/>)}
     </Accordion>
     {sub.status==="subempenhado"&&<PainelPagamentosEmenda
      subempenhoId={sub.id} emendaId={sub.emenda_id}
@@ -298,9 +299,9 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
  </article>;
 }
 
-function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtualizar,politicaAtiva,onConfigurar,matriz}:{
+function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAdministrar,onAtualizar,politicaAtiva,onConfigurar,matriz}:{
  sub:Sub;tipo:TipoDocumentoEmenda;titulo:string;documento?:Doc;
- assinaturas:Ass[];podeEditar:boolean;onAtualizar:()=>Promise<void>;
+ assinaturas:Ass[];podeEditar:boolean;podeAdministrar:boolean;onAtualizar:()=>Promise<void>;
  politicaAtiva:boolean;onConfigurar:()=>void;matriz?:Politica;
 }){
  const rascunho=useRascunhoDocumentoEmenda(sub.id,tipo,podeEditar&&sub.status===avancos[tipo].antes&&!documento,hoje());
@@ -417,6 +418,7 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
    </Button>
   </div>:null}
   {documento&&<div className="space-y-2 border-t pt-3">
+   <RetificacaoLinkDocumentoEmenda documento={documento} podeAdministrar={podeAdministrar&&podeEditar} onAtualizar={onAtualizar}/>
    <h5 className="text-xs font-semibold">Assinaturas conferidas</h5>
    {matriz?.grupos_obrigatorios.includes(GRUPO_COMISSAO_SUBEMPENHO)?
     <AssinaturasSubempenhoEmenda documento={documento} matriz={matriz}

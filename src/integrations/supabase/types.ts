@@ -3795,6 +3795,12 @@ export type Database = {
           },
         ]
       }
+      emenda_subempenho_retificacoes: {
+        Row: { id: string; emenda_id: string; subempenho_id: string; documento_id: string; versao: number; anterior_id: string | null; link_anterior: string; link_novo: string; motivo: string; numero_sei_conferido: string; data_documento_conferida: string; registrado_por: string; registrado_em: string }
+        Insert: { id: string; emenda_id: string; subempenho_id: string; documento_id: string; versao: number; anterior_id?: string | null; link_anterior: string; link_novo: string; motivo: string; numero_sei_conferido: string; data_documento_conferida: string; registrado_por: string; registrado_em?: string }
+        Update: never
+        Relationships: []
+      }
       emenda_subempenho_rascunhos: {
         Row: { subempenho_id: string; emenda_id: string; tipo: string; campos: Json; versao: number; atualizado_por: string; atualizado_em: string }
         Insert: { subempenho_id: string; emenda_id: string; tipo: string; campos: Json; versao: number; atualizado_por: string; atualizado_em?: string }
@@ -8187,6 +8193,7 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_l_retificar_link: { Args: { p_documento: string; p_versao_esperada: number; p_link_novo: string; p_motivo: string; p_numero_sei: string; p_data_documento: string; p_mesmo_documento: boolean; p_chave: string }; Returns: string }
       emenda_k_rascunho_salvar: { Args: { p_subempenho: string; p_tipo: string; p_versao: number; p_campos: Json }; Returns: number }
       emenda_k_documentar_rascunho: { Args: { p_subempenho: string; p_tipo: string; p_versao: number }; Returns: string }
       emenda_k_confirmar_envio: { Args: { p_documento: string; p_numero_sei: string; p_link_sei: string; p_data: string }; Returns: boolean }
