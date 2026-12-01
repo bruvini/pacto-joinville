@@ -1,3 +1,4 @@
+import {SeletorSignatarioFinanceiro,NomeManualAssinaturaFinanceira} from "@/components/financeiro/PrimitivasFinanceiras";
 import { CheckCircle2, X } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -245,74 +246,17 @@ export function AssinaturasSolicitacaoEmpenhoPvh({
                   {slot.obrigatoria ? "Pendente" : "Opcional · não registrada"}
                 </p>
               ) : slot.manual ? (
-                <>
-                  <Input
-                    className="h-8 text-xs"
-                    value={manual[slot.key] ?? ""}
-                    placeholder="Digite ou selecione um nome já registrado"
-                    list={`pvh-historico-${empenhoId}-${slot.key}`}
-                    onChange={(e) =>
-                      setManual({
-                        ...manual,
-                        [slot.key]: e.target.value,
-                      })
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        registrarManual(
-                          slot,
-                          manual[slot.key] ?? "",
-                        );
-                      }
-                    }}
-                    onBlur={() =>
-                      registrarManual(
-                        slot,
-                        manual[slot.key] ?? "",
-                      )
-                    }
-                  />
-                  <datalist id={`pvh-historico-${empenhoId}-${slot.key}`}>
-                    {(historicoManual.data ?? [])
-                      .filter((item) => item.slot === "comissao")
-                      .map((item) => (
-                        <option key={item.nome} value={item.nome} />
-                      ))}
-                  </datalist>
-                </>
+                <NomeManualAssinaturaFinanceira nome={manual[slot.key]??""}
+                 onChange={nome=>setManual(atual=>({...atual,[slot.key]:nome}))}
+                 historico={(historicoManual.data??[]).filter(i=>i.slot==="comissao").map(i=>i.nome)}
+                 pendente={registrar.isPending} onConfirmar={async()=>{
+                  const nome=(manual[slot.key]??"").trim();
+                  if(!nome||usados.has(nome)){toast.error("Este nome já foi registrado nesta Solicitação de NE ou está vazio.");return;}
+                  await registrar.mutateAsync({slot,nome,cargo:slot.cargoManual??"Membro da Comissão de Gestão e Controle de Despesa",codigoSei:null});
+                 }}/>
               ) : elegiveis.length ? (
-                <Select
-                  value=""
-                  onValueChange={(id) => {
-                    const pessoa = elegiveis.find(
-                      (item) => item.id === id,
-                    );
-                    if (!pessoa) return;
-
-                    registrar.mutate({
-                      slot,
-                      nome: pessoa.nome_servidor,
-                      cargo: pessoa.cargo,
-                      codigoSei: pessoa.codigo_sei ?? null,
-                    });
-                  }}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Selecionar signatário" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {elegiveis.map((pessoa) => (
-                      <SelectItem key={pessoa.id} value={pessoa.id}>
-                        {pessoa.nome_servidor}
-                        <span className="text-muted-foreground">
-                          {" · "}
-                          {pessoa.cargo}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SeletorSignatarioFinanceiro pessoas={elegiveis} mostrarCargo pendente={registrar.isPending}
+                 onConfirmar={pessoa=>registrar.mutateAsync({slot,nome:pessoa.nome_servidor,cargo:pessoa.cargo,codigoSei:pessoa.codigo_sei??null})}/>
               ) : (
                 <p className="text-[10px] leading-tight text-muted-foreground">
                   Sem signatário elegível cadastrado em Configurações → Signatários.

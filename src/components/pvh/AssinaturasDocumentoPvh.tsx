@@ -1,3 +1,4 @@
+import {SeletorSignatarioFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import { CheckCircle2, X } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -167,25 +168,8 @@ export function AssinaturasDocumentoPvh({
               {podeEditar && !preenchido && (
                 <div className="mt-2">
                   {elegiveis.length ? (
-                    <Select
-                      value=""
-                      onValueChange={(id) => {
-                        const pessoa = elegiveis.find((item) => item.id === id);
-                        if (pessoa) registrar.mutate({ slot, pessoa });
-                      }}
-                    >
-                      <SelectTrigger className="h-8 text-xs">
-                        <SelectValue placeholder="Selecionar signatário" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {elegiveis.map((pessoa) => (
-                          <SelectItem key={pessoa.id} value={pessoa.id}>
-                            {pessoa.nome_servidor}
-                            <span className="text-muted-foreground"> · {pessoa.cargo}</span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <SeletorSignatarioFinanceiro pessoas={elegiveis} mostrarCargo pendente={registrar.isPending}
+                     onConfirmar={pessoa=>registrar.mutateAsync({slot,pessoa})}/>
                   ) : (
                     <p className="text-[10px] text-muted-foreground">
                       Nenhum signatário elegível em Configurações → Signatários.

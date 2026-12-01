@@ -22,6 +22,7 @@ export function useHistoricoAssinaturasManuais() {
         { data: piso, error: erroPiso },
         { data: empenhosPvh, error: erroEmpenhos },
         { data: subempenhosPvh, error: erroSubempenhos },
+        { data: emendas, error: erroEmendas },
         { data: overrides, error: erroOverrides },
       ] = await Promise.all([
         supabase
@@ -36,6 +37,7 @@ export function useHistoricoAssinaturasManuais() {
         supabase
           .from("pvh_subempenho_assinaturas")
           .select("assinante_nome,slot"),
+        supabase.from("emenda_subempenho_assinaturas").select("signatario_nome,grupo"),
         supabase
           .from("assinaturas_manual_override")
           .select("nome_original,nome_novo,oculto"),
@@ -46,6 +48,7 @@ export function useHistoricoAssinaturasManuais() {
         erroPiso ||
         erroEmpenhos ||
         erroSubempenhos ||
+        erroEmendas ||
         erroOverrides;
       if (erro) throw erro;
 
@@ -90,6 +93,10 @@ export function useHistoricoAssinaturasManuais() {
         adicionar(item.assinante_nome, item.slot);
       }
 
+      for(const item of emendas??[]){
+        if(item.grupo==="Membro da Comissão de Gestão e Controle de Despesa")adicionar(item.signatario_nome,"comissao");
+        else if(item.grupo==="SEFAZ")adicionar(item.signatario_nome,"sefaz");
+      }
       return itens.sort((a, b) =>
         a.nome.localeCompare(b.nome, "pt-BR"),
       );

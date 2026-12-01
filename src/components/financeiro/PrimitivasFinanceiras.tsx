@@ -1,4 +1,6 @@
-import {useId,type ComponentProps,type ReactNode,type FocusEventHandler} from "react";
+import {useId,useRef,useState,type ComponentProps,type ReactNode,type FocusEventHandler} from "react";
+import {Button} from "@/components/ui/button";
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@/components/ui/select";
 import {CheckCircle2,LockKeyhole,X} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
@@ -68,4 +70,41 @@ export function SecaoPagamentoFinanceiro({tipo,children,icone}:{tipo:"programaca
   <h6 className="flex items-center gap-2 text-xs font-semibold">{icone}{tipo==="programacao"?"1. Programação de pagamento":"2. Comprovante de Pagamento"}</h6>
   {children}
  </section>;
+}
+
+export type SignatarioFinanceiro={id:string;nome_servidor:string;cargo:string;codigo_sei?:string|null};
+/** A seleção prepara o ato; somente a confirmação chama a persistência do módulo. */
+export function SeletorSignatarioFinanceiro({pessoas,placeholder="Selecionar signatário",pendente=false,onConfirmar,mostrarCargo=false}:{
+ pessoas:SignatarioFinanceiro[];placeholder?:string;pendente?:boolean;onConfirmar:(pessoa:SignatarioFinanceiro)=>Promise<unknown>;mostrarCargo?:boolean;
+}){
+ const [id,setId]=useState(""),[confirmando,setConfirmando]=useState(false);
+ const emCurso=useRef(false);
+ const selecionado=pessoas.find(p=>p.id===id);
+ const confirmar=async()=>{
+  if(!selecionado||pendente||emCurso.current)return;
+  emCurso.current=true;setConfirmando(true);
+  try{await onConfirmar(selecionado);setId("");}catch{/* o adaptador apresenta o erro e mantém a escolha */}finally{emCurso.current=false;setConfirmando(false);}
+ };
+ return <div className="flex flex-wrap items-center gap-2">
+  <div className="min-w-[180px] flex-1"><Select value={id} onValueChange={setId} disabled={pendente||confirmando}>
+   <SelectTrigger className="h-9 text-xs" aria-label={placeholder}><SelectValue placeholder={placeholder}/></SelectTrigger>
+   <SelectContent>{pessoas.map(p=><SelectItem key={p.id} value={p.id}>{p.nome_servidor}{mostrarCargo?" · "+p.cargo:""}</SelectItem>)}</SelectContent>
+  </Select></div>
+  <Button type="button" size="sm" variant="outline" disabled={!selecionado||pendente||confirmando} onClick={()=>void confirmar()}>Conferir assinatura</Button>
+ </div>;
+}
+export function NomeManualAssinaturaFinanceira({nome,onChange,historico,pendente=false,onConfirmar,placeholder="Digite ou selecione um nome já registrado"}:{
+ nome:string;onChange:(nome:string)=>void;historico:string[];pendente?:boolean;onConfirmar:()=>Promise<unknown>;placeholder?:string;
+}){
+ const id=useId(),emCurso=useRef(false);
+ const [confirmando,setConfirmando]=useState(false);
+ const confirmar=async()=>{if(!nome.trim()||pendente||emCurso.current)return;
+  emCurso.current=true;setConfirmando(true);try{await onConfirmar();}catch{/* manter o nome para tentar novamente */}finally{emCurso.current=false;setConfirmando(false);}
+ };
+ return <div className="flex flex-wrap items-center gap-2">
+  <Input className="h-9 min-w-[180px] flex-1 text-xs" value={nome} onChange={e=>onChange(e.target.value)}
+   placeholder={placeholder} aria-label={placeholder} list={id} disabled={pendente||confirmando}/>
+  <datalist id={id}>{Array.from(new Set(historico)).map(n=><option key={n} value={n}/>)}</datalist>
+  <Button type="button" size="sm" variant="outline" disabled={!nome.trim()||pendente||confirmando} onClick={()=>void confirmar()}>Conferir assinatura</Button>
+ </div>;
 }
