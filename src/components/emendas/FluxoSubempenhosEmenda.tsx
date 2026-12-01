@@ -1,3 +1,4 @@
+import {CampoNumeroSei,CampoLinkSei,CabecalhoEtapaFinanceira,EstadoDocumentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
@@ -15,7 +16,6 @@ import {AssinaturasSubempenhoEmenda} from "@/components/emendas/AssinaturasSubem
 import {GRUPO_COMISSAO_SUBEMPENHO} from "@/components/emendas/MatrizSubempenhosEmenda";
 import {Button} from "@/components/ui/button";
 import {Accordion,AccordionContent,AccordionItem,AccordionTrigger} from "@/components/ui/accordion";
-import {SeiLink} from "@/components/inputs/SeiLink";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
 import {Badge} from "@/components/ui/badge";
@@ -343,27 +343,16 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
  return <AccordionItem value={tipo} className="border-b last:border-0">
   <AccordionTrigger disabled={!habilitada&&!concluida}
    className="px-3 py-3 hover:no-underline disabled:cursor-not-allowed disabled:opacity-60">
-   <span className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-3 text-left">
-    <span className="flex items-center gap-2">
-     {concluida?<CheckCircle2 className="h-4 w-4 text-emerald-600"/>:
-      habilitada?<FileText className="h-4 w-4"/>:
-      <LockKeyhole className="h-4 w-4 text-muted-foreground"/>}
-     <span>
-      <span className="block text-xs font-semibold">{titulo}</span>
-      <span className="block text-[11px] font-normal text-muted-foreground">
-       {tipo==="solicitacao_liquidacao"?"Registre a solicitação e confira assinaturas":
-        tipo==="movimento_liquidacao"?"Emita no e-Pública e registre documento/encaminhamento":
-        "Registre o Aviso de Subempenho com o valor efetivo"}
-      </span>
-     </span>
-    </span>
-    <Badge variant={concluida?"default":"outline"}>
-     {concluida?"Concluída":documento?.status_documental==="pronto_concluir"?"Pronta para concluir":
+   <CabecalhoEtapaFinanceira titulo={titulo}
+    descricao={tipo==="solicitacao_liquidacao"?"Registre a solicitação e confira assinaturas":
+     tipo==="movimento_liquidacao"?"Emita no e-Pública e registre documento/encaminhamento":
+     "Registre o Aviso de Subempenho com o valor efetivo"}
+    estado={<EstadoDocumentoFinanceiro estado={concluida?"completo":habilitada?"pendente":"bloqueado"}
+     rotulo={concluida?"Concluída":documento?.status_documental==="pronto_concluir"?"Pronta para concluir":
        documento?.status_documental==="aguardando_encaminhamento"?"Aguardando encaminhamento":
        documento?.status_documental==="aguardando_assinaturas"?"Assinaturas pendentes":
-       habilitada?politicaAtiva?"Aguardando documento":"Configuração pendente":"Bloqueada"}
-    </Badge>
-   </span>
+       habilitada?politicaAtiva?"Aguardando documento":"Configuração pendente":"Bloqueada"}/>}/>
+
   </AccordionTrigger>
   <AccordionContent className="space-y-3 border-t px-3 pt-3">
    {!politicaAtiva&&!documento&&habilitada&&<div className="space-y-2 rounded-md border border-amber-400/40 p-3">
@@ -385,15 +374,8 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
     registrado em {documento.registrado_em?new Date(documento.registrado_em).toLocaleString("pt-BR"):"—"}</p>
   </div>:podeRegistrar?<div className="space-y-3">
    <div className="grid gap-2 md:grid-cols-[190px_minmax(280px,1fr)_170px]">
-    <div className="space-y-1">
-     <Label className="text-xs">Número SEI</Label>
-     <Input value={numero} onChange={e=>setNumero(e.target.value)}
-      placeholder="Número do documento"/>
-    </div>
-    <div className="min-w-0 space-y-1">
-     <Label className="text-xs">Link do documento no SEI</Label>
-     <SeiLink value={link} onChange={setLink}/>
-    </div>
+    <CampoNumeroSei value={numero} onChange={e=>setNumero(e.target.value)} placeholder="Número do documento"/>
+    <CampoLinkSei rotulo="Link do documento no SEI" value={link} onChange={setLink}/>
     <div className="space-y-1">
      <Label className="text-xs">Data do documento</Label>
      <Input type="date" value={data} onChange={e=>setData(e.target.value)}/>

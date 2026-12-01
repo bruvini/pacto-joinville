@@ -1,3 +1,4 @@
+import {CampoNumeroSei,CampoLinkSei,SecaoPagamentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -130,53 +131,21 @@ export function PagamentoPvhCard({
         </div>
       </div>
 
-      <section className="space-y-2 rounded-md border p-3">
-        <div className="text-xs font-semibold">1. Programação de pagamento</div>
+      <SecaoPagamentoFinanceiro tipo="programacao">
         <div className="grid gap-2 md:grid-cols-[190px_minmax(260px,1fr)]">
-          <div>
-            <Label className="text-xs">Número SEI</Label>
-            <Input className="mt-1 h-9"
-              value={form.programacao_sei_numero}
-              disabled={!podeEditar}
-              onChange={(e) => atualizar("programacao_sei_numero", e.target.value)}
-              onBlur={salvarAoSair}
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Link SEI</Label>
-            <div className="mt-1" onBlur={salvarAoSair}>
-              <SeiLink
-                value={form.programacao_sei_link}
-                editable={podeEditar}
-                onChange={(valor) => atualizar("programacao_sei_link", valor)}
-              />
-            </div>
-          </div>
+          <CampoNumeroSei className="h-9" value={form.programacao_sei_numero} disabled={!podeEditar}
+            onChange={e=>atualizar("programacao_sei_numero",e.target.value)} onBlur={salvarAoSair}/>
+          <CampoLinkSei value={form.programacao_sei_link} editable={podeEditar}
+            onChange={valor=>atualizar("programacao_sei_link",valor)} onBlur={salvarAoSair}/>
         </div>
-      </section>
+      </SecaoPagamentoFinanceiro>
 
-      <section className="space-y-2 rounded-md border p-3">
-        <div className="text-xs font-semibold">2. Comprovante de Pagamento</div>
+      <SecaoPagamentoFinanceiro tipo="comprovante">
         <div className="grid gap-2 md:grid-cols-[190px_minmax(260px,1fr)]">
-          <div>
-            <Label className="text-xs">Número SEI</Label>
-            <Input className="mt-1 h-9"
-              value={form.comprovante_sei_numero}
-              disabled={!podeEditar}
-              onChange={(e) => atualizar("comprovante_sei_numero", e.target.value)}
-              onBlur={salvarAoSair}
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Link SEI</Label>
-            <div className="mt-1" onBlur={salvarAoSair}>
-              <SeiLink
-                value={form.comprovante_sei_link}
-                editable={podeEditar}
-                onChange={(valor) => atualizar("comprovante_sei_link", valor)}
-              />
-            </div>
-          </div>
+          <CampoNumeroSei className="h-9" value={form.comprovante_sei_numero} disabled={!podeEditar}
+            onChange={e=>atualizar("comprovante_sei_numero",e.target.value)} onBlur={salvarAoSair}/>
+          <CampoLinkSei value={form.comprovante_sei_link} editable={podeEditar}
+            onChange={valor=>atualizar("comprovante_sei_link",valor)} onBlur={salvarAoSair}/>
         </div>
 
         <div className="grid gap-2 md:grid-cols-3">
@@ -228,7 +197,7 @@ export function PagamentoPvhCard({
             {erroSalvamento}
           </p>
         )}
-      </section>
+      </SecaoPagamentoFinanceiro>
     </div>
   );
 }
