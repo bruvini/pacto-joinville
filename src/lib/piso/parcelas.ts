@@ -65,7 +65,7 @@ export function conflitoParcelaPiso(
   ignorarId?: string,
 ): boolean {
   return existentes.some((x) => {
-    if (x.id === ignorarId) return false;
+    if (ignorarId != null && x.id === ignorarId) return false;
     const item = identidadeParcelaPiso(x);
     return candidata.tipo_parcela === item.tipo_parcela &&
       (candidata.tipo_parcela === "mensal"

@@ -133,7 +133,7 @@ export function resumoListagemPiso(c: ProcessoResumoPiso): ResumoListagemPiso {
   // apenas o principal para permanecer legível.
   const sinais: CodigoAtencaoPiso[] = [];
   if (reconferir) sinais.push("reconferencia");
-  if (grupo !== 10) {
+  if (grupo !== 11) {
     if (historicoDocumental) sinais.push("documentacao_historica");
     if (diferencaPortaria != null && Math.abs(diferencaPortaria) > 0.02)
       sinais.push("divergencia_portaria");
@@ -155,7 +155,7 @@ export function resumoListagemPiso(c: ProcessoResumoPiso): ResumoListagemPiso {
   if (reconferir > 0) {
     codigoAtencao = "reconferencia";
     atencao = `${reconferir} etapa${reconferir === 1 ? "" : "s"} para reconferir`;
-  } else if (grupo === 10) {
+  } else if (grupo === 11) {
     atencao = "Processo encerrado";
   } else if (historicoDocumental && diferencaPortaria != null &&
     Math.abs(diferencaPortaria) > 0.02) {

@@ -57,7 +57,7 @@ describe("integridade das etapas já concluídas", () => {
     ctx.comp.etapas_reconferir = [4, 1];
     expect(calcularReconferencia(ctx)).toEqual([1, 4]);
     expect(() => validarConclusao(1, ctx)).not.toThrow();
-    expect(() => validarConclusao(2, ctx)).toThrow("reconferência das etapas anteriores: 1");
+    expect(() => validarConclusao(2, ctx)).toThrow("reconferência das etapas pré-requisito: 1");
   });
   it("não marca etapas ainda não concluídas nem concluições válidas", () => {
     const ctx = contexto();
@@ -83,7 +83,7 @@ describe("integridade das etapas já concluídas", () => {
       credito_fms_referencia: "OB",
     });
     ctx.comp.etapas_concluidas = { "1": true, "2": true, "3": true };
-    expect(() => validarConclusao(4, ctx)).toThrow("etapas anteriores: 1, 2, 3");
+    expect(() => validarConclusao(4, ctx)).toThrow("etapas pré-requisito: 1, 2, 3");
   });
   it("não grava novamente a mesma lista, independentemente de sua ordem", () => {
     expect(reconferenciaMudou([3, 1], [1, 3])).toBe(false);
@@ -104,12 +104,12 @@ describe("integridade das etapas já concluídas", () => {
     ctx.comp.etapas_concluidas = Object.fromEntries(
       Array.from({ length: 8 }, (_, i) => [String(i + 1), true]),
     );
-    ctx.comp.etapas_reconferir = [8];
+    ctx.comp.etapas_reconferir = [9];
     ctx.comp.relatorio_gerado_em = "2027-11-30";
     completarEtapa1(ctx);
     // Etapas 2 e 3 não têm contexto válido: continuam bloqueando o encerramento.
-    expect(() => validarConclusao(8, ctx)).toThrow("reconferência das etapas anteriores");
-    expect(() => validarConclusao(8, ctx)).not.toThrow("Há etapas marcadas para reconferência.");
+    expect(() => validarConclusao(9, ctx)).toThrow(/reconferência das etapas pré-requisito: [1-8]/);
+    expect(() => validarConclusao(9, ctx)).not.toThrow(/reconferência das etapas pré-requisito:[^\n]*\b9\b/);
   });
 });
 

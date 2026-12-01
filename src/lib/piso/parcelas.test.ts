@@ -17,6 +17,12 @@ describe("identidade de parcelas da AFC/Piso", () => {
     expect(conflitoParcelaPiso([mensal], mensal)).toBe(true);
   });
 
+  it("ignora exclusivamente o ID explícito durante edição", () => {
+    expect(conflitoParcelaPiso([{ ...decimo, id: "a" }], decimo, "a")).toBe(false);
+    expect(conflitoParcelaPiso([{ ...decimo, id: "b" }], decimo, "a")).toBe(true);
+    expect(conflitoParcelaPiso([decimo], decimo, "a")).toBe(true);
+  });
+
   it("não confunde 13ª paga em exercício seguinte com 13ª de outro exercício", () => {
     const posterior = { ...decimo, competencia: "01/2027" };
     expect(parcelaPisoValida(posterior)).toBeNull();
