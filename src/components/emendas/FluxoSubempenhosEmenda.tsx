@@ -1,3 +1,4 @@
+import {CancelamentoFormalEmenda} from "@/components/emendas/CancelamentoFormalEmenda";
 import {RevisaoDocumentoEmenda} from "@/components/emendas/RevisaoDocumentoEmenda";
 import {RetificacaoLinkDocumentoEmenda} from "@/components/emendas/RetificacaoLinkDocumentoEmenda";
 import {useMatrizInstitucionalEmenda} from '@/hooks/useMatrizInstitucionalEmenda';
@@ -254,7 +255,7 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
      <span className="block text-sm font-semibold">Solicitação de subempenho #{sub.sequencia}</span>
      <span className="block text-xs text-muted-foreground">
       Solicitado {brl(Number(sub.valor_solicitado))} ·
-      Aviso efetivo {sub.valor_subempenhado===null?"pendente":brl(Number(sub.valor_subempenhado))}
+      Aviso efetivo {sub.status==="cancelado"?"cancelado":sub.valor_subempenhado===null?"pendente":brl(Number(sub.valor_subempenhado))}
      </span>
     </span>
    </span>
@@ -263,9 +264,13 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
    </Badge>
   </button>
   {aberto&&<div className="space-y-3 p-3">
-   {sub.status==="cancelado"?<p className="text-xs text-muted-foreground">
-    Cancelamento registrado: {sub.motivo_cancelamento}
-   </p>:<>
+   {(docs.length>0||sub.status!=="rascunho")&&<CancelamentoFormalEmenda sub={sub} podeAdministrar={podeAdministrar&&podeEditar&&!reconferenciaId} onAtualizar={onAtualizar}/>}
+   {sub.status==="cancelado"?<div className="space-y-2 text-xs text-muted-foreground">
+    <p>Cancelamento registrado: {sub.motivo_cancelamento}</p>
+    {docs.length>0&&<details className="rounded border p-2"><summary className="cursor-pointer">Documentos anteriores preservados</summary>
+    {docs.map(d=><div key={d.id} className="pt-2"><a className="underline" href={d.link_sei??"#"} target="_blank" rel="noopener noreferrer">{d.tipo} · SEI {d.numero_sei}</a> · {d.data_documento}{d.valor_documentado!=null&&" · "+brl(d.valor_documentado)}
+    <RevisaoDocumentoEmenda documento={d} podeRevisar={false} onAtualizar={onAtualizar}/></div>)}</details>}
+   </div>:<>
     <p className="text-xs text-muted-foreground">
      Abra a subetapa em andamento, registre número e link SEI, confira as assinaturas
      e o encaminhamento exigível, e só então conclua para liberar a seguinte.

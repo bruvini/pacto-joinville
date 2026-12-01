@@ -62,3 +62,8 @@ jobs:
           pg < scripts/emendas-fase-l2b-reconferencia-concluida.sql
           pg < scripts/emendas-fase-l2b-teste-cenarios.sql
           pg < scripts/emendas-fase-l2b-pos-implantacao-readonly.sql
+
+          pg < scripts/emendas-fase-l3a-teste-fixture.sql
+          pg < scripts/emendas-fase-l3a-cancelamento-formal.sql
+          pg < scripts/emendas-fase-l3a-teste-cenarios.sql
+          pg < scripts/emendas-fase-l3a-pos-implantacao-readonly.sql
