@@ -1,3 +1,4 @@
+import {PoliticaInstitucionalEmenda} from '@/components/emendas/PoliticaInstitucionalEmenda';
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +45,7 @@ function ConfigPage() {
           <TabsTrigger value="importar">Importar Histórico</TabsTrigger>
           <TabsTrigger value="avancado">Avançado</TabsTrigger>
         </TabsList>
-        <TabsContent value="assinaturas"><div className="space-y-4"><AssinaturasMatriz /><SignatariosManuais /></div></TabsContent>
+        <TabsContent value="assinaturas"><div className="space-y-4"><AssinaturasMatriz /><PoliticaInstitucionalEmenda /><SignatariosManuais /></div></TabsContent>
         <TabsContent value="piso"><ConfiguracoesPiso /></TabsContent>
         <TabsContent value="notif"><NotifLog /></TabsContent>
         <TabsContent value="importar"><ImportarHistoricoPC /></TabsContent>

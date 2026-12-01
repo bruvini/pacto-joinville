@@ -44,3 +44,6 @@ jobs:
           pg < scripts/emendas-fase-k1b-rascunhos-e-envio.sql
           pg < scripts/emendas-fase-k-teste-cenarios.sql
           pg < scripts/emendas-fase-k1b-pos-implantacao-readonly.sql
+          pg < scripts/emendas-fase-k4-politica-institucional.sql
+          pg < scripts/emendas-fase-k4-pos-implantacao-readonly.sql
+          pg < scripts/emendas-fase-k4-teste-cenarios.sql
