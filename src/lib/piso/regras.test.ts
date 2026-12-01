@@ -49,8 +49,9 @@ describe("regras piso", () => {
       investsus_resumo: { origem_calculo: "afc13_cnes", por_cnes: { "1234567": 100 } },
       valor_apurado_investsus: 100,
     };
-    const pendencias = pendenciasEtapa(3, { ...base, comp, arquivos: [] });
-    expect(pendencias).toContain("Anexe a Portaria GM/MS específica da 13ª parcela.");
+    const pendencias = pendenciasEtapa(2, { ...base, comp, arquivos: [] });
+    expect(pendencias).toContain("Importe o PDF da Portaria GM/MS específica da 13ª.");
+    expect(pendencias).toContain("Confirme a memória da 13ª calculada com as competências mensais e conciliada à Portaria.");
     expect(pendencias).not.toContain("Informe a data da consulta ao InvestSUS.");
   });
 
@@ -466,7 +467,7 @@ describe("notificação por e-mail do Piso", () => {
         ...ctx,
         comp: { ...ctx.comp, relatorio_gerado_em: "2026-10-07T12:10:00.000Z" },
       }),
-    ).toEqual([]);
+    ).toEqual(["Etapa 1 possui pendências"]); // Relatório atualizado não dispensa evidências anteriores.
   });
 });
 

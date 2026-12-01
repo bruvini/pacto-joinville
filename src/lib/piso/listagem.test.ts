@@ -48,6 +48,13 @@ describe("listagem executiva do Piso", () => {
     expect(filtrarProcessosPiso(dados, { ...padrao, texto: "são josé" }, { hospital: "Hospital São José" })).toHaveLength(2);
     expect(filtrarProcessosPiso(dados, { ...padrao, texto: "sao jose" }, { hospital: "Hospital São José" })).toHaveLength(2);
   });
+  it("não apresenta encerrados como pendentes de pagamento, mas preserva reconferência", () => {
+    const encerrado = { ...base, status: "encerrada" };
+    expect(resumoListagemPiso(encerrado)).toMatchObject({
+      grupo: 11, atencao: "Processo encerrado", sinais: [], exigeAtencao: false,
+    });
+    expect(resumoListagemPiso({ ...encerrado, etapas_reconferir: [7] }).sinais).toEqual(["reconferencia"]);
+  });
   it("filtro de pagamentos inclui processos em reconferência com pagamento pendente", () => {
     const c = { ...base, etapas_reconferir: [3] };
     expect(resumoListagemPiso(c)).toMatchObject({
