@@ -74,7 +74,8 @@ export function CadeiaSubempenhoPvh({
   const formRef = useRef<Form>(vazio);
   const persistidoRef = useRef<Form>(vazio);
   const filaPersistenciaRef = useRef<Promise<boolean>>(Promise.resolve(true));
-  const timerAutosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [erroSalvamento, setErroSalvamento] = useState<string | null>(null);
+  const [alterado, setAlterado] = useState(false);
   const persistenciasPendentesRef = useRef(0);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -101,6 +102,8 @@ export function CadeiaSubempenhoPvh({
     setEncaminhado(
       subempenho?.movimento_liquidacao_encaminhado_sefaz === true,
     );
+    setAlterado(false);
+    setErroSalvamento(null);
   }, [subempenho?.id]);
 
   const registroId = subempenho.id;
@@ -108,25 +111,19 @@ export function CadeiaSubempenhoPvh({
   const persistirAgora = useCallback(() => {
     if (!podeEditar) return Promise.resolve(false);
 
-    if (timerAutosaveRef.current) {
-      clearTimeout(timerAutosaveRef.current);
-      timerAutosaveRef.current = null;
-    }
-
+    // Captura o registro ao sair do campo. A diferença é calculada dentro da fila,
+    // depois da gravação anterior, evitando patches desatualizados.
     const snapshot = { ...formRef.current };
-    const patch = patchAutosaveSubempenhoPvh(
-      snapshot,
-      persistidoRef.current,
-    );
-
-    if (Object.keys(patch).length === 0) {
-      return filaPersistenciaRef.current;
-    }
-
     persistenciasPendentesRef.current += 1;
     setSalvando(true);
 
     const tarefa = filaPersistenciaRef.current.then(async () => {
+      const patch = patchAutosaveSubempenhoPvh(snapshot, persistidoRef.current);
+      if (!Object.keys(patch).length) {
+        setAlterado(Object.keys(patchAutosaveSubempenhoPvh(formRef.current,persistidoRef.current)).length>0);
+        setErroSalvamento(null);
+        return true;
+      }
       const { error } = await supabase
         .from("pvh_subempenhos")
         .update(patch)
@@ -144,16 +141,18 @@ export function CadeiaSubempenhoPvh({
         ),
       } as Form;
 
+      setAlterado(Object.keys(patchAutosaveSubempenhoPvh(formRef.current,persistidoRef.current)).length>0);
+      setErroSalvamento(null);
       onChangeRef.current();
       return true;
     });
 
     filaPersistenciaRef.current = tarefa
       .catch((error: any) => {
-        toast.error(
-          error.message ??
-            "Não foi possível salvar os dados da cadeia de Subempenho.",
-        );
+        const mensagem=error.message ?? "Não foi possível salvar os dados da cadeia de Subempenho.";
+        setErroSalvamento(mensagem);
+        setAlterado(true);
+        toast.error(mensagem);
         // A confirmação de envio NÃO pode avançar se o autosave falhou.
         return false;
       })
@@ -178,15 +177,9 @@ export function CadeiaSubempenhoPvh({
       formRef.current = proximo;
       setForm(proximo);
 
-      if (timerAutosaveRef.current) {
-        clearTimeout(timerAutosaveRef.current);
-      }
-
-      timerAutosaveRef.current = setTimeout(() => {
-        void persistirAgora();
-      }, 500);
+      setAlterado(true);
     },
-    [persistirAgora],
+    [],
   );
 
   useEffect(() => {
@@ -196,17 +189,9 @@ export function CadeiaSubempenhoPvh({
     }
   }, [aberto, persistirAgora]);
 
-  useEffect(
-    () => () => {
-      if (timerAutosaveRef.current) {
-        clearTimeout(timerAutosaveRef.current);
-      }
-    },
-    [],
-  );
   const subempenhoAtual = {
     ...subempenho,
-    ...form,
+    ...persistidoRef.current,
     movimento_liquidacao_encaminhado_sefaz: encaminhado,
   };
   const status = statusSubetapasSubempenhoPvh(
@@ -244,7 +229,8 @@ export function CadeiaSubempenhoPvh({
     onError: (error: any) => toast.error(error.message),
   });
 
-  const CamposSei = ({
+  // Função de renderização, não componente recriado a cada tecla (preserva foco).
+  const renderCamposSei = ({
     numeroCampo,
     linkCampo,
     disabled = false,
@@ -259,19 +245,12 @@ export function CadeiaSubempenhoPvh({
       | "movimento_subempenho_sei_link";
     disabled?: boolean;
   }) => (
-    <div
-      className="grid gap-2 md:grid-cols-[190px_minmax(280px,1fr)]"
-      onBlur={(event) => {
-        const proximoFoco = event.relatedTarget as Node | null;
-        if (!proximoFoco || !event.currentTarget.contains(proximoFoco)) {
-          void persistirAgora();
-        }
-      }}
-    >
+    <div className="grid gap-2 md:grid-cols-[190px_minmax(280px,1fr)]">
       <CampoNumeroSei className="h-9" value={form[numeroCampo]} disabled={!podeEditar||disabled}
-        placeholder="Número do documento no SEI" onChange={e=>atualizarCampo(numeroCampo,e.target.value)}/>
+        placeholder="Número do documento no SEI" onChange={e=>atualizarCampo(numeroCampo,e.target.value)}
+        onBlur={()=>void persistirAgora()}/>
       <CampoLinkSei value={form[linkCampo]} editable={podeEditar&&!disabled}
-        onChange={value=>atualizarCampo(linkCampo,value)}/>
+        onChange={value=>atualizarCampo(linkCampo,value)} onBlur={()=>void persistirAgora()}/>
     </div>
   );
 
@@ -293,7 +272,7 @@ export function CadeiaSubempenhoPvh({
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-muted-foreground">
-            {salvando ? "Salvando automaticamente…" : "Salvamento automático"}
+            {salvando ? "Salvando…" : erroSalvamento ? "Erro ao salvar" : alterado ? "Alterações aguardando saída do campo" : "Salvo · ao sair do campo"}
           </span>
           <Badge variant={completo ? "default" : "outline"}>
             {completo ? "Fluxo completo" : "Pendente"}
@@ -301,6 +280,9 @@ export function CadeiaSubempenhoPvh({
         </div>
       </div>
 
+      {erroSalvamento&&<div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-destructive">
+        {erroSalvamento}<Button size="sm" variant="outline" disabled={salvando||!podeEditar} onClick={()=>void persistirAgora()}>Tentar novamente</Button>
+      </div>}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/10 px-3 py-2">
         <div className="text-xs text-muted-foreground">
           O valor do subempenho vem da cobertura da NE definida na Etapa 3.
@@ -339,10 +321,7 @@ export function CadeiaSubempenhoPvh({
               descricao="Nº SEI + Link SEI + assinatura obrigatória da Comissão." estado={<BadgeConclusao completa={status.solicitacao} />}/>
           </AccordionTrigger>
           <AccordionContent className="space-y-3 px-3 pb-4">
-            <CamposSei
-              numeroCampo="solicitacao_sei_numero"
-              linkCampo="solicitacao_sei_link"
-            />
+            {renderCamposSei({numeroCampo:"solicitacao_sei_numero",linkCampo:"solicitacao_sei_link"})}
             <AssinaturasSubempenhoPvh
               subempenhoId={registroId}
               documentoTipo="solicitacao"
@@ -366,10 +345,7 @@ export function CadeiaSubempenhoPvh({
               />}/>
           </AccordionTrigger>
           <AccordionContent className="space-y-3 px-3 pb-4">
-            <CamposSei
-              numeroCampo="movimento_liquidacao_sei_numero"
-              linkCampo="movimento_liquidacao_sei_link"
-            />
+            {renderCamposSei({numeroCampo:"movimento_liquidacao_sei_numero",linkCampo:"movimento_liquidacao_sei_link"})}
 
             <AssinaturasSubempenhoPvh
               subempenhoId={registroId}
@@ -410,7 +386,7 @@ export function CadeiaSubempenhoPvh({
                         item.slot === "comissao" &&
                         !item.revogado_em,
                     ) ||
-                    confirmarEncaminhamento.isPending
+                    salvando || !!erroSalvamento || confirmarEncaminhamento.isPending
                   }
                   onClick={() => confirmarEncaminhamento.mutate()}
                 >
