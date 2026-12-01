@@ -38,7 +38,9 @@ describe("Emendas · experiência operacional simplificada",()=>{
   expect(flow).toContain("const podeCriar=podeEditar&&neDisponivel&&!g.declarada_sem_execucao&&saldo!==null&&saldo>0");
   expect(flow).toContain("faseIAtiva(ne)");
   expect(flow).not.toContain("podeCriar=podeEditar&&matrizPronta");
-  expect(flow).toContain("const podeRegistrar=podeEditar&&habilitada&&politicaAtiva&&!documento");
+  expect(flow).toContain("const podeRegistrar=podeEditar&&habilitada&&!documento&&(politicaAtiva||rascunho.disponivel)");
+  expect(flow).toContain("!!rascunho.erro||!politicaAtiva");
+  expect(flow).toContain('supabase.rpc("emenda_k_documentar_rascunho"');
   expect(flow).toContain("emenda_subempenho_documentar");
   expect(flow).toContain("emenda_subempenho_concluir_etapa");
   expect(flow).toContain("configAberta");

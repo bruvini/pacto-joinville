@@ -1,0 +1,3 @@
+BEGIN TRANSACTION READ ONLY;
+SELECT jsonb_build_object('rascunhos',count(*),'rls',(SELECT relrowsecurity FROM pg_class WHERE oid='public.emenda_subempenho_rascunhos'::regclass),'anon_leitura',has_table_privilege('anon','public.emenda_subempenho_rascunhos','SELECT'),'authenticated_escrita_direta',has_table_privilege('authenticated','public.emenda_subempenho_rascunhos','INSERT,UPDATE,DELETE'),'rpc_anon',has_function_privilege('anon','public.emenda_k_rascunho_salvar(uuid,text,integer,jsonb)','EXECUTE'),'rpc_authenticated',has_function_privilege('authenticated','public.emenda_k_rascunho_salvar(uuid,text,integer,jsonb)','EXECUTE')) AS fase_k1b FROM public.emenda_subempenho_rascunhos;
+COMMIT;
