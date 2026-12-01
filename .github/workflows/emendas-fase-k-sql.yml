@@ -1,0 +1,46 @@
+name: Emendas Fase K — PostgreSQL sintético
+on:
+  pull_request:
+    paths:
+      - 'scripts/emendas-fase-k*.sql'
+      - '.github/workflows/emendas-fase-k-sql.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/emendas-fase-k*.sql'
+      - '.github/workflows/emendas-fase-k-sql.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-sintetico:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: fase_k
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fase_k"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar contratos, permissões e fluxo real D2
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d fase_k -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/emendas-fase-k-teste-fixture.sql
+          awk '/^CREATE TABLE public.emenda_subempenho_documentos /{emit=1} /^-- Os pagamentos legados/{emit=0} emit' supabase/migrations/20261126100000_emendas_fase_b1_subempenhos_relacoes.sql | pg
+          echo 'GRANT SELECT ON public.emenda_subempenhos,public.emenda_subempenho_documentos TO authenticated;' | pg
+          awk '/^CREATE FUNCTION public.emenda_subempenho_guard_documento\(\)/{emit=1} emit{print} emit&&/^\$body\$;/{emit=0}' supabase/migrations/20261126101500_emendas_fase_b2_integridade_rpc.sql | pg
+          pg < supabase/migrations/20261126120000_emendas_fase_d1_evidencias_subempenho.sql
+          pg < supabase/migrations/20261126121500_emendas_fase_d2_fluxo_documental_rpc.sql
+          pg < supabase/migrations/20261127140500_emendas_matriz_assinaturas_estruturada.sql
+          pg < scripts/emendas-fase-k1b-rascunhos-e-envio.sql
+          pg < scripts/emendas-fase-k-teste-cenarios.sql
+          pg < scripts/emendas-fase-k1b-pos-implantacao-readonly.sql

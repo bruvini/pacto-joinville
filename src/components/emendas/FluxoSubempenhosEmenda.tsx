@@ -311,6 +311,7 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
  const [envNumero,setEnvNumero]=useState("");
  const [envLink,setEnvLink]=useState("");
  const [envData,setEnvData]=useState(hoje);
+ const [usarDocumento,setUsarDocumento]=useState(false);
  const exigeValor=tipo==="aviso_subempenho";
  const habilitada=sub.status===avancos[tipo].antes;
  const concluida=!!documento?.conclusao_id;
@@ -336,12 +337,18 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
  onError:(e:Error)=>toast.error(e.message)});
  const encaminhar=useMutation({mutationFn:async()=>{
   if(!documento?.id)throw Error("Registre primeiro o documento.");
-  if(!envNumero.trim()||!/^https:\/\/\S+$/i.test(envLink.trim())||!envData)
+  const numeroEnvio=usarDocumento?documento.numero_sei??"":envNumero;
+  const linkEnvio=usarDocumento?documento.link_sei??"":envLink;
+  if(!numeroEnvio.trim()||!/^https:\/\/\S+$/i.test(linkEnvio.trim())||!envData)
    throw Error("Informe a evidência SEI do encaminhamento.");
-  const r=await supabase.rpc("emenda_subempenho_encaminhar",{
-   p_documento:documento.id,p_numero_sei:envNumero.trim(),
-   p_link_sei:envLink.trim(),p_data:envData,
-  });
+  const args={p_documento:documento.id,p_numero_sei:numeroEnvio.trim(),p_link_sei:linkEnvio.trim(),p_data:envData};
+  if(tipo==="movimento_liquidacao"){
+   const r=await supabase.rpc("emenda_k_confirmar_envio",args);
+   if(!r.error)return;
+   // Compatibilidade pré-implantação, somente quando a RPC nova está ausente.
+   if(r.error.code!=="PGRST202")throw r.error;
+  }
+  const r=await supabase.rpc("emenda_subempenho_encaminhar",args);
   if(r.error)throw r.error;
  },onSuccess:async()=>{await onAtualizar();toast.success("Encaminhamento real confirmado no PACTO.");},
  onError:(e:Error)=>toast.error(e.message)});
@@ -431,15 +438,21 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
      <a className="ml-1 text-primary underline" href={documento.encaminhamento_link_sei??"#"}
       target="_blank" rel="noopener noreferrer">SEI {documento.encaminhamento_numero_sei}</a>
     </p>:podeEditar&&habilitada&&!(documento.grupos_pendentes??[]).length?
-     <div className="grid gap-2 sm:grid-cols-3">
-      <Input aria-label="Número SEI do encaminhamento" placeholder="Número SEI" value={envNumero}
-       onChange={e=>setEnvNumero(e.target.value)}/>
-      <Input aria-label="Link SEI do encaminhamento" placeholder="Link SEI" value={envLink}
-       onChange={e=>setEnvLink(e.target.value)}/>
-      <Input aria-label="Data do encaminhamento" type="date" value={envData}
-       onChange={e=>setEnvData(e.target.value)}/>
-      <div className="sm:col-span-3"><Button size="sm" variant="outline" disabled={encaminhar.isPending}
-       onClick={()=>encaminhar.mutate()}>Confirmar encaminhamento realizado</Button></div>
+     <div className="space-y-2">
+      <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={usarDocumento} onChange={e=>setUsarDocumento(e.target.checked)}/>
+       <span>O documento SEI acima comprova também o encaminhamento realizado.</span></label>
+      <div className="grid gap-2 sm:grid-cols-3">
+       {!usarDocumento&&<>
+        <CampoNumeroSei rotulo="Número SEI do encaminhamento" value={envNumero} onChange={e=>setEnvNumero(e.target.value)}/>
+        <CampoLinkSei rotulo="Link SEI do encaminhamento" value={envLink} onChange={setEnvLink}/>
+       </>}
+       <div className="space-y-1"><Label className="text-xs">Data real do envio</Label>
+        <Input aria-label="Data do encaminhamento" type="date" value={envData} onChange={e=>setEnvData(e.target.value)}/></div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+       <p className="text-[11px] text-muted-foreground">Confirme somente após realizar o envio à unidade indicada no SEI.</p>
+       <Button size="sm" disabled={encaminhar.isPending} onClick={()=>encaminhar.mutate()}><Send className="mr-1.5 h-3.5 w-3.5"/>Confirmar envio</Button>
+      </div>
      </div>:<p className="text-xs text-muted-foreground">
       O encaminhamento só pode ser confirmado após todas as assinaturas exigíveis.
      </p>}
