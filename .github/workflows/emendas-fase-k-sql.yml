@@ -53,3 +53,7 @@ jobs:
           pg < scripts/emendas-fase-l1-retificacao-link.sql
           pg < scripts/emendas-fase-l1-teste-cenarios.sql
           pg < scripts/emendas-fase-l1-pos-implantacao-readonly.sql
+
+          pg < scripts/emendas-fase-l2-revisao-documental.sql
+          pg < scripts/emendas-fase-l2-teste-cenarios.sql
+          pg < scripts/emendas-fase-l2-pos-implantacao-readonly.sql
