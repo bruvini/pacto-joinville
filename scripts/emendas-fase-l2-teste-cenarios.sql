@@ -33,3 +33,28 @@ DO $$ BEGIN
  IF has_function_privilege('anon','public.emenda_l_substituir_documento(uuid,text,text,date,text,text,text,boolean,uuid)','EXECUTE') OR has_function_privilege('authenticated','public.emenda_l_concluir_interno(uuid,text,uuid)','EXECUTE') THEN RAISE EXCEPTION 'RPC exposta'; END IF;
  BEGIN DELETE FROM public.emenda_subempenho_revisoes; RAISE EXCEPTION 'Histórico removido'; EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
+-- Encaminhamento K3 e aviso de valor fixo, ambos com versão explícita.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $test$
+DECLARE sub uuid:='20000000-0000-0000-0000-000000000002'; d uuid; n uuid; a uuid; novo_aviso uuid; g text; pol uuid; antigo jsonb;
+BEGIN
+ d:=public.emenda_subempenho_documentar(sub,'movimento_liquidacao','210','https://example.org/210','2026-01-01');
+ SELECT politica_id INTO pol FROM public.emenda_subempenho_documentos WHERE id=d;
+ SELECT grupos_obrigatorios[1] INTO g FROM public.emenda_subempenho_matrizes WHERE id=pol;
+ PERFORM public.emenda_subempenho_assinar(d,g,'Pessoa Sintética','Cargo Sintético','210','https://example.org/210','2026-01-01');
+ PERFORM public.emenda_subempenho_encaminhar(d,'211','https://example.org/211','2026-01-01');
+ n:=public.emenda_l_substituir_documento(d,'212','https://example.org/212','2026-01-01','Corrigir conferência de envio','REV3','https://example.org/rev3',true,gen_random_uuid());
+ IF NOT EXISTS(SELECT 1 FROM public.emenda_subempenho_documentos_painel WHERE id=n AND encaminhamento_id IS NULL AND assinaturas_conferidas=0) OR NOT EXISTS(SELECT 1 FROM public.emenda_subempenho_encaminhamentos WHERE documento_id=d) THEN RAISE EXCEPTION 'Envio histórico ou nova pendência incorretos'; END IF;
+ BEGIN PERFORM public.emenda_k_confirmar_envio(d,'211','https://example.org/211','2026-01-01'); RAISE EXCEPTION 'Envio antigo aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN PERFORM public.emenda_k_confirmar_envio(n,'213','https://example.org/213','2026-01-01'); RAISE EXCEPTION 'Envio antes da reconferência aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
+ PERFORM public.emenda_subempenho_assinar(n,g,'Pessoa Reconferida','Cargo Sintético','212','https://example.org/212','2026-01-01');
+ IF NOT public.emenda_k_confirmar_envio(n,'213','https://example.org/213','2026-01-01') OR (SELECT status FROM public.emenda_subempenhos WHERE id=sub)<>'em_liquidacao' THEN RAISE EXCEPTION 'Confirmação K3 não avançou'; END IF;
+ a:=public.emenda_subempenho_documentar(sub,'aviso_subempenho','220','https://example.org/220','2026-01-01',100.00);
+ SELECT to_jsonb(x) INTO antigo FROM public.emenda_subempenhos x WHERE id=sub;
+ novo_aviso:=public.emenda_l_substituir_documento(a,'221','https://example.org/221','2026-01-01','Correção de referência documental','REV4','https://example.org/rev4',true,gen_random_uuid());
+ IF (SELECT valor_documentado FROM public.emenda_subempenho_documentos WHERE id=novo_aviso)<>100.00 OR (SELECT to_jsonb(x) FROM public.emenda_subempenhos x WHERE id=sub) IS DISTINCT FROM antigo THEN RAISE EXCEPTION 'Valor ou estado alterado pela revisão'; END IF;
+ BEGIN PERFORM public.emenda_subempenho_concluir_etapa(sub,'aviso_subempenho'); RAISE EXCEPTION 'Cliente obsoleto concluiu aviso sem versão'; EXCEPTION WHEN check_violation THEN NULL; END;
+ IF NOT public.emenda_l_concluir_documento(novo_aviso) OR (SELECT valor_subempenhado FROM public.emenda_subempenhos WHERE id=sub)<>100.00 THEN RAISE EXCEPTION 'Conclusão de aviso incorreta'; END IF;
+END $test$;
+RESET ROLE;

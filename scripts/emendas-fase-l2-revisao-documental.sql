@@ -86,7 +86,7 @@ BEGIN
  CASE x.tipo WHEN 'solicitacao_liquidacao' THEN 1 WHEN 'movimento_liquidacao' THEN 2 ELSE 3 END >
  CASE d.tipo WHEN 'solicitacao_liquidacao' THEN 1 WHEN 'movimento_liquidacao' THEN 2 ELSE 3 END)
  THEN RAISE EXCEPTION 'Subetapa concluída, indisponível ou NE encerrada; revisão de etapas posteriores exige procedimento próprio.' USING ERRCODE='23514'; END IF;
- IF NOT (NOT EXISTS(SELECT 1 FROM public.emenda_subempenho_revisoes r WHERE r.documento_anterior_id=d.id)) THEN RAISE EXCEPTION 'Documento substituído; atualize a prévia.' USING ERRCODE='40001'; END IF;
+ IF NOT (NOT EXISTS(SELECT 1 FROM public.emenda_subempenho_revisoes rv WHERE rv.documento_anterior_id=d.id)) THEN RAISE EXCEPTION 'Documento substituído; atualize a prévia.' USING ERRCODE='40001'; END IF;
  SELECT coalesce(max(x.versao),1)+1 INTO versao FROM public.emenda_subempenho_revisoes x WHERE x.subempenho_id=d.subempenho_id AND x.tipo=d.tipo;
  INSERT INTO public.emenda_subempenho_revisoes(id,emenda_id,subempenho_id,tipo,versao,documento_anterior_id,documento_novo_id,motivo,referencia_sei,referencia_link,snapshot_anterior,registrado_por)
  VALUES(p_chave,d.emenda_id,d.subempenho_id,d.tipo,versao,d.id,p_chave,btrim(p_motivo),btrim(p_referencia_sei),btrim(p_referencia_link),
