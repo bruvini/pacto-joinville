@@ -81,7 +81,7 @@ BEGIN
  SELECT coalesce(sum(greatest(r,c)),0)
  INTO demais
  FROM (
-  SELECT competencia_id,sum(reservado) AS r,sum(comprometido) AS c
+  SELECT movimentos.competencia_id,sum(movimentos.reservado) AS r,sum(movimentos.comprometido) AS c
   FROM (
    SELECT x.competencia_id,x.valor_alocado AS reservado,0::numeric AS comprometido
    FROM public.emenda_ne_competencias x
@@ -92,8 +92,8 @@ BEGIN
    FROM public.emenda_subempenhos x
    WHERE x.lancamento_id=NEW.lancamento_id AND x.status<>'cancelado'
   ) movimentos
-  WHERE competencia_id<>NEW.competencia_id
-  GROUP BY competencia_id
+  WHERE movimentos.competencia_id<>NEW.competencia_id
+  GROUP BY movimentos.competencia_id
  ) protecao;
  SELECT coalesce(sum(CASE WHEN x.status='subempenhado'
                           THEN x.valor_subempenhado ELSE x.valor_solicitado END),0)
@@ -145,7 +145,7 @@ BEGIN
  SELECT coalesce(sum(greatest(r,c)),0)
  INTO demais
  FROM (
-  SELECT competencia_id,sum(reservado) AS r,sum(comprometido) AS c
+  SELECT movimentos.competencia_id,sum(movimentos.reservado) AS r,sum(movimentos.comprometido) AS c
   FROM (
    SELECT x.competencia_id,x.valor_alocado AS reservado,0::numeric AS comprometido
    FROM public.emenda_ne_competencias x
@@ -156,8 +156,8 @@ BEGIN
    FROM public.emenda_subempenhos x
    WHERE x.lancamento_id=NEW.lancamento_id AND x.status<>'cancelado'
   ) movimentos
-  WHERE competencia_id<>NEW.competencia_id
-  GROUP BY competencia_id
+  WHERE movimentos.competencia_id<>NEW.competencia_id
+  GROUP BY movimentos.competencia_id
  ) protecao;
  IF liquida IS NULL OR valor_novo IS NULL OR
     demais+greatest(coalesce(teto,0),comprometido+valor_novo)>liquida THEN
@@ -182,7 +182,7 @@ BEGIN
  SELECT coalesce(sum(greatest(r,c)),0)
  INTO distribuido
  FROM (
-  SELECT competencia_id,sum(reservado) AS r,sum(comprometido) AS c
+  SELECT movimentos.competencia_id,sum(movimentos.reservado) AS r,sum(movimentos.comprometido) AS c
   FROM (
    SELECT x.competencia_id,x.valor_alocado AS reservado,0::numeric AS comprometido
    FROM public.emenda_ne_competencias x
@@ -193,7 +193,7 @@ BEGIN
    FROM public.emenda_subempenhos x
    WHERE x.lancamento_id=NEW.lancamento_id AND x.status<>'cancelado'
   ) movimentos
-  GROUP BY competencia_id
+  GROUP BY movimentos.competencia_id
  ) protecao;
  IF ne_total IS NULL OR ja_anulado+NEW.valor+distribuido>ne_total THEN
   RAISE EXCEPTION 'Anulação exigiria rever primeiro a distribuição das competências.'
