@@ -29,8 +29,9 @@ BEGIN
  BEGIN UPDATE public.emenda_solicitacoes SET valor=90 WHERE id=lanc; RAISE EXCEPTION 'NE alterada'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN UPDATE public.emenda_subempenhos SET valor_subempenhado=99 WHERE id=sub; RAISE EXCEPTION 'Valor alterado'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN PERFORM public.emenda_l_concluir_documento(d); RAISE EXCEPTION 'Versão antiga aceita'; EXCEPTION WHEN check_violation THEN NULL; END;
- -- Outra NE na mesma emenda continua disponível.
- INSERT INTO public.emenda_pagamento_programacoes(emenda_id,subempenho_id,valor) SELECT emenda_id,id,1 FROM public.emenda_subempenhos WHERE id='20000000-0000-0000-0000-000000000003';
+ -- Outro subempenho da mesma NE também fica bloqueado; outra NE segue disponível.
+ BEGIN INSERT INTO public.emenda_pagamento_programacoes(emenda_id,subempenho_id,valor) SELECT emenda_id,id,1 FROM public.emenda_subempenhos WHERE id='20000000-0000-0000-0000-000000000003'; RAISE EXCEPTION 'Outro subempenho da mesma NE movimentado'; EXCEPTION WHEN check_violation THEN NULL; END;
+ INSERT INTO public.emenda_pagamento_programacoes(emenda_id,subempenho_id,valor) SELECT emenda_id,id,1 FROM public.emenda_subempenhos WHERE id='20000000-0000-0000-0000-000000000004';
  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
  PERFORM public.emenda_subempenho_assinar(n,g,'Pessoa Reconferida','Cargo Sintético','901','https://example.org/901','2026-01-01');
  IF NOT public.emenda_l_concluir_documento(n) THEN RAISE EXCEPTION 'Reconferência não concluiu'; END IF;

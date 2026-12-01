@@ -2,6 +2,7 @@
 DO $$ BEGIN IF current_database()<>'fase_k' THEN RAISE EXCEPTION 'Banco incorreto'; END IF; END $$;
 ALTER TABLE public.emenda_subempenhos ADD COLUMN solicitacao_id uuid;
 UPDATE public.emenda_subempenhos SET solicitacao_id=lancamento_id;
+INSERT INTO public.emenda_subempenhos(id,emenda_id,lancamento_id,solicitacao_id,status) VALUES('20000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000004','30000000-0000-0000-0000-000000000004','rascunho');
 ALTER TABLE public.emenda_conciliacoes_ne ADD COLUMN emenda_id uuid;
 UPDATE public.emenda_conciliacoes_ne c SET emenda_id=(SELECT s.emenda_id FROM public.emenda_subempenhos s WHERE s.lancamento_id=c.lancamento_id LIMIT 1);
 CREATE TABLE public.emenda_anulacoes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
