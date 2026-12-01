@@ -1,0 +1,58 @@
+name: Emendas Fase I — PostgreSQL sintético
+on:
+  pull_request:
+    paths:
+      - 'scripts/emendas-fase-i-*.sql'
+      - '.github/workflows/emendas-fase-i-sql.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/emendas-fase-i-*.sql'
+      - '.github/workflows/emendas-fase-i-sql.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-sintetico:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fase_i_fixture_only
+          POSTGRES_DB: fase_i
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fase_i"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercitar funções e view reais em fixture descartável
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d fase_i -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/emendas-fase-i-teste-fixture.sql
+          # A definição anterior e sua dependência verificam compatibilidade de CREATE OR REPLACE VIEW.
+          awk '/^CREATE VIEW public.emenda_f_ne_painel/{emit=1} /^CREATE VIEW public.emenda_f_emenda_painel/{emit=0} emit' supabase/migrations/20261126140000_emendas_fase_f1_diagnosticos_fechamento.sql | pg
+          echo 'CREATE VIEW public.fase_i_dependencia AS SELECT lancamento_id, saldo_disponivel_anular FROM public.emenda_f_ne_painel;' | pg
+          awk '/^CREATE OR REPLACE FUNCTION public.emenda_ne_competencia_validar/{emit=1} /^REVOKE ALL ON FUNCTION/{emit=0} emit' scripts/emendas-fase-i-saldo-facultativo.sql | pg
+          pg < scripts/emendas-fase-i-teste-cenarios.sql
+          # Dois compromissos de 70 para a mesma NE de 100: exatamente um deve vencer.
+          tentativa() {
+            printf "BEGIN; INSERT INTO public.emenda_subempenhos(emenda_id,lancamento_id,solicitacao_id,competencia_id,valor_solicitado) VALUES('00000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-00000000000%s',70); SELECT pg_sleep(1); COMMIT;\n" "$1" | pg
+          }
+          set +e
+          tentativa 1 & p1=$!
+          tentativa 2 & p2=$!
+          wait "$p1"; s1=$?
+          wait "$p2"; s2=$?
+          set -e
+          if [[ "$s1" == 0 && "$s2" == 0 || "$s1" != 0 && "$s2" != 0 ]]; then
+            echo "Falha: esperado exatamente um compromisso concorrente"; exit 1
+          fi
+          saldo="$(pg -Atc "SELECT saldo_disponivel_anular FROM public.emenda_f_ne_painel WHERE lancamento_id='20000000-0000-0000-0000-000000000003'")"
+          test "$saldo" = "30.00"
+          echo "Concorrência sintética aprovada"

@@ -236,7 +236,7 @@ function PaginaLancamento(){
   </details>
   <section id="competencias-subempenhos" className="scroll-mt-24">
    {nota?.numero_ne&&<FluxoSubempenhosEmenda
-    emendaId={id} lancamentoId={lan.id} numeroNe={nota.numero_ne}
+    emendaId={id} lancamentoId={lan.id} numeroNe={nota.numero_ne} ne={q.data.fechamentoNE}
     competenciasFinanceiras={q.data.fechamentoMeses}
     podeEditar={podeEditar&&!q.data.conciliacao}
     podeAdministrar={podeAdministrar} onAtualizar={refresh}
@@ -253,11 +253,12 @@ function PaginaLancamento(){
    </summary>
    <div className="border-t p-3">
     <p className="mb-3 text-xs text-muted-foreground">
-     Controle interno de limites, não etapa do e-Pública. Permite repartir a mesma NE
-     entre competências ou utilizar NEs diferentes no mesmo período, sem rateio automático.
+     Controle interno facultativo quando a Fase I estiver ativa. Reservas existentes continuam
+     protegidas; não há rateio automático nem etapa adicional do e-Pública.
     </p>
     <PainelDistribuicaoNeEmenda emendaId={id} lancamentoId={lan.id}
      notaId={nota.id} meses={q.data.meses} competencias={map}
+     fechamento={q.data.fechamentoNE} competenciasFinanceiras={q.data.fechamentoMeses}
      podeEditar={podeEditar&&!q.data.conciliacao} onAtualizar={refresh}/>
    </div>
   </details>}
@@ -267,6 +268,7 @@ function PaginaLancamento(){
     conciliacao={q.data.conciliacao} ne={q.data.fechamentoNE}
     competencias={q.data.fechamentoMeses}
     podeEditar={podeEditar&&!q.data.conciliacao}
+    onAbrirLimites={()=>{setLimitesAbertos(true);window.setTimeout(()=>document.getElementById("distribuicao-ne")?.scrollIntoView({behavior:"smooth",block:"start"}),0);}}
     onAtualizar={refresh}/>}
   </section>
   <ConsultaLegadoEmenda documentos={q.data.documentosFluxo}

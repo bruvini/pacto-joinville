@@ -29,11 +29,11 @@ const nomeSituacao:Record<string,string>={
 const textoTipo=(nome:string)=>nomeSituacao[nome]??nome;
 
 export function FluxoAnulacaoEmenda({
- lancamentoId,documentos,assinaturas,conciliacao,ne,competencias,podeEditar,onAtualizar
+ lancamentoId,documentos,assinaturas,conciliacao,ne,competencias,podeEditar,onAtualizar,onAbrirLimites
 }:{
  lancamentoId:string;documentos:DocumentoFluxo[];assinaturas:AssinaturaFluxo[];
  conciliacao?:Conciliacao;ne?:Ne;competencias:Competencia[];
- podeEditar:boolean;onAtualizar:()=>Promise<void>;
+ podeEditar:boolean;onAtualizar:()=>Promise<void>;onAbrirLimites?:()=>void;
 }){
  const [modalConclusao,setModalConclusao]=useState(false);
  const [numeroConclusao,setNumeroConclusao]=useState("");
@@ -53,7 +53,7 @@ export function FluxoAnulacaoEmenda({
  const link=/^https:\/\//i.test(documentoValor(doc,"solicitacao_link"));
  const aviso=!!documentoValor(doc,"aviso_numero")&&/^https:\/\//i.test(documentoValor(doc,"aviso_link"));
  const enviados=!!doc?.enviado_em;
- const podeAnular=podeEditar&&!conciliacao&&temResidual&&!precisaReverDistribuicao;
+ const podeAnular=podeEditar&&!conciliacao&&!ne?.conciliada&&ne?.modelo_financeiro!=="conflito_entre_modelos"&&temResidual&&!precisaReverDistribuicao;
  const enviar=useMutation({mutationFn:async()=>{
   if(!doc?.id)throw Error("Registre o documento da solicitação.");
   const r=await supabase.rpc("emenda_fluxo_enviar",{p_documento:doc.id});
@@ -184,12 +184,15 @@ export function FluxoAnulacaoEmenda({
     Residual financeiro para o fechamento: <strong>{brl(Number(residual))}</strong>.
     Saldo atualmente livre, consideradas as distribuições: <strong>{brl(Number(anulavel??0))}</strong>.
    </p>}
-   {precisaReverDistribuicao&&<p role="note"
-    className="flex gap-2 rounded border border-amber-400/40 p-3 text-xs text-amber-900">
-    <AlertTriangle className="h-4 w-4 shrink-0"/>
-    Antes da anulação final, ajuste ou cancele a distribuição não comprometida
-    no painel da NE. A distribuição não pode ser ignorada nem anulada automaticamente.
-   </p>}
+   {precisaReverDistribuicao&&<div role="note" className="space-y-2 rounded border border-amber-400/40 p-3 text-xs">
+    <p className="flex gap-2"><AlertTriangle className="h-4 w-4 shrink-0"/>
+     Antes de anular o residual, revise somente as reservas ainda não utilizadas. Os compromissos permanecem protegidos.
+    </p>
+    {competencias.filter(c=>Number(c.valor_distribuido??0)>Number(c.compromissos_novos??0)).map(c=>
+     <p key={c.competencia_id}>{exibirCompetenciaISO(c.competencia??"")} · Reserva não utilizada: <strong>{brl(Math.round((Number(c.valor_distribuido??0)-Number(c.compromissos_novos??0))*100)/100)}</strong></p>)}
+    {podeEditar&&!statusFechado&&onAbrirLimites&&<Button size="sm" variant="outline" onClick={onAbrirLimites}>Revisar reservas antes de anular</Button>}
+    <p className="text-muted-foreground">Reduza ao valor comprometido ou cancele a reserva sem compromisso, com justificativa. Nenhuma revisão gera anulação automática.</p>
+   </div>}
    {podeAnular&&<div className="space-y-3">
     <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
      {campo("solicitacao_numero","Número SEI — solicitação de anulação","texto")}

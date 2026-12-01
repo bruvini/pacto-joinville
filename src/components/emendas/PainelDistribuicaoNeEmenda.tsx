@@ -6,6 +6,7 @@ import {supabase} from "@/integrations/supabase/client";
 import type {Tables} from "@/integrations/supabase/types";
 import {brl} from "@/lib/format";
 import {valorMoedaDistribuicao} from "@/lib/emendas/distribuicao-ne";
+import {faseIAtiva} from "@/lib/emendas/saldo-facultativo";
 import {exibirCompetenciaISO} from "@/lib/emendas/competencias";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
@@ -19,10 +20,10 @@ type Distribuicao=Tables<"emenda_ne_competencias_painel">;
 type Modal={acao:"definir"|"cancelar";competenciaId:string;distribuicao:Distribuicao|null};
 
 export function PainelDistribuicaoNeEmenda({
- emendaId,lancamentoId,notaId,meses,competencias,podeEditar,onAtualizar
+ emendaId,lancamentoId,notaId,meses,competencias,fechamento,competenciasFinanceiras=[],podeEditar,onAtualizar
 }:{
  emendaId:string;lancamentoId:string;notaId:string;meses:Mes[];
- competencias:Map<string,string>;podeEditar:boolean;onAtualizar:()=>Promise<void>;
+ competencias:Map<string,string>;fechamento?:Tables<"emenda_f_ne_painel">;competenciasFinanceiras?:Tables<"emenda_f_competencias_painel">[];podeEditar:boolean;onAtualizar:()=>Promise<void>;
 }){
  const qc=useQueryClient();
  const [modal,setModal]=useState<Modal|null>(null);
@@ -45,7 +46,8 @@ export function PainelDistribuicaoNeEmenda({
  const vinculadas=linhas.filter(x=>x.solicitacao_id===notaId&&x.status==="ativa");
  const porCompetencia=new Map(vinculadas.map(x=>[x.competencia_id,x]));
  const valorDistribuido=Number(ne?.valor_distribuido??0);
- const saldoDistribuir=ne?.saldo_a_distribuir;
+ const faseI=faseIAtiva(fechamento);
+ const saldoDistribuir=faseI?fechamento?.saldo_disponivel_anular:ne?.saldo_a_distribuir;
  const saldoComprometer=ne?.saldo_ne_a_comprometer;
 
  const recarregar=async()=>{
@@ -88,7 +90,7 @@ export function PainelDistribuicaoNeEmenda({
   setMotivo("");
  }
  const statusLegado=ne?.modelo_financeiro==="modelo_legado"||ne?.modelo_financeiro==="conflito_entre_modelos";
- const podeDistribuir=podeEditar&&!statusLegado&&ne?.status_ne==="emitida"&&ne?.saldo_a_distribuir!=null;
+ const podeDistribuir=podeEditar&&!fechamento?.conciliada&&!statusLegado&&ne?.status_ne==="emitida"&&ne?.saldo_a_distribuir!=null;
  const motivoEdicao=modal?.distribuicao&&modal.acao==="definir";
  const emAndamento=definir.isPending||cancelar.isPending;
 
@@ -96,11 +98,11 @@ export function PainelDistribuicaoNeEmenda({
   <header className="flex flex-wrap items-start justify-between gap-2 border-b px-4 py-3">
    <div>
     <h2 className="flex items-center gap-2 text-sm font-semibold">
-     <Landmark className="h-4 w-4"/>Distribuição da Nota de Empenho
+     <Landmark className="h-4 w-4"/>{faseI?"Reservas facultativas da Nota de Empenho":"Distribuição da Nota de Empenho"}
     </h2>
     <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
-     Defina individualmente o valor que cada competência poderá utilizar desta NE.
-     Esta distribuição é um planejamento de limite, não um subempenho ou pagamento;
+     {faseI?"Só defina uma reserva se quiser separar saldo para uma competência. Sem reserva, o subempenho utiliza o saldo global livre.":"Defina individualmente o valor que cada competência poderá utilizar desta NE."}
+     A reserva é um planejamento de limite, não um subempenho ou pagamento;
      períodos trimestrais e anuais nunca são rateados automaticamente.
     </p>
    </div>
@@ -129,7 +131,7 @@ export function PainelDistribuicaoNeEmenda({
       <strong className="text-base">{brl(valorDistribuido)}</strong>
      </div>
      <div className="rounded border bg-muted/20 px-3 py-2">
-      <p className="text-xs text-muted-foreground">Ainda não distribuído</p>
+      <p className="text-xs text-muted-foreground">{faseI?"Saldo livre da NE":"Ainda não distribuído"}</p>
       <strong className="text-base">{saldoDistribuir==null?"—":brl(Number(saldoDistribuir))}</strong>
      </div>
     </div>
@@ -144,8 +146,7 @@ export function PainelDistribuicaoNeEmenda({
      novas distribuições ficam bloqueadas até a conciliação formal.
     </div>}
     {!vinculadas.length&&!statusLegado&&<p className="text-xs text-muted-foreground">
-     A NE já possui competências previstas, mas nenhum valor foi distribuído.
-     Informe cada valor conforme a programação efetivamente definida pela equipe.
+     {faseI?"Nenhuma reserva ativa. Você pode solicitar subempenho diretamente, respeitando o saldo livre da NE.":"A NE já possui competências previstas, mas nenhum valor foi distribuído. Informe cada valor conforme a programação efetivamente definida pela equipe."}
     </p>}
     <div className="overflow-x-auto rounded-md border">
      <table className="w-full min-w-[800px] text-left text-xs">
@@ -161,6 +162,7 @@ export function PainelDistribuicaoNeEmenda({
       <tbody className="divide-y">
        {meses.map(m=>{
         const item=porCompetencia.get(m.competencia_id);
+        const compromisso=competenciasFinanceiras.find(c=>c.competencia_id===m.competencia_id)?.compromissos_novos;
         const cancelada=linhas.find(x=>x.solicitacao_id===notaId
           &&x.competencia_id===m.competencia_id&&x.status==="cancelada");
         const outras=linhas.filter(x=>x.competencia_id===m.competencia_id
@@ -169,8 +171,8 @@ export function PainelDistribuicaoNeEmenda({
          <td className="p-3 font-semibold">{exibirCompetenciaISO(competencias.get(m.competencia_id)??"")}</td>
          <td className="p-3">{m.parcela_convenio}</td>
          <td className="p-3 text-right">{item?brl(Number(item.valor_alocado??0)):cancelada?"Cancelada":"Não distribuído"}</td>
-         <td className="p-3 text-right">{item?brl(Number(item.comprometido_competencia??0)):"—"}</td>
-         <td className="p-3 text-right font-medium">{item?brl(Number(item.saldo_competencia??0)):"—"}</td>
+         <td className="p-3 text-right">{compromisso!=null?brl(Number(compromisso)):item?brl(Number(item.comprometido_competencia??0)):"—"}</td>
+         <td className="p-3 text-right font-medium">{item?brl(Number(item.saldo_competencia??0)):faseI&&saldoDistribuir!=null?brl(Number(saldoDistribuir))+" (global)":"—"}</td>
          <td className="p-3">{outras.length?
            outras.map(x=><p key={x.id}>{x.numero_ne?("NE "+x.numero_ne):"NE sem número"} · {brl(Number(x.valor_alocado??0))}</p>)
            :"—"}</td>
