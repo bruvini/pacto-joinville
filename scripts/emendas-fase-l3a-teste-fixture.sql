@@ -1,6 +1,6 @@
 DO $$ BEGIN IF current_database()<>'fase_k' THEN RAISE EXCEPTION 'Banco incorreto'; END IF; END $$;
 ALTER TABLE public.emendas ADD COLUMN situacao text DEFAULT 'ativa';
-ALTER TABLE public.emenda_subempenhos ALTER COLUMN id SET DEFAULT gen_random_uuid(),
+ALTER TABLE public.emenda_subempenhos ALTER COLUMN id SET DEFAULT gen_random_uuid(), ALTER COLUMN status SET DEFAULT 'rascunho',
  ADD COLUMN competencia_id uuid DEFAULT '40000000-0000-0000-0000-000000000001',
  ADD COLUMN sequencia integer,ADD COLUMN chave_idempotencia uuid DEFAULT gen_random_uuid(),
  ADD COLUMN valor_solicitado numeric(16,2) DEFAULT 100,
