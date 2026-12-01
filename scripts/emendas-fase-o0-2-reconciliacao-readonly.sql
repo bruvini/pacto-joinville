@@ -166,10 +166,10 @@ WITH git(versao,arquivo,blob_sha) AS (
  length(g.versao)=14 AS formato_timestamp_14
  FROM git g
 ), catalogo AS (
- SELECT 'tabela' AS tipo, c.relname AS nome FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ SELECT 'tabela'::text AS tipo, c.relname::text AS nome FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname='public' AND c.relkind IN ('r','p') AND (c.relname='emendas' OR left(c.relname,7)='emenda_')
  UNION ALL
- SELECT 'view',c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ SELECT 'view',c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname='public' AND c.relkind='v' AND left(c.relname,7)='emenda_'
  UNION ALL
  SELECT 'funcao',p.proname||'('||pg_get_function_identity_arguments(p.oid)||')'

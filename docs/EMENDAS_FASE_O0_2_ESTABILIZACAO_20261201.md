@@ -9,8 +9,8 @@ Data: 01/12/2026. Base: PR #88; correções integradas nos PRs #89, #90 e #91. S
 
 ## 2. Reconciliação de migrations
 - Manifesto [SQL somente leitura](../scripts/emendas-fase-o0-2-reconciliacao-readonly.sql) contém nomes, versões e Git blob SHAs de 153 arquivos na base. Há 152 versões distintas; `20260705_add_parent_id.sql` e `20260705_parcelas_competencia.sql` compartilham prefixo de oito dígitos. Verificar efeito e ordem; não renomear ou reaplicar cegamente.
-- Fotografia O0: 5 versões registradas no histórico, 3 coincidentes, estruturas de Emendas presentes. Não equivale a prova de aplicação integral. O acesso de banco Lovable atingiu a cota de ações; nova consulta não foi executada.
-- Executar a reconciliação e guardar JSON em local restrito; conferir H0/H2/H3, pós-matriz e O0 ampliado na mesma sessão de revisão. Para cada migration, registrar estado: registrada e efeito final compatível; substituída por alteração posterior; efeito presente sem registro; ausência confirmada; divergente; pendente de comprovação. Revisar cumulativamente definições e dependências; comparar com schema restaurado em homologação. Não classificar arquivo pelo nome apenas. Não rodar db push, migration repair ou reaplicar arquivos históricos antes da aprovação e teste em cópia.
+- Fotografia O0: 5 versões registradas no histórico, 3 coincidentes, estruturas de Emendas presentes. Não equivale a prova de aplicação integral. O acesso direto via conector atingiu a cota de ações; o operador executou o manifesto manualmente em 01/12/2026 às 11h12min18s (Brasília). Confirmados 153 arquivos, 152 versões distintas, 3 arquivos com versão registrada, 150 sem correspondência (31 de Emendas), 5 versões no histórico e duas versões sem arquivo correspondente. Catálogo: 35 tabelas, 87 funções, 82 triggers e 10 views. Resultado original permanece em evidência restrita. A presença de objetos não comprova equivalência de suas definições. Algumas assinaturas longas foram truncadas a 63 bytes na projeção do catálogo; corrigida a tipagem para text na consulta, sem modificar o banco. A consulta corrigida ainda não foi executada; não é necessário repetir o inventário numérico.
+- Guardar o JSON da reconciliação executada em local restrito; conferir H0/H2/H3, pós-matriz e O0 ampliado na mesma sessão de revisão. Para cada migration, registrar estado: registrada e efeito final compatível; substituída por alteração posterior; efeito presente sem registro; ausência confirmada; divergente; pendente de comprovação. Revisar cumulativamente definições e dependências; comparar com schema restaurado em homologação. Não classificar arquivo pelo nome apenas. Não rodar db push, migration repair ou reaplicar arquivos históricos antes da aprovação e teste em cópia.
 - O relatório de reconciliação não modifica a tabela de migrations. A decisão de alinhar histórico deverá ser específica, fundamentada no efeito final e aprovada. Revisar particularmente migrations com versões duplicadas, não renomear arquivos já aplicados cegamente.
 
 ## 3. Ambiente segregado e backup
@@ -26,7 +26,7 @@ Procedimento:
 
 ## 4. Portões restantes
 - O0.01: confirmar SHA efetivamente sincronizado/publicado e endpoint.
-- O0.02: executar script e reconciliar efeitos cumulativos; permanece parcial.
+- O0.02: inventário formal executado e conferido; reconciliar efeitos cumulativos em ambiente segregado; permanece parcial.
 - O0.06 e O0.07: ambiente segregado e restauração pendentes; bloqueiam Fase I.
 - O0.08: concluído; CI combinado aprovado, sem testes ignorados.
 - O0.09: medir browser e planos de execução no ambiente segregado.
