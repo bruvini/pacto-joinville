@@ -84,7 +84,8 @@ describe("statusPrazoLancamento · Cronômetro A (empenho)", () => {
     const s = statusPrazoLancamento({ competencia: "05/2026" }, conv, hoje("2026-06-01"));
     expect(s.fase).toBe("empenho");
     expect(s.nivel).toBe("critico");
-    expect(s.motivo).toMatch(/em atraso na Etapa 1/);
+    expect(s.motivo).toMatch(/competência 05\/2026 em atraso/);
+    expect(s.motivo).toMatch(/pendente Etapa 1\b/);
   });
   it("dentro do mês, antes do dia limite → preventivo (não é atraso)", () => {
     expect(statusPrazoLancamento({ competencia: "05/2026" }, conv, hoje("2026-05-10")).nivel).toBe("preventivo");
