@@ -1,3 +1,4 @@
+import {SecaoPagamentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import {useState,type ReactNode} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
@@ -307,10 +308,7 @@ function CartaoParcela({parcela:p,ajustes,retificacoes,programacoes,podeEditar,a
    <Badge variant="outline">{p.situacao_parcela?.replaceAll("_"," ")}</Badge>
   </header>
   <div className="grid gap-3 md:grid-cols-2">
-   <div className="space-y-2 rounded border p-3">
-    <h6 className="flex items-center gap-2 text-xs font-semibold">
-     <CalendarClock className="h-4 w-4"/>Programação
-    </h6>
+   <SecaoPagamentoFinanceiro tipo="programacao" icone={<CalendarClock className="h-4 w-4"/>}>
     {p.programacao_id?<div className="space-y-1 text-xs">
      <p>Versão {p.versao_programacao} · {p.tipo_programacao} · {brl(Number(p.valor_programado??0))}</p>
      <p>Previsão: {p.data_prevista}</p>
@@ -331,11 +329,8 @@ function CartaoParcela({parcela:p,ajustes,retificacoes,programacoes,podeEditar,a
        <FilePenLine className="mr-1 h-3 w-3"/>Corrigir SEI</Button>
      </>}
     </div>}
-   </div>
-   <div className="space-y-2 rounded border p-3">
-    <h6 className="flex items-center gap-2 text-xs font-semibold">
-     <ReceiptText className="h-4 w-4"/>Comprovante de pagamento
-    </h6>
+   </SecaoPagamentoFinanceiro>
+   <SecaoPagamentoFinanceiro tipo="comprovante" icone={<ReceiptText className="h-4 w-4"/>}>
     {p.comprovante_id?<div className="space-y-1 text-xs">
      <p>Pago em {p.data_pagamento} · bruto {brl(Number(p.valor_pago_bruto??0))}</p>
      <p>Devolvido {brl(Number(p.valor_devolvido??0))} · estornado {brl(Number(p.valor_estornado??0))}</p>
@@ -359,7 +354,7 @@ function CartaoParcela({parcela:p,ajustes,retificacoes,programacoes,podeEditar,a
        <FilePenLine className="mr-1 h-3 w-3"/>Corrigir SEI</Button>
      </>}
     </div>}
-   </div>
+   </SecaoPagamentoFinanceiro>
   </div>
   {(ajustes.length>0||retificacoes.length>0||programacoes.length>1)&&<details className="text-xs">
    <summary className="cursor-pointer font-medium">

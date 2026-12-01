@@ -5,5 +5,6 @@ import {fileURLToPath} from "node:url";
 // plugins Cloudflare/Nitro que não pertencem aos testes unitários.
 export default defineConfig({
  resolve:{alias:{"@":fileURLToPath(new URL("./src",import.meta.url))}},
- test:{include:["src/**/*.test.ts"],environment:"node"},
+ esbuild:{jsx:"automatic"},
+ test:{include:["src/**/*.test.ts","src/**/*.test.tsx"],environment:"node"},
 });

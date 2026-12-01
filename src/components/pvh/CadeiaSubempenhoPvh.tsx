@@ -1,4 +1,5 @@
-import { CheckCircle2, LockKeyhole, Send } from "lucide-react";
+import { CheckCircle2, Send } from "lucide-react";
+import {CampoNumeroSei,CampoLinkSei,EstadoDocumentoFinanceiro,CabecalhoEtapaFinanceira} from "@/components/financeiro/PrimitivasFinanceiras";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -46,25 +47,7 @@ function BadgeConclusao({
   completa: boolean;
   bloqueada?: boolean;
 }) {
-  if (completa) {
-    return (
-      <Badge className="bg-success text-success-foreground">
-        <CheckCircle2 className="mr-1 h-3 w-3" />
-        Concluída
-      </Badge>
-    );
-  }
-
-  if (bloqueada) {
-    return (
-      <Badge variant="secondary">
-        <LockKeyhole className="mr-1 h-3 w-3" />
-        Aguardando anterior
-      </Badge>
-    );
-  }
-
-  return <Badge variant="outline">Pendente</Badge>;
+  return <EstadoDocumentoFinanceiro estado={completa?"completo":bloqueada?"bloqueado":"pendente"}/>;
 }
 
 export function CadeiaSubempenhoPvh({
@@ -285,27 +268,10 @@ export function CadeiaSubempenhoPvh({
         }
       }}
     >
-      <div>
-        <Label className="text-xs">Número SEI</Label>
-        <Input
-          className="mt-1 h-9"
-          value={form[numeroCampo]}
-          disabled={!podeEditar || disabled}
-          placeholder="Número do documento no SEI"
-          onChange={(e) => atualizarCampo(numeroCampo, e.target.value)}
-        />
-      </div>
-
-      <div>
-        <Label className="text-xs">Link SEI</Label>
-        <div className="mt-1">
-          <SeiLink
-            value={form[linkCampo]}
-            editable={podeEditar && !disabled}
-            onChange={(value) => atualizarCampo(linkCampo, value)}
-          />
-        </div>
-      </div>
+      <CampoNumeroSei className="h-9" value={form[numeroCampo]} disabled={!podeEditar||disabled}
+        placeholder="Número do documento no SEI" onChange={e=>atualizarCampo(numeroCampo,e.target.value)}/>
+      <CampoLinkSei value={form[linkCampo]} editable={podeEditar&&!disabled}
+        onChange={value=>atualizarCampo(linkCampo,value)}/>
     </div>
   );
 
@@ -369,17 +335,8 @@ export function CadeiaSubempenhoPvh({
       >
         <AccordionItem value="solicitacao">
           <AccordionTrigger className="px-3 py-3 hover:no-underline">
-            <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-3 text-left">
-              <div>
-                <p className="text-sm font-semibold">
-                  1. Solicitação de Subempenho / Liquidação
-                </p>
-                <p className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                  Nº SEI + Link SEI + assinatura obrigatória da Comissão.
-                </p>
-              </div>
-              <BadgeConclusao completa={status.solicitacao} />
-            </div>
+            <CabecalhoEtapaFinanceira titulo="1. Solicitação de Subempenho / Liquidação"
+              descricao="Nº SEI + Link SEI + assinatura obrigatória da Comissão." estado={<BadgeConclusao completa={status.solicitacao} />}/>
           </AccordionTrigger>
           <AccordionContent className="space-y-3 px-3 pb-4">
             <CamposSei
@@ -402,21 +359,11 @@ export function CadeiaSubempenhoPvh({
             disabled={!status.solicitacao}
             className="px-3 py-3 hover:no-underline disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-3 text-left">
-              <div>
-                <p className="text-sm font-semibold">
-                  2. Aviso de Movimento — Empenho em Liquidação
-                </p>
-                <p className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                  Emitir no e-Pública, transmitir ao SEI, assinar e encaminhar
-                  à SEFAZ.UAF.ADE.
-                </p>
-              </div>
-              <BadgeConclusao
+            <CabecalhoEtapaFinanceira titulo="2. Aviso de Movimento — Empenho em Liquidação"
+              descricao="Emitir no e-Pública, transmitir ao SEI, assinar e encaminhar à SEFAZ.UAF.ADE." estado={<BadgeConclusao
                 completa={status.liquidacao}
                 bloqueada={!status.solicitacao}
-              />
-            </div>
+              />}/>
           </AccordionTrigger>
           <AccordionContent className="space-y-3 px-3 pb-4">
             <CamposSei
@@ -480,20 +427,11 @@ export function CadeiaSubempenhoPvh({
             disabled={!status.liquidacao}
             className="px-3 py-3 hover:no-underline disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-3 text-left">
-              <div>
-                <p className="text-sm font-semibold">
-                  3. Aviso de Movimento — Subempenho
-                </p>
-                <p className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                  Liberado somente após o encaminhamento da subetapa 2.
-                </p>
-              </div>
-              <BadgeConclusao
+            <CabecalhoEtapaFinanceira titulo="3. Aviso de Movimento — Subempenho"
+              descricao="Liberado somente após o encaminhamento da subetapa 2." estado={<BadgeConclusao
                 completa={status.subempenho}
                 bloqueada={!status.liquidacao}
-              />
-            </div>
+              />}/>
           </AccordionTrigger>
           <AccordionContent className="space-y-3 px-3 pb-4">
             <div className="grid gap-2 md:grid-cols-[190px_minmax(280px,1fr)_170px]">

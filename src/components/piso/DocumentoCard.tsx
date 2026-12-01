@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BlocoAssinaturas, type Slot } from "@/components/BlocoAssinaturas";
-import { SeiLink } from "@/components/inputs/SeiLink";
+import { CampoNumeroSei, CampoLinkSei, EstadoDocumentoFinanceiro } from "@/components/financeiro/PrimitivasFinanceiras";
 import { linkValido, normalizarLinkSei } from "@/lib/sei";
 import { dateTime } from "@/lib/format";
 import { DOC_LABEL, acharDoc, docCompleto, encaminhado, type CtxPiso } from "@/lib/piso/regras";
@@ -152,14 +152,7 @@ export function DocumentoCard({
     <div className={`rounded-lg border p-3 space-y-3 ${completo ? "border-success/40" : ""}`}>
       <div className="flex items-center gap-2">
         <span className="font-semibold text-sm">{DOC_LABEL[tipo] ?? tipo}</span>
-        {completo ? (
-          <Badge className="bg-success text-success-foreground gap-1">
-            <CheckCircle2 className="h-3 w-3" />
-            Completo
-          </Badge>
-        ) : (
-          <Badge variant="outline">Pendente</Badge>
-        )}
+        <EstadoDocumentoFinanceiro estado={completo?"completo":"pendente"} rotulo={completo?"Completo":"Pendente"}/>
       </div>
       <div
         className={
@@ -187,25 +180,10 @@ export function DocumentoCard({
             <p className="text-[10px] text-muted-foreground">Formato: XXXX/AAAA</p>
           </div>
         )}
-        <div className="space-y-1">
-          <Label className="text-xs">Nº SEI</Label>
-          <Input
-            value={f.numero_sei}
-            disabled={!canEdit}
-            onChange={(e) => setF({ ...f, numero_sei: e.target.value })}
-            onBlur={salvar}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Link SEI</Label>
-          <div onBlur={salvar}>
-            <SeiLink
-              value={f.link_sei}
-              editable={canEdit}
-              onChange={(v) => setF({ ...f, link_sei: v })}
-            />
-          </div>
-        </div>
+        <CampoNumeroSei rotulo="Nº SEI" value={f.numero_sei} disabled={!canEdit}
+          onChange={(e) => setF({ ...f, numero_sei: e.target.value })} onBlur={salvar}/>
+        <CampoLinkSei value={f.link_sei} editable={canEdit}
+          onChange={(v) => setF({ ...f, link_sei: v })} onBlur={salvar}/>
         <div className="space-y-1">
           <Label className="text-xs">Data</Label>
           <Input
@@ -333,6 +311,7 @@ export function MatrizAssinaturasDocumentoPiso({
       )}
       {doc ? (
         <BlocoAssinaturas
+          apresentacaoFinanceira
           documentoId={doc.id}
           bloco={tipo}
           slots={slots}

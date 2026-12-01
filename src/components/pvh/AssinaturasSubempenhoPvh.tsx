@@ -1,8 +1,7 @@
-import { CheckCircle2, X } from "lucide-react";
+import { AssinaturaConferidaFinanceira, MatrizFinanceira, LinhaRequisitoAssinatura, EstadoDocumentoFinanceiro } from "@/components/financeiro/PrimitivasFinanceiras";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -127,47 +126,13 @@ export function AssinaturasSubempenhoPvh({
   });
 
   const Assinada = ({ assinatura }: { assinatura: any }) => (
-    <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2">
-      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-xs font-medium">{assinatura.assinante_nome}</div>
-        <div className="truncate text-[10px] text-muted-foreground">{assinatura.cargo}</div>
-      </div>
-      {podeEditar && (
-        <button
-          type="button"
-          onClick={() => revogar.mutate(assinatura)}
-          className="text-muted-foreground hover:text-destructive"
-          title="Retirar assinatura"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      )}
-    </div>
+    <AssinaturaConferidaFinanceira nome={assinatura.assinante_nome} cargo={assinatura.cargo}
+      onRetirar={podeEditar?()=>revogar.mutate(assinatura):undefined} retirando={revogar.isPending}/>
   );
-
   return (
-    <div className="space-y-2 rounded-lg border bg-muted/10 p-3">
-      <div className="flex items-center gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Matriz de assinaturas
-        </span>
-        {comissao ? (
-          <Badge className="bg-success text-success-foreground text-[9px]">
-            Obrigatória completa
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="text-[9px]">
-            Comissão pendente
-          </Badge>
-        )}
-      </div>
-
-      <div className="grid gap-2 md:grid-cols-[220px_1fr] md:items-center">
-        <div>
-          <div className="text-xs font-medium">Fiscal</div>
-          <div className="text-[10px] text-muted-foreground">Assinatura opcional</div>
-        </div>
+    <MatrizFinanceira estado={<EstadoDocumentoFinanceiro estado={comissao?"completo":"pendente"}
+      rotulo={comissao?"Obrigatória completa":"Comissão pendente"}/>}>
+      <LinhaRequisitoAssinatura titulo="Fiscal" descricao="Assinatura opcional">
         {fiscal ? (
           <Assinada assinatura={fiscal} />
         ) : podeEditar ? (
@@ -204,17 +169,9 @@ export function AssinaturasSubempenhoPvh({
         ) : (
           <span className="text-xs text-muted-foreground">Não informado</span>
         )}
-      </div>
-
-      <div className="grid gap-2 md:grid-cols-[220px_1fr] md:items-center">
-        <div>
-          <div className="text-xs font-medium">
-            Membro da Comissão de Gestão e Controle de Despesa
-          </div>
-          <div className="text-[10px] text-muted-foreground">
-            Obrigatório · digite ou reutilize um nome já registrado
-          </div>
-        </div>
+      </LinhaRequisitoAssinatura>
+      <LinhaRequisitoAssinatura titulo="Membro da Comissão de Gestão e Controle de Despesa"
+        descricao="Obrigatório · digite ou reutilize um nome já registrado">
         {comissao ? (
           <Assinada assinatura={comissao} />
         ) : podeEditar ? (
@@ -260,7 +217,7 @@ export function AssinaturasSubempenhoPvh({
         ) : (
           <span className="text-xs text-destructive">Pendente</span>
         )}
-      </div>
-    </div>
+      </LinhaRequisitoAssinatura>
+    </MatrizFinanceira>
   );
 }

@@ -52,7 +52,7 @@ describe("Emendas · experiência operacional simplificada",()=>{
   expect(flow).toContain("<AccordionItem value={tipo}");
   expect(flow).toContain("<AccordionTrigger");
   expect(flow).toContain("<AccordionContent");
-  expect(flow).toContain("<SeiLink value={link}");
+  expect(flow).toContain('<CampoLinkSei rotulo="Link do documento no SEI" value={link}');
   for(const etapa of ["solicitacao_liquidacao","movimento_liquidacao","aviso_subempenho"])
    expect(flow).toContain(etapa);
   expect(flow).toContain("matrizes.some(m=>m.tipo===tipo&&m.ativa)");
