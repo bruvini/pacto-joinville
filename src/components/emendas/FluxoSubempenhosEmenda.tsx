@@ -1,3 +1,4 @@
+import {RevisaoDocumentoEmenda} from "@/components/emendas/RevisaoDocumentoEmenda";
 import {RetificacaoLinkDocumentoEmenda} from "@/components/emendas/RetificacaoLinkDocumentoEmenda";
 import {useMatrizInstitucionalEmenda} from '@/hooks/useMatrizInstitucionalEmenda';
 import {useRascunhoDocumentoEmenda} from "@/hooks/useRascunhoDocumentoEmenda";
@@ -269,7 +270,7 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
      onValueChange={setEtapaAberta}
      className="overflow-hidden rounded-lg border">
      {TIPOS_SUBEMENDA.map(([tipo,titulo])=><SubetapaEmenda
-      key={tipo} sub={sub} tipo={tipo} titulo={titulo}
+      key={tipo+":"+(docs.find(d=>d.tipo===tipo)?.id??"rascunho")} sub={sub} tipo={tipo} titulo={titulo}
       politicaAtiva={institucionalAtiva||matrizes.some(m=>m.tipo===tipo&&m.ativa)}
       matriz={docs.find(d=>d.tipo===tipo)?matrizes.find(m=>m.id===docs.find(d=>d.tipo===tipo)?.politica_id):matrizes.find(m=>m.tipo===tipo&&m.ativa)}
       onConfigurar={onConfigurar}
@@ -356,8 +357,11 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
  },onSuccess:async()=>{await onAtualizar();toast.success("Encaminhamento real confirmado no PACTO.");},
  onError:(e:Error)=>toast.error(e.message)});
  const concluir=useMutation({mutationFn:async()=>{
-  const r=await supabase.rpc("emenda_subempenho_concluir_etapa",{
-   p_subempenho:sub.id,p_tipo:tipo});
+  if(!documento?.id)throw Error("Registre o documento vigente.");
+  const atual=await supabase.rpc("emenda_l_concluir_documento",{p_documento:documento.id});
+  if(!atual.error)return;
+  if(atual.error.code!=="PGRST202"||(documento.revisao_documental??1)>1)throw atual.error;
+  const r=await supabase.rpc("emenda_subempenho_concluir_etapa",{p_subempenho:sub.id,p_tipo:tipo});
   if(r.error)throw r.error;
  },onSuccess:async()=>{await onAtualizar();toast.success("Subetapa concluída com evidências conferidas.");},
  onError:(e:Error)=>toast.error(e.message)});
@@ -419,6 +423,7 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
   </div>:null}
   {documento&&<div className="space-y-2 border-t pt-3">
    <RetificacaoLinkDocumentoEmenda documento={documento} podeAdministrar={podeAdministrar&&podeEditar} onAtualizar={onAtualizar}/>
+   <RevisaoDocumentoEmenda documento={documento} podeRevisar={podeAdministrar&&podeEditar&&habilitada&&!concluida} onAtualizar={onAtualizar}/>
    <h5 className="text-xs font-semibold">Assinaturas conferidas</h5>
    {matriz?.grupos_obrigatorios.includes(GRUPO_COMISSAO_SUBEMPENHO)?
     <AssinaturasSubempenhoEmenda documento={documento} matriz={matriz}
