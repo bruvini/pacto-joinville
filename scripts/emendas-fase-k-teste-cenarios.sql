@@ -39,4 +39,4 @@ DO $$ BEGIN
  BEGIN INSERT INTO public.emenda_subempenho_rascunhos DEFAULT VALUES; RAISE EXCEPTION 'Escrita direta permitida'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
-DO $ BEGIN IF has_function_privilege('anon','public.emenda_k_rascunho_salvar(uuid,text,integer,jsonb)','EXECUTE') OR has_table_privilege('anon','public.emenda_subempenho_rascunhos','SELECT') THEN RAISE EXCEPTION 'Anon exposto'; END IF; END $;
+DO $anon$ BEGIN IF has_function_privilege('anon','public.emenda_k_rascunho_salvar(uuid,text,integer,jsonb)','EXECUTE') OR has_table_privilege('anon','public.emenda_subempenho_rascunhos','SELECT') THEN RAISE EXCEPTION 'Anon exposto'; END IF; END $anon$;
