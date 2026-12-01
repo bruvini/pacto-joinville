@@ -45,7 +45,8 @@ describe("Dieta CACON", () => {
     });
     expect(txt).toContain("MEMORANDO SEI Nº 31029969/2026 - SES.UCP.ACP");
     expect(txt).toContain("SEI 0016111061");
-    expect(txt).toContain("documentos SEI 30788020 e 30788041");
+    expect(txt).toContain("Memorando SEI Nº 30788020/2026 - HMSJ.SUP.NUT");
+    expect(txt).toContain("Relatório de Dietas fornecidas pelo Serviço de Terapia Nutricional no Ambulatório de Oncologia (30788041)");
     expect(txt).toContain("agosto/2026");
     expect(txt).toContain("R$ 51.685,59");
   });

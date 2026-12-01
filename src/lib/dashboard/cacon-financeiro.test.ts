@@ -32,6 +32,13 @@ describe("produção CACON no dashboard", () => {
     });
   });
 
+  it("preserva média fracionária sem alterar o total auditado", () => {
+    const r = resumirProducaoCacon([
+      { competencia: "01/2026", status: "concluida", valor_fornecido: 0 },
+      { competencia: "02/2026", status: "concluida", valor_fornecido: 0.01 },
+    ]);
+    expect(r).toEqual({ totalAuditado: 0.01, competenciasAuditadas: 2, mediaPorCompetenciaAuditada: 0.005 });
+  });
   it("valor de 2025 ainda é incluído quando existe na origem: só limpeza real o retira", () => {
     const comLegado = [
       { competencia: "07/2025", status: "concluida", valor_fornecido: 24249.19 },

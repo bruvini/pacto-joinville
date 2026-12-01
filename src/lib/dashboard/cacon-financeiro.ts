@@ -26,6 +26,6 @@ export function resumirProducaoCacon(competencias: CompetenciaFinanceiraCacon[])
   return {
     totalAuditado,
     competenciasAuditadas: valores.length,
-    mediaPorCompetenciaAuditada: valores.length ? totalAuditado / valores.length : 0,
+    mediaPorCompetenciaAuditada: valores.length ? (centavos / valores.length) / 100 : 0,
   };
 }
