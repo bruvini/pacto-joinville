@@ -17,7 +17,7 @@ export function CampoLinkSei({rotulo="Link SEI",onBlur,...props}:ComponentProps<
  const id=useId();
  return <div className="min-w-0 space-y-1">
   <Label id={id} className="text-xs">{rotulo}</Label>
-  <div role="group" aria-labelledby={id} onBlur={onBlur}><SeiLink {...props}/></div>
+  <div role="group" aria-labelledby={id} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))onBlur?.(event);}}><SeiLink {...props}/></div>
  </div>;
 }
 export function EstadoDocumentoFinanceiro({estado,rotulo}:{estado:"completo"|"pendente"|"bloqueado";rotulo?:string}){
