@@ -57,3 +57,8 @@ jobs:
           pg < scripts/emendas-fase-l2-revisao-documental.sql
           pg < scripts/emendas-fase-l2-teste-cenarios.sql
           pg < scripts/emendas-fase-l2-pos-implantacao-readonly.sql
+
+          pg < scripts/emendas-fase-l2b-teste-fixture.sql
+          pg < scripts/emendas-fase-l2b-reconferencia-concluida.sql
+          pg < scripts/emendas-fase-l2b-teste-cenarios.sql
+          pg < scripts/emendas-fase-l2b-pos-implantacao-readonly.sql

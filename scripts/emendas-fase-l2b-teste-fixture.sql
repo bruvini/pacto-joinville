@@ -1,0 +1,25 @@
+-- Extensão do fixture descartável K: tabelas mínimas para testar as travas L2b.
+DO $$ BEGIN IF current_database()<>'fase_k' THEN RAISE EXCEPTION 'Banco incorreto'; END IF; END $$;
+ALTER TABLE public.emenda_subempenhos ADD COLUMN solicitacao_id uuid;
+UPDATE public.emenda_subempenhos SET solicitacao_id=lancamento_id;
+ALTER TABLE public.emenda_conciliacoes_ne ADD COLUMN emenda_id uuid;
+UPDATE public.emenda_conciliacoes_ne c SET emenda_id=(SELECT s.emenda_id FROM public.emenda_subempenhos s WHERE s.lancamento_id=c.lancamento_id LIMIT 1);
+CREATE TABLE public.emenda_anulacoes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_ne_competencias(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_liberacoes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_blocos_pagamento(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_encerramentos_sem_execucao(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_lancamento_meses(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_fluxo_documentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,lancamento_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_pagamento_parcelas(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,subempenho_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_pagamento_programacoes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,subempenho_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_pagamento_comprovantes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,subempenho_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_pagamento_ajustes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,subempenho_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_pagamento_retificacoes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,subempenho_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_pagamento_conciliacoes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,subempenho_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_solicitacoes(id uuid PRIMARY KEY,emenda_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_lancamentos(id uuid PRIMARY KEY,emenda_id uuid NOT NULL,valor numeric);
+CREATE TABLE public.emenda_ajustes_valor(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),emenda_id uuid NOT NULL,valor numeric);
+INSERT INTO public.emenda_solicitacoes SELECT DISTINCT solicitacao_id,emenda_id,100 FROM public.emenda_subempenhos;
+INSERT INTO public.emenda_lancamentos SELECT DISTINCT lancamento_id,emenda_id,100 FROM public.emenda_subempenhos;
+INSERT INTO public.emenda_pagamento_comprovantes(emenda_id,subempenho_id,valor) VALUES('10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002',100);
