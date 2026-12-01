@@ -5,6 +5,7 @@ import {CheckCircle2,ChevronDown,ChevronRight,FileText,LockKeyhole,Plus,Send,Set
 import {supabase} from "@/integrations/supabase/client";
 import type {Tables} from "@/integrations/supabase/types";
 import {brl} from "@/lib/format";
+import {faseIAtiva,saldoSolicitavel} from "@/lib/emendas/saldo-facultativo";
 import {valorMoedaDistribuicao} from "@/lib/emendas/distribuicao-ne";
 import {exibirCompetenciaISO} from "@/lib/emendas/competencias";
 import {PainelPagamentosEmenda} from "@/components/emendas/PainelPagamentosEmenda";
@@ -39,8 +40,8 @@ const avancos:Record<TipoDocumentoEmenda,{antes:string;depois:string}>={
  movimento_liquidacao:{antes:"solicitado",depois:"em_liquidacao"},
  aviso_subempenho:{antes:"em_liquidacao",depois:"subempenhado"},
 };
-export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,competenciasFinanceiras,podeEditar,podeAdministrar,onAtualizar,onAbrirLimites}:{
- emendaId:string;lancamentoId:string;numeroNe:string;competenciasFinanceiras:Competencia[];podeEditar:boolean;
+export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,competenciasFinanceiras,podeEditar,podeAdministrar,onAtualizar,onAbrirLimites}:{
+ emendaId:string;lancamentoId:string;numeroNe:string;ne?:Tables<"emenda_f_ne_painel">;competenciasFinanceiras:Competencia[];podeEditar:boolean;
  podeAdministrar:boolean;onAtualizar:()=>Promise<void>;onAbrirLimites:()=>void;
 }){
  const qc=useQueryClient();
@@ -74,12 +75,17 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,competenc
   await onAtualizar();
  };
  const alocacoes=(dados.data?.aloc??[]).filter(a=>a.status==="ativa");
+ const faseI=faseIAtiva(ne);
+ const disponivel=(id:string)=>{const a=alocacoes.find(x=>x.competencia_id===id);return saldoSolicitavel({faseI,saldoGlobal:ne?.saldo_disponivel_anular,reservaAtiva:!!a,saldoReserva:a?.saldo_competencia});};
+ const neDisponivel=ne?.status_ne==="emitida"&&!ne.conciliada&&ne.modelo_financeiro!=="modelo_legado"&&ne.modelo_financeiro!=="conflito_entre_modelos"&&Number(ne.saldo_disponivel_anular??-1)>=0;
  const grupos=[...competenciasFinanceiras].sort((a,b)=>
   String(a.competencia??"").localeCompare(String(b.competencia??"")));
  const alternar=(id:string)=>setAbertas(a=>a.includes(id)?a.filter(x=>x!==id):[...a,id]);
  const criar=useMutation({mutationFn:async()=>{
   const quantia=valorMoedaDistribuicao(valor);
   if(!competencia||quantia===null)throw Error("Escolha uma competência e informe o valor solicitado.");
+  const limite=disponivel(competencia);
+  if(!neDisponivel||limite===null||quantia>limite)throw Error("Valor superior ao saldo disponível ou NE indisponível. Atualize os dados.");
   const r=await supabase.rpc("emenda_subempenho_criar",{
    p_lancamento:lancamentoId,p_competencia:competencia,p_valor_solicitado:quantia,p_chave:chave,
   });
@@ -125,7 +131,8 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,competenc
      const subs=dados.data!.sub.filter(sub=>sub.competencia_id===id);
      const aberta=abertas.includes(id);
      const criando=competencia===id;
-     const podeCriar=podeEditar&&!!aloc&&Number(aloc.saldo_competencia??0)>0;
+     const saldo=disponivel(id);
+     const podeCriar=podeEditar&&neDisponivel&&!g.declarada_sem_execucao&&saldo!==null&&saldo>0;
      return <section key={id} id={"competencia-"+id}
       className="scroll-mt-24 overflow-hidden rounded-lg border bg-card">
       <header className="flex flex-wrap items-center justify-between gap-2 bg-muted/30 p-3">
@@ -155,22 +162,16 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,competenc
        </div>
       </header>
       {aberta&&<div className="space-y-3 p-3">
-       {aloc?<p className="text-xs text-muted-foreground">
+       <p className="text-xs text-muted-foreground">
         Saldo para novas solicitações: <strong className="text-foreground">
-         {brl(Number(aloc.saldo_competencia??0))}</strong>
-       </p>:<div className="space-y-2 rounded-md border border-dashed p-3">
-        <p className="text-xs text-muted-foreground">
-         Para iniciar, vincule o limite da NE à competência. Esse controle de saldo
-         não é uma etapa do e-Pública e não gera movimentação financeira.
-        </p>
-        {podeEditar&&<Button size="sm" variant="outline" onClick={onAbrirLimites}>
-         Definir limite da competência
-        </Button>}
-       </div>}
-       {podeEditar&&aloc&&Number(aloc.saldo_competencia??0)<=0&&
-        <Button size="sm" variant="link" onClick={onAbrirLimites}>
-         Sem saldo para solicitar · revisar limite
-        </Button>}
+         {saldo===null?"Indisponível":brl(saldo)}</strong>
+        {aloc?" · reserva ativa desta competência":faseI?" · saldo global livre da NE":""}
+       </p>
+       {!faseI&&!aloc&&<p className="text-xs text-muted-foreground">
+        A simplificação ainda não está ativada no banco. Definir limite da competência pelo fluxo anterior.
+       </p>}
+       {podeEditar&&(!faseI&&!aloc||aloc&&saldo!==null&&saldo<=0)&&
+        <Button size="sm" variant="link" onClick={onAbrirLimites}>Revisar reserva ou limite</Button>}
        {podeCriar&&<div className="space-y-2">
         {!criando?<Button size="sm" onClick={()=>{setCompetencia(id);setValor("");}}>
          <Plus className="mr-1 h-4 w-4"/>Nova solicitação de subempenho</Button>:
@@ -180,7 +181,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,competenc
           <Input id={"subem-valor-"+id} value={valor}
            onChange={e=>setValor(e.target.value)} inputMode="decimal" placeholder="0,00"/>
          </div>
-         <Button size="sm" disabled={criar.isPending} onClick={()=>criar.mutate()}>
+         <Button size="sm" disabled={criar.isPending||valorMoedaDistribuicao(valor)===null||Number(valorMoedaDistribuicao(valor))>saldo!} onClick={()=>criar.mutate()}>
           Criar solicitação
          </Button>
          <Button size="sm" variant="ghost" disabled={criar.isPending}
