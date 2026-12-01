@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {useMutation,useQuery} from "@tanstack/react-query";
-import {AssinaturaConferidaFinanceira,MatrizFinanceira,LinhaRequisitoAssinatura,EstadoDocumentoFinanceiro,CampoNumeroSei,CampoLinkSei} from "@/components/financeiro/PrimitivasFinanceiras";
+import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {AssinaturaConferidaFinanceira,MatrizFinanceira,LinhaRequisitoAssinatura,EstadoDocumentoFinanceiro,CampoNumeroSei,CampoLinkSei,SeletorSignatarioFinanceiro,NomeManualAssinaturaFinanceira} from "@/components/financeiro/PrimitivasFinanceiras";
 import {toast} from "sonner";
 import {supabase} from "@/integrations/supabase/client";
 import type {Tables} from "@/integrations/supabase/types";
@@ -23,6 +23,7 @@ export function AssinaturasSubempenhoEmenda({documento,matriz,assinaturas,podeEd
  documento:Doc;matriz?:Politica;assinaturas:Ass[];podeEditar:boolean;onAtualizar:()=>Promise<void>;
 }){
  const historico=useHistoricoAssinaturasManuais();
+ const qc=useQueryClient();
  const pool=useQuery({
   queryKey:["assinaturas_config","emendas-subempenho"],
   queryFn:async()=>{
@@ -37,15 +38,14 @@ export function AssinaturasSubempenhoEmenda({documento,matriz,assinaturas,podeEd
  const fiscalAdmitido=(matriz?.grupos_opcionais??[]).includes(GRUPO_FISCAL_SUBEMPENHO)||
   (matriz?.grupos_obrigatorios??[]).includes(GRUPO_FISCAL_SUBEMPENHO);
  const [nomeComissao,setNomeComissao]=useState("");
- const [fiscalSelecionado,setFiscalSelecionado]=useState("");
  const [numeroSei,setNumeroSei]=useState(documento.numero_sei??"");
  const [linkSei,setLinkSei]=useState(documento.link_sei??"");
  const [data,setData]=useState(documento.data_documento??"");
  const fiscais=(pool.data??[]).filter(p=>p.cargo==="Fiscal"&&p.ativo!==false);
  const assComissao=assinaturas.find(a=>a.grupo===GRUPO_COMISSAO_SUBEMPENHO);
  const assFiscal=assinaturas.find(a=>a.grupo===GRUPO_FISCAL_SUBEMPENHO);
- const salvar=useMutation({mutationFn:async(slot:Slot)=>{
-  const pessoa=slot==="fiscal"?fiscais.find(p=>p.id===fiscalSelecionado):null;
+ const salvar=useMutation({mutationFn:async({slot,pessoaId}:{slot:Slot;pessoaId?:string})=>{
+  const pessoa=slot==="fiscal"?fiscais.find(p=>p.id===pessoaId):null;
   const nome=slot==="comissao"?nomeComissao.trim():pessoa?.nome_servidor?.trim()??"";
   const cargo=slot==="comissao"?cargoComissao:"Fiscal";
   const grupo=slot==="comissao"?GRUPO_COMISSAO_SUBEMPENHO:GRUPO_FISCAL_SUBEMPENHO;
@@ -60,7 +60,7 @@ export function AssinaturasSubempenhoEmenda({documento,matriz,assinaturas,podeEd
   });
   if(r.error)throw r.error;
  },onSuccess:async()=>{
-  setNomeComissao("");setFiscalSelecionado("");
+  setNomeComissao("");await qc.invalidateQueries({queryKey:["assinaturas-historico-manual"]});
   await onAtualizar();
   toast.success("Assinatura conferida com a evidência SEI.");
  },onError:(e:Error)=>toast.error(e.message)});
@@ -74,41 +74,18 @@ export function AssinaturasSubempenhoEmenda({documento,matriz,assinaturas,podeEd
   <EstadoDocumentoFinanceiro estado={pendente?"pendente":"completo"} rotulo={pendente?"Assinaturas obrigatórias pendentes":"Assinaturas obrigatórias conferidas"}/>}>
   {fiscalAdmitido&&<LinhaRequisitoAssinatura titulo="Fiscal" descricao={fiscalObrigatorio?"Obrigatório":"Opcional"}>
    {assFiscal?assinado(assFiscal):podeEditar?
-    <div className="flex flex-wrap gap-2">
-     <div className="min-w-[210px] flex-1">
-      <Select value={fiscalSelecionado} onValueChange={setFiscalSelecionado}>
-       <SelectTrigger className="h-9 text-xs">
-        <SelectValue placeholder="Selecionar fiscal cadastrado"/>
-       </SelectTrigger>
-       <SelectContent>
-        {fiscais.map(p=><SelectItem key={p.id} value={p.id}>
-         {p.nome_servidor}
-        </SelectItem>)}
-       </SelectContent>
-      </Select>
-     </div>
-     <Button size="sm" variant="outline" disabled={!fiscalSelecionado||salvar.isPending}
-      onClick={()=>salvar.mutate("fiscal")}>Conferir assinatura</Button>
-     {!fiscais.length&&<p className="w-full text-xs text-muted-foreground">
-      Nenhum Fiscal ativo no cadastro. Assinatura opcional não bloqueia a etapa.
-     </p>}
+    <div className="space-y-2">
+     {fiscais.length?<SeletorSignatarioFinanceiro pessoas={fiscais} placeholder="Selecionar fiscal cadastrado"
+      pendente={salvar.isPending} onConfirmar={p=>salvar.mutateAsync({slot:"fiscal",pessoaId:p.id})}/>:
+      <p className="text-xs text-muted-foreground">Nenhum Fiscal ativo no cadastro. Assinatura opcional não bloqueia a etapa.</p>}
     </div>:<span className="text-xs text-muted-foreground">Não informado</span>}
   </LinhaRequisitoAssinatura>}
   {comissaoExigida&&<LinhaRequisitoAssinatura titulo="Membro da Comissão de Gestão e Controle de Despesa"
    descricao="Obrigatório · digite ou escolha um nome já registrado">
    {assComissao?assinado(assComissao):podeEditar?
-    <div className="flex flex-wrap gap-2">
-     <Input className="h-9 min-w-[210px] flex-1 text-xs"
-      value={nomeComissao} onChange={e=>setNomeComissao(e.target.value)}
-      placeholder="Digite ou selecione um nome já registrado"
-      list={"emenda-comissao-historico-"+documento.id}/>
-     <datalist id={"emenda-comissao-historico-"+documento.id}>
-      {(historico.data??[]).filter(p=>p.slot==="comissao")
-       .map(p=><option key={p.nome} value={p.nome}/>)}
-     </datalist>
-     <Button size="sm" disabled={!nomeComissao.trim()||salvar.isPending}
-      onClick={()=>salvar.mutate("comissao")}>Conferir assinatura</Button>
-    </div>:<span className="text-xs text-destructive">Pendente</span>}
+    <NomeManualAssinaturaFinanceira nome={nomeComissao} onChange={setNomeComissao}
+     placeholder="Digite ou selecione um nome já registrado" historico={(historico.data??[]).filter(p=>p.slot==="comissao").map(p=>p.nome)}
+     pendente={salvar.isPending} onConfirmar={()=>salvar.mutateAsync({slot:"comissao"})}/>:<span className="text-xs text-destructive">Pendente</span>}
   </LinhaRequisitoAssinatura>}
   {podeEditar&&((fiscalAdmitido&&!assFiscal)||(comissaoExigida&&!assComissao))&&
    <div className="space-y-2 border-t pt-3">

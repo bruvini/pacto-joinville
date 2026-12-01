@@ -1,4 +1,5 @@
-import {AssinaturaConferidaFinanceira,MatrizFinanceira,EstadoDocumentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
+import {useHistoricoAssinaturasManuais} from "@/hooks/useHistoricoAssinaturasManuais";
+import {AssinaturaConferidaFinanceira,MatrizFinanceira,EstadoDocumentoFinanceiro,SeletorSignatarioFinanceiro,NomeManualAssinaturaFinanceira} from "@/components/financeiro/PrimitivasFinanceiras";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,34 +86,7 @@ export function BlocoAssinaturas({
 
   // Histórico dos slots manuais (SEFAZ e Comissão). O nome fica reaproveitável por slot,
   // inclusive quando foi digitado originalmente no módulo do Piso.
-  const { data: historicoManual = [] } = useQuery({
-    queryKey: ["assinaturas-historico-manual"],
-    queryFn: async () => {
-      const [{ data: histLanc }, { data: histPiso }, { data: ov }] = await Promise.all([
-        supabase.from("assinaturas_etapa").select("servidor_nome,cargo,slot"),
-        supabase.from("piso_documento_assinaturas").select("servidor_nome,cargo,slot"),
-        supabase.from("assinaturas_manual_override").select("*"),
-      ]);
-      const ovMap = new Map<string, any>((ov ?? []).map((o: any) => [o.nome_original, o]));
-      const vistos = new Set<string>();
-      const itens: Array<{ nome: string; slot: string }> = [];
-      [...(histLanc ?? []), ...(histPiso ?? [])].forEach((r: any) => {
-        if (!r.servidor_nome || !r.slot) return;
-        if (!["sefaz", "comissao"].includes(String(r.slot))) return;
-        const original = String(r.servidor_nome).trim();
-        const override = ovMap.get(original);
-        if (override?.oculto) return;
-        const nome = (override?.nome_novo && String(override.nome_novo).trim()) || original;
-        const chave = `${r.slot}|${nome}`;
-        if (vistos.has(chave)) return;
-        vistos.add(chave);
-        itens.push({ nome, slot: String(r.slot) });
-      });
-      return itens.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-    },
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  });
+  const {data:historicoManual=[]}=useHistoricoAssinaturasManuais();
 
   const completoTudo = blocoCompleto(assinaturas, bloco, slots);
 
@@ -164,6 +138,9 @@ export function BlocoAssinaturas({
       if (hideAlertIfEmpty) return null;
       return <p className="text-[11px] text-muted-foreground">Cadastre {label ?? cargo} em Configurações → Signatários.</p>;
     }
+    if(apresentacaoFinanceira) return <SeletorSignatarioFinanceiro pessoas={eleg}
+     placeholder={label?label+": selecionar":"Selecionar signatário"} mostrarCargo={mostrarCargo} pendente={assinar.isPending}
+     onConfirmar={p=>assinar.mutateAsync({slot,nome:p.nome_servidor,cargo})}/>;
     return (
       <Select value="" onValueChange={(nome) => assinar.mutate({ slot, nome, cargo })}>
         <SelectTrigger className="h-8 text-xs">{label ? <span className="text-muted-foreground">{label}: selecionar</span> : <SelectValue placeholder="Selecionar signatário" />}</SelectTrigger>
@@ -183,6 +160,8 @@ export function BlocoAssinaturas({
     const eleg = pool.filter((p) => p.ativo !== false && cargos.includes(p.cargo) && !usados.has(p.nome_servidor));
     if (!canEdit) return null;
     if (eleg.length === 0) return <p className="text-[11px] text-muted-foreground">Cadastre Fiscais, Gerentes ou Coordenadores ACP em Configurações → Signatários.</p>;
+    if(apresentacaoFinanceira) return <SeletorSignatarioFinanceiro pessoas={eleg} mostrarCargo pendente={assinar.isPending}
+     onConfirmar={p=>assinar.mutateAsync({slot,nome:p.nome_servidor,cargo:p.cargo})}/>;
     return (
       <Select value="" onValueChange={(nomeECargo) => {
         const [nome, cargo] = nomeECargo.split("|||");
@@ -246,7 +225,15 @@ export function BlocoAssinaturas({
             {/* Entradas para assinar — ocultas quando o requisito do slot foi atingido. */}
             {slot.manual ? (
               canEdit && assinadas.length < min && (
-                <>
+                apresentacaoFinanceira?<NomeManualAssinaturaFinanceira nome={manual[slot.key]??""}
+                 onChange={nome=>setManual(prev=>({...prev,[slot.key]:nome}))}
+                 historico={historicoManual.filter(i=>i.slot===slot.key).map(i=>i.nome)}
+                 pendente={assinar.isPending} onConfirmar={async()=>{
+                  const nome=(manual[slot.key]??"").trim();
+                  if(!nome||usados.has(nome)){toast.error("Este nome já foi registrado neste bloco ou está vazio.");return;}
+                  await assinar.mutateAsync({slot,nome,cargo:slot.cargoManual??(slot.key==="comissao"?"Membro da Comissão de Gestão e Controle de Despesa":"SEFAZ")});
+                  setManual(prev=>({...prev,[slot.key]:""}));
+                 }}/>:<>
                   <Input
                     className="h-8 text-xs mt-1.5"
                     placeholder="Digite ou selecione um nome já registrado"

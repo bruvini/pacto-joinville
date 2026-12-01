@@ -59,7 +59,9 @@ describe("Emendas · matriz estruturada de assinatura como PVH",()=>{
   expect(assinaturas).toContain('supabase.rpc("emenda_subempenho_assinar"');
  });
  it("assinatura real precisa de confirmação e prova documental, sem simular autossignatura",()=>{
-  expect(assinaturas).toContain("Conferir assinatura");
+  expect(assinaturas).toContain("SeletorSignatarioFinanceiro");
+  expect(assinaturas).toContain("NomeManualAssinaturaFinanceira");
+  expect(read("components/financeiro/PrimitivasFinanceiras.tsx")).toContain("Conferir assinatura");
   expect(assinaturas).toContain("Data real da assinatura");
   expect(assinaturas).toContain("Número SEI");
   expect(assinaturas).toContain("Link SEI");

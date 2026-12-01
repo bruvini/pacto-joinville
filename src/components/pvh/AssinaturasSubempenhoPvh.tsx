@@ -1,4 +1,4 @@
-import { AssinaturaConferidaFinanceira, MatrizFinanceira, LinhaRequisitoAssinatura, EstadoDocumentoFinanceiro } from "@/components/financeiro/PrimitivasFinanceiras";
+import { AssinaturaConferidaFinanceira, MatrizFinanceira, LinhaRequisitoAssinatura, EstadoDocumentoFinanceiro, SeletorSignatarioFinanceiro, NomeManualAssinaturaFinanceira } from "@/components/financeiro/PrimitivasFinanceiras";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -137,30 +137,8 @@ export function AssinaturasSubempenhoPvh({
           <Assinada assinatura={fiscal} />
         ) : podeEditar ? (
           fiscais.length ? (
-            <Select
-              value=""
-              onValueChange={(id) => {
-                const pessoa = fiscais.find((item) => item.id === id);
-                if (!pessoa) return;
-                registrar.mutate({
-                  slot: "fiscal",
-                  nome: pessoa.nome_servidor,
-                  cargo: pessoa.cargo,
-                  codigoSei: pessoa.codigo_sei ?? null,
-                });
-              }}
-            >
-              <SelectTrigger className="h-8 text-xs">
-                <SelectValue placeholder="Selecionar fiscal, se houver" />
-              </SelectTrigger>
-              <SelectContent>
-                {fiscais.map((pessoa) => (
-                  <SelectItem key={pessoa.id} value={pessoa.id}>
-                    {pessoa.nome_servidor}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SeletorSignatarioFinanceiro pessoas={fiscais} placeholder="Selecionar fiscal, se houver" pendente={registrar.isPending}
+             onConfirmar={pessoa=>registrar.mutateAsync({slot:"fiscal",nome:pessoa.nome_servidor,cargo:pessoa.cargo,codigoSei:pessoa.codigo_sei??null})}/>
           ) : (
             <p className="text-[10px] text-muted-foreground">
               Nenhum Fiscal cadastrado; como é opcional, isso não bloqueia a etapa.
@@ -175,45 +153,10 @@ export function AssinaturasSubempenhoPvh({
         {comissao ? (
           <Assinada assinatura={comissao} />
         ) : podeEditar ? (
-          <>
-            <Input
-              className="h-8 text-xs"
-              value={nomeComissao}
-              placeholder="Digite ou selecione um nome já registrado"
-              list={`pvh-sub-historico-${subempenhoId}-${documentoTipo}`}
-              onChange={(e) => setNomeComissao(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (nomeComissao.trim()) {
-                    registrar.mutate({
-                      slot: "comissao",
-                      nome: nomeComissao,
-                      cargo: "Membro da Comissão de Gestão e Controle de Despesa",
-                    });
-                  }
-                }
-              }}
-              onBlur={() => {
-                if (nomeComissao.trim()) {
-                  registrar.mutate({
-                    slot: "comissao",
-                    nome: nomeComissao,
-                    cargo: "Membro da Comissão de Gestão e Controle de Despesa",
-                  });
-                }
-              }}
-            />
-            <datalist
-              id={`pvh-sub-historico-${subempenhoId}-${documentoTipo}`}
-            >
-              {(historicoManual.data ?? [])
-                .filter((item) => item.slot === "comissao")
-                .map((item) => (
-                  <option key={item.nome} value={item.nome} />
-                ))}
-            </datalist>
-          </>
+          <NomeManualAssinaturaFinanceira nome={nomeComissao} onChange={setNomeComissao}
+           historico={(historicoManual.data??[]).filter(i=>i.slot==="comissao").map(i=>i.nome)}
+           pendente={registrar.isPending}
+           onConfirmar={()=>registrar.mutateAsync({slot:"comissao",nome:nomeComissao,cargo:"Membro da Comissão de Gestão e Controle de Despesa"})}/>
         ) : (
           <span className="text-xs text-destructive">Pendente</span>
         )}
