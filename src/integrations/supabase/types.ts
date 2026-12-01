@@ -3795,6 +3795,12 @@ export type Database = {
           },
         ]
       }
+      emenda_subempenho_rascunhos: {
+        Row: { subempenho_id: string; emenda_id: string; tipo: string; campos: Json; versao: number; atualizado_por: string; atualizado_em: string }
+        Insert: { subempenho_id: string; emenda_id: string; tipo: string; campos: Json; versao: number; atualizado_por: string; atualizado_em?: string }
+        Update: { campos?: Json; versao?: number; atualizado_por?: string; atualizado_em?: string }
+        Relationships: []
+      }
       emenda_subempenho_documentos: {
         Row: {
           atualizado_em: string
@@ -8171,6 +8177,9 @@ export type Database = {
         }
         Returns: string
       }
+      emenda_k_rascunho_salvar: { Args: { p_subempenho: string; p_tipo: string; p_versao: number; p_campos: Json }; Returns: number }
+      emenda_k_documentar_rascunho: { Args: { p_subempenho: string; p_tipo: string; p_versao: number }; Returns: string }
+      emenda_k_confirmar_envio: { Args: { p_documento: string; p_numero_sei: string; p_link_sei: string; p_data: string }; Returns: boolean }
       emenda_subempenho_documentar: {
         Args: {
           p_data: string

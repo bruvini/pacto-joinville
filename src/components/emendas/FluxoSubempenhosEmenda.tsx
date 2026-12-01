@@ -1,3 +1,4 @@
+import {useRascunhoDocumentoEmenda} from "@/hooks/useRascunhoDocumentoEmenda";
 import {CampoNumeroSei,CampoLinkSei,CabecalhoEtapaFinanceira,EstadoDocumentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
@@ -300,22 +301,32 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
  assinaturas:Ass[];podeEditar:boolean;onAtualizar:()=>Promise<void>;
  politicaAtiva:boolean;onConfigurar:()=>void;matriz?:Politica;
 }){
- const [numero,setNumero]=useState("");
- const [link,setLink]=useState("");
- const [data,setData]=useState(hoje);
- const [valorAviso,setValorAviso]=useState("");
+ const rascunho=useRascunhoDocumentoEmenda(sub.id,tipo,podeEditar&&sub.status===avancos[tipo].antes&&!documento,hoje());
+ const {numero,link,data,valorAviso}=rascunho.campos;
+ const setNumero=(v:string)=>rascunho.alterar("numero",v);
+ const setLink=(v:string)=>rascunho.alterar("link",v);
+ const setData=(v:string)=>rascunho.alterar("data",v);
+ const setValorAviso=(v:string)=>rascunho.alterar("valorAviso",v);
+ const salvarAoSair=()=>{if(rascunho.disponivel)void rascunho.salvar();};
  const [envNumero,setEnvNumero]=useState("");
  const [envLink,setEnvLink]=useState("");
  const [envData,setEnvData]=useState(hoje);
  const exigeValor=tipo==="aviso_subempenho";
  const habilitada=sub.status===avancos[tipo].antes;
  const concluida=!!documento?.conclusao_id;
- const podeRegistrar=podeEditar&&habilitada&&politicaAtiva&&!documento;
+ const podeRegistrar=podeEditar&&habilitada&&!documento&&(politicaAtiva||rascunho.disponivel);
  const registrar=useMutation({mutationFn:async()=>{
   if(!numero.trim()||!/^https:\/\/\S+$/i.test(link.trim())||!data)
    throw Error("Informe número, link HTTPS e data do documento.");
   const quantia=exigeValor?valorMoedaDistribuicao(valorAviso):null;
   if(exigeValor&&quantia===null)throw Error("Informe o valor efetivo do Aviso de Subempenho.");
+  if(rascunho.disponivel){
+   if(!await rascunho.salvar(true))throw Error("Não foi possível persistir o rascunho. Nenhum documento foi formalizado.");
+   const r=await supabase.rpc("emenda_k_documentar_rascunho",{p_subempenho:sub.id,p_tipo:tipo,p_versao:rascunho.versao.current});
+   if(r.error)throw r.error;
+   return;
+  }
+  if(!rascunho.legado)throw Error("Não foi possível verificar o contrato de rascunhos.");
   const r=await supabase.rpc("emenda_subempenho_documentar",{
    p_subempenho:sub.id,p_tipo:tipo,p_numero:numero.trim(),p_link:link.trim(),
    p_data:data,p_valor_aviso:quantia,
@@ -372,26 +383,28 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,onAtua
    </p>
    <p className="text-muted-foreground">Matriz versão {documento.matriz_versao??"—"} ·
     registrado em {documento.registrado_em?new Date(documento.registrado_em).toLocaleString("pt-BR"):"—"}</p>
-  </div>:podeRegistrar?<div className="space-y-3">
+  </div>:rascunho.carregando?<p className="text-xs">Carregando rascunho…</p>:rascunho.erroConsulta?<p role="alert" className="text-xs text-destructive">Não foi possível ler o rascunho. Reabra a subetapa.</p>:podeRegistrar?<div className="space-y-3">
    <div className="grid gap-2 md:grid-cols-[190px_minmax(280px,1fr)_170px]">
-    <CampoNumeroSei value={numero} onChange={e=>setNumero(e.target.value)} placeholder="Número do documento"/>
-    <CampoLinkSei rotulo="Link do documento no SEI" value={link} onChange={setLink}/>
+    <CampoNumeroSei value={numero} onChange={e=>setNumero(e.target.value)} onBlur={salvarAoSair} placeholder="Número do documento"/>
+    <CampoLinkSei rotulo="Link do documento no SEI" value={link} onChange={setLink} onBlur={salvarAoSair}/>
     <div className="space-y-1">
      <Label className="text-xs">Data do documento</Label>
-     <Input type="date" value={data} onChange={e=>setData(e.target.value)}/>
+     <Input type="date" value={data} onChange={e=>setData(e.target.value)} onBlur={salvarAoSair}/>
     </div>
    </div>
    {exigeValor&&<div className="max-w-[260px] space-y-1">
     <Label className="text-xs">Valor efetivo do subempenho (R$)</Label>
     <Input value={valorAviso} onChange={e=>setValorAviso(e.target.value)}
-     inputMode="decimal" placeholder="0,00"/>
+     inputMode="decimal" placeholder="0,00" onBlur={salvarAoSair}/>
    </div>}
    <p className="text-[11px] text-muted-foreground">
     Registre dados de documento já existente no SEI. O PACTO
     não emite Avisos de Movimento automaticamente no e-Pública.
    </p>
-   <Button size="sm" disabled={registrar.isPending} onClick={()=>registrar.mutate()}>
-    Registrar documento SEI
+   {rascunho.disponivel&&<p aria-live="polite" className="text-xs text-muted-foreground">{rascunho.salvando?"Salvando rascunho…":rascunho.erro?"Erro ao salvar":rascunho.sujo?"Alterações aguardando saída do campo":"Rascunho · salvamento ao sair do campo"}</p>}
+   {rascunho.erro&&<div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-destructive">{rascunho.erro}<Button size="sm" variant="outline" disabled={rascunho.salvando} onClick={()=>void rascunho.salvar(true)}>Tentar novamente</Button></div>}
+   <Button size="sm" disabled={registrar.isPending||rascunho.salvando||!!rascunho.erro||!politicaAtiva} onClick={()=>registrar.mutate()}>
+    {rascunho.disponivel?"Confirmar documento SEI":"Registrar documento SEI"}
    </Button>
   </div>:null}
   {documento&&<div className="space-y-2 border-t pt-3">
