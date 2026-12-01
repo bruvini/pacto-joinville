@@ -5,10 +5,10 @@ Data: 01/12/2026. Base: PR #88; correções integradas nos PRs #89, #90 e #91. S
 - [#89 Piso](https://github.com/bruvini/pacto-joinville/pull/89): 8 falhas anteriores eliminadas na execução do PR (824 aprovados, 4 falhas externas; 828 testes). Duplicidade sem ID: ignorar só quando o ID de edição foi informado. Listagem: grupo 11 encerrado, grupo 10 anulação; preservar reconferência. Testes da Portaria na etapa 2, reconferência de pré-requisitos e encerramento na etapa 9, sem dispensar evidências anteriores.
 - [#90 CACON](https://github.com/bruvini/pacto-joinville/pull/90): 2 falhas eliminadas (817 aprovados, 10 externas; 827 testes). Média calculada a partir de centavos inteiros, sem modificar total ou arredondar média fracionária; teste do texto atual verifica separadamente memorando e anexo.
 - [#91 Dashboard/etapas](https://github.com/bruvini/pacto-joinville/pull/91): 2 falhas eliminadas (816 aprovados, 10 externas; 826 testes). Fixture PVH completa entradas obrigatórias; teste de prazo mantém nível crítico e etapa pendente, ajusta texto vigente.
-- Nenhum teste removido ou ignorado. Três novos cenários adicionados. CI combinado após os merges: [execução 46662709845](https://github.com/bruvini/pacto-joinville/actions/runs/46662709845). Verificar conclusão dessa execução antes do aceite.
+- Nenhum teste removido ou ignorado. Três novos cenários adicionados. CI combinado após os merges: [execução 46662709845](https://github.com/bruvini/pacto-joinville/actions/runs/46662709845): **829/829 testes e 114/114 arquivos aprovados**, build e TypeScript aprovados. Nenhuma falha restante.
 
 ## 2. Reconciliação de migrations
-- Manifesto [SQL somente leitura](../scripts/emendas-fase-o0-2-reconciliacao-readonly.sql) contém nomes, versões e Git blob SHAs de 153 arquivos na base. Há 152 versões distintas; verificar arquivos que compartilham prefixo 20260705, nomes não padronizados e ordem de aplicação.
+- Manifesto [SQL somente leitura](../scripts/emendas-fase-o0-2-reconciliacao-readonly.sql) contém nomes, versões e Git blob SHAs de 153 arquivos na base. Há 152 versões distintas; `20260705_add_parent_id.sql` e `20260705_parcelas_competencia.sql` compartilham prefixo de oito dígitos. Verificar efeito e ordem; não renomear ou reaplicar cegamente.
 - Fotografia O0: 5 versões registradas no histórico, 3 coincidentes, estruturas de Emendas presentes. Não equivale a prova de aplicação integral. O acesso de banco Lovable atingiu a cota de ações; nova consulta não foi executada.
 - Executar a reconciliação e guardar JSON em local restrito; conferir H0/H2/H3, pós-matriz e O0 ampliado na mesma sessão de revisão. Para cada migration, registrar estado: registrada e efeito final compatível; substituída por alteração posterior; efeito presente sem registro; ausência confirmada; divergente; pendente de comprovação. Revisar cumulativamente definições e dependências; comparar com schema restaurado em homologação. Não classificar arquivo pelo nome apenas. Não rodar db push, migration repair ou reaplicar arquivos históricos antes da aprovação e teste em cópia.
 - O relatório de reconciliação não modifica a tabela de migrations. A decisão de alinhar histórico deverá ser específica, fundamentada no efeito final e aprovada. Revisar particularmente migrations com versões duplicadas, não renomear arquivos já aplicados cegamente.
@@ -28,7 +28,7 @@ Procedimento:
 - O0.01: confirmar SHA efetivamente sincronizado/publicado e endpoint.
 - O0.02: executar script e reconciliar efeitos cumulativos; permanece parcial.
 - O0.06 e O0.07: ambiente segregado e restauração pendentes; bloqueiam Fase I.
-- O0.08: CI combinado a confirmar.
+- O0.08: concluído; CI combinado aprovado, sem testes ignorados.
 - O0.09: medir browser e planos de execução no ambiente segregado.
 - O0.10: validar ADR-01/02 com ACP/financeiro e atribuições administrativas.
 O0 não está homologada. Merge de documentação e correções de regressão não autoriza mudança do motor financeiro. Publicação Lovable cabe ao operador.
