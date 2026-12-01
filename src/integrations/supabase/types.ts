@@ -3795,6 +3795,12 @@ export type Database = {
           },
         ]
       }
+      emenda_subempenho_cancelamentos: {
+        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; valor_anterior: number; valor_substituto: number | null; substituicao_chave: string | null; snapshot_anterior: Json; registrado_por: string; registrado_em: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       emenda_subempenho_revisoes: {
         Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; versao: number; documento_anterior_id: string; documento_novo_id: string; motivo: string; referencia_sei: string; referencia_link: string; snapshot_anterior: Json; registrado_por: string; registrado_em: string; conclusao_anterior_id: string | null }
         Insert: never
@@ -7482,6 +7488,10 @@ export type Database = {
       }
     }
     Views: {
+      emenda_l3_cancelamentos_painel: {
+        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; valor_anterior: number; valor_substituto: number | null; substituicao_chave: string | null; snapshot_anterior: Json; registrado_por: string; registrado_em: string; substituto_id: string | null; substituto_sequencia: number | null }
+        Relationships: []
+      }
       emenda_subempenho_documentos_painel: {
         Row: {
           revisao_documental: number | null
@@ -8202,6 +8212,7 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_l3_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_revisar_concluida: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_substituir_documento: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_concluir_documento: { Args: { p_documento: string }; Returns: boolean }
