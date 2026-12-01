@@ -1,3 +1,4 @@
+import {AssinaturaConferidaFinanceira,MatrizFinanceira,EstadoDocumentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -73,8 +74,9 @@ export function blocoCompleto(assinaturas: any[], bloco: string, slots: Slot[]) 
 }
 
 export function BlocoAssinaturas({
-  lancamentoId, documentoId, bloco, slots, pool, assinaturas, canEdit, onChange,
+  lancamentoId, documentoId, bloco, slots, pool, assinaturas, canEdit, onChange, apresentacaoFinanceira=false,
 }: {
+  apresentacaoFinanceira?: boolean;
   /** Persistência: lancamentoId → assinaturas_etapa; documentoId → piso_documento_assinaturas. */
   lancamentoId?: string; documentoId?: string; bloco: string; slots: Slot[]; pool: any[]; assinaturas: any[]; canEdit: boolean; onChange: () => void;
 }) {
@@ -141,7 +143,10 @@ export function BlocoAssinaturas({
 
   const usados = new Set(assinaturas.filter((a) => a.bloco === bloco).map((a) => a.servidor_nome));
 
-  const linhaAssinada = (a: any) => (
+  const linhaAssinada = (a: any) => apresentacaoFinanceira ? (
+    <li key={a.id}><AssinaturaConferidaFinanceira nome={a.servidor_nome} cargo={a.cargo}
+      onRetirar={canEdit?()=>remover.mutate(a.id):undefined} retirando={remover.isPending}/></li>
+  ) : (
     <li key={a.id} className="flex items-center gap-2 text-sm">
       <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
       <span className="flex-1">
@@ -215,12 +220,7 @@ export function BlocoAssinaturas({
     setManual((prev) => ({ ...prev, [slot.key]: "" }));
   };
 
-  return (
-    <div className={`rounded-lg border p-3 space-y-3 ${completoTudo ? "border-success/40 bg-success/5" : "bg-muted/20"}`}>
-      <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
-        <PenLine className="h-3.5 w-3.5" />Assinaturas
-        {completoTudo ? <Badge className="bg-success text-success-foreground gap-1"><CheckCircle2 className="h-3 w-3" />Completo</Badge> : <Badge variant="outline" className="text-muted-foreground">Obrigatório</Badge>}
-      </div>
+  const conteudo = <>
       {slots.map((slot) => {
         const assinadas = doSlot(assinaturas, bloco, slot.key);
         const min = slot.min ?? 1;
@@ -297,6 +297,15 @@ export function BlocoAssinaturas({
           </div>
         );
       })}
+  </>;
+  if(apresentacaoFinanceira) return <MatrizFinanceira estado={<EstadoDocumentoFinanceiro estado={completoTudo?"completo":"pendente"} rotulo={completoTudo?"Completo":"Assinaturas pendentes"}/>}>{conteudo}</MatrizFinanceira>;
+  return (
+    <div className={`rounded-lg border p-3 space-y-3 ${completoTudo ? "border-success/40 bg-success/5" : "bg-muted/20"}`}>
+      <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+        <PenLine className="h-3.5 w-3.5" />Assinaturas
+        {completoTudo ? <Badge className="bg-success text-success-foreground gap-1"><CheckCircle2 className="h-3 w-3" />Completo</Badge> : <Badge variant="outline" className="text-muted-foreground">Obrigatório</Badge>}
+      </div>
+      {conteudo}
     </div>
   );
 }
