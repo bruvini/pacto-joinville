@@ -1,3 +1,4 @@
+import {useMatrizInstitucionalEmenda} from '@/hooks/useMatrizInstitucionalEmenda';
 import {useRascunhoDocumentoEmenda} from "@/hooks/useRascunhoDocumentoEmenda";
 import {CampoNumeroSei,CampoLinkSei,CabecalhoEtapaFinanceira,EstadoDocumentoFinanceiro} from "@/components/financeiro/PrimitivasFinanceiras";
 import {useEffect,useState} from "react";
@@ -46,6 +47,8 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  podeAdministrar:boolean;onAtualizar:()=>Promise<void>;onAbrirLimites:()=>void;
 }){
  const qc=useQueryClient();
+ const institucional=useMatrizInstitucionalEmenda();
+ const vigente=institucional.data?.versoes.find(v=>v.ativa);
  const [competencia,setCompetencia]=useState("");
  const [abertas,setAbertas]=useState<string[]>(()=>competenciasFinanceiras[0]?.competencia_id?[competenciasFinanceiras[0].competencia_id!]:[]);
  const [valor,setValor]=useState("");
@@ -95,7 +98,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
   setValor("");setCompetencia("");setChave(crypto.randomUUID());await atualizar();
   toast.success("Solicitação individual criada como rascunho.");
  },onError:(e:Error)=>toast.error(e.message)});
- const matrizPronta=TIPOS_SUBEMENDA.every(([t])=>dados.data?.pol.some(p=>p.tipo===t&&p.ativa));
+ const matrizPronta=!!vigente||TIPOS_SUBEMENDA.every(([t])=>dados.data?.pol.some(p=>p.tipo===t&&p.ativa));
  return <section className="space-y-4 rounded-lg border p-4" aria-label="Cadeias de subempenho da emenda">
   <header>
    <h2 className="text-sm font-semibold">Subempenhos no e-Pública · NE {numeroNe}</h2>
@@ -193,7 +196,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
         Nenhuma solicitação de subempenho para esta competência.
        </p>}
        {subs.map(sub=><SubempenhoCard key={sub.id} sub={sub}
-        aloc={aloc} matrizes={dados.data!.pol}
+        aloc={aloc} matrizes={dados.data!.pol} institucionalAtiva={!!vigente}
         onConfigurar={abrirConfiguracao}
         docs={dados.data!.docs.filter(d=>d.subempenho_id===sub.id)}
         assinaturas={dados.data!.ass.filter(a=>a.subempenho_id===sub.id)}
@@ -209,7 +212,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
      <Badge variant={matrizPronta?"secondary":"outline"}>{matrizPronta?"Homologada":"Pendente"}</Badge>
     </summary>
     <div className="border-t p-3">
-     <MatrizSubempenhosEmenda emendaId={emendaId} matrizes={dados.data.pol}
+     <MatrizSubempenhosEmenda emendaId={emendaId} matrizes={dados.data.pol} institucional={vigente} institucionalDisponivel={!!institucional.data?.disponivel}
       podeAdministrar={podeAdministrar} onAtualizar={atualizar}/>
     </div>
    </details>
@@ -217,8 +220,8 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  </section>;
 }
 
-function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,onConfigurar,podeEditar,onAtualizar}:{
- sub:Sub;aloc?:Aloc;docs:Doc[];assinaturas:Ass[];matrizes:Politica[];
+function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,onAtualizar}:{
+ sub:Sub;aloc?:Aloc;docs:Doc[];assinaturas:Ass[];matrizes:Politica[];institucionalAtiva:boolean;
  onConfigurar:()=>void;podeEditar:boolean;onAtualizar:()=>Promise<void>;
 }){
  const [motivo,setMotivo]=useState("");
@@ -266,9 +269,8 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,onConfigurar,podeEdi
      className="overflow-hidden rounded-lg border">
      {TIPOS_SUBEMENDA.map(([tipo,titulo])=><SubetapaEmenda
       key={tipo} sub={sub} tipo={tipo} titulo={titulo}
-      politicaAtiva={matrizes.some(m=>m.tipo===tipo&&m.ativa)}
-      matriz={matrizes.find(m=>m.id===docs.find(d=>d.tipo===tipo)?.politica_id)||
-       matrizes.find(m=>m.tipo===tipo&&m.ativa)}
+      politicaAtiva={institucionalAtiva||matrizes.some(m=>m.tipo===tipo&&m.ativa)}
+      matriz={docs.find(d=>d.tipo===tipo)?matrizes.find(m=>m.id===docs.find(d=>d.tipo===tipo)?.politica_id):matrizes.find(m=>m.tipo===tipo&&m.ativa)}
       onConfigurar={onConfigurar}
       documento={docs.find(d=>d.tipo===tipo)}
       assinaturas={assinaturas.filter(a=>a.documento_id===docs.find(d=>d.tipo===tipo)?.id)}

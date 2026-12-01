@@ -3861,6 +3861,12 @@ export type Database = {
           },
         ]
       }
+      emenda_sub_matriz_institucional: {
+        Row: { id: string; versao: number; ativa: boolean; regras: Json; referencia_sei: string; referencia_link_sei: string; justificativa: string; homologada_por: string; homologada_em: string }
+        Insert: { id?: string; versao: number; ativa?: boolean; regras: Json; referencia_sei: string; referencia_link_sei: string; justificativa: string; homologada_por: string; homologada_em?: string }
+        Update: { ativa?: boolean }
+        Relationships: []
+      }
       emenda_subempenho_matrizes: {
         Row: {
           ativa: boolean
@@ -3872,6 +3878,7 @@ export type Database = {
           homologada_em: string
           homologada_por: string
           id: string
+          politica_institucional_id: string | null
           justificativa: string
           referencia_link_sei: string
           referencia_sei: string
@@ -3888,6 +3895,7 @@ export type Database = {
           homologada_em?: string
           homologada_por?: string
           id?: string
+          politica_institucional_id?: string | null
           justificativa: string
           referencia_link_sei: string
           referencia_sei: string
@@ -3904,6 +3912,7 @@ export type Database = {
           homologada_em?: string
           homologada_por?: string
           id?: string
+          politica_institucional_id?: string | null
           justificativa?: string
           referencia_link_sei?: string
           referencia_sei?: string
@@ -8177,6 +8186,7 @@ export type Database = {
         }
         Returns: string
       }
+      emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
       emenda_k_rascunho_salvar: { Args: { p_subempenho: string; p_tipo: string; p_versao: number; p_campos: Json }; Returns: number }
       emenda_k_documentar_rascunho: { Args: { p_subempenho: string; p_tipo: string; p_versao: number }; Returns: string }
       emenda_k_confirmar_envio: { Args: { p_documento: string; p_numero_sei: string; p_link_sei: string; p_data: string }; Returns: boolean }

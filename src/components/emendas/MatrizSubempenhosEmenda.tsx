@@ -23,9 +23,9 @@ export const GRUPO_FISCAL_SUBEMPENHO="Fiscal";
 type Politica=Tables<"emenda_subempenho_matrizes">;
 
 export function MatrizSubempenhosEmenda({
- emendaId,matrizes,podeAdministrar,onAtualizar
+ emendaId,matrizes,podeAdministrar,onAtualizar,institucional,institucionalDisponivel=false
 }:{
- emendaId:string;matrizes:Politica[];podeAdministrar:boolean;onAtualizar:()=>Promise<void>;
+ emendaId:string;matrizes:Politica[];institucional?:Tables<"emenda_sub_matriz_institucional">;institucionalDisponivel?:boolean;podeAdministrar:boolean;onAtualizar:()=>Promise<void>;
 }){
  const [numero,setNumero]=useState("");
  const [link,setLink]=useState("");
@@ -33,7 +33,7 @@ export function MatrizSubempenhosEmenda({
  const justificativa=`Homologação expressa das funções de assinatura do subempenho
   para o procedimento de Emendas, conforme referência SEI ${numero.trim()}.`;
  const [mostraFormulario,setMostraFormulario]=useState(false);
- const matrizCompleta=TIPOS_SUBEMENDA.every(([tipo])=>matrizes.some(m=>m.tipo===tipo&&m.ativa));
+ const matrizCompleta=!!institucional||TIPOS_SUBEMENDA.every(([tipo])=>matrizes.some(m=>m.tipo===tipo&&m.ativa));
  const homologar=useMutation({
   mutationFn:async()=>{
    if(!confirmada||!numero.trim()||!/^https:\/\/\S+$/i.test(link.trim()))
@@ -68,13 +68,14 @@ export function MatrizSubempenhosEmenda({
     {matrizCompleta?"Três etapas homologadas":"Aguardando homologação"}
    </Badge>
   </div>
+  {institucionalDisponivel&&<p className="text-xs text-muted-foreground">{institucional?"Política institucional vigente · versão "+institucional.versao+". Regras específicas anteriores permanecem válidas.":"Aprovação institucional pendente."} {podeAdministrar&&<a href="/configuracoes#politica-emendas" className="underline text-primary">Gerenciar na Matriz de Assinaturas SEI</a>}</p>}
   <div className="grid gap-2 md:grid-cols-3">
    {TIPOS_SUBEMENDA.map(([tipo,titulo])=>{
-    const politica=matrizes.find(m=>m.tipo===tipo&&m.ativa);
+    const politica=matrizes.find(m=>m.tipo===tipo&&m.ativa&&!m.politica_institucional_id)||(!institucional?matrizes.find(m=>m.tipo===tipo&&m.ativa):undefined);
     return <div key={tipo} className="space-y-1 rounded-md border bg-background p-3">
      <div className="flex items-center justify-between gap-2">
       <strong className="text-xs">{titulo}</strong>
-      {politica?<CheckCircle2 className="h-4 w-4 text-emerald-600"/>:
+      {politica||institucional?<CheckCircle2 className="h-4 w-4 text-emerald-600"/>:
        <Badge variant="outline">Pendente</Badge>}
      </div>
      <p className="text-xs text-muted-foreground">
@@ -84,6 +85,7 @@ export function MatrizSubempenhosEmenda({
      </p>
      {tipo==="movimento_liquidacao"&&
       <p className="text-xs">Encaminhamento à SEFAZ.UAF.ADE obrigatório.</p>}
+     {!politica&&institucional&&<p className="text-[11px] text-muted-foreground">Institucional · versão {institucional.versao}</p>}
      {politica&&<p className="text-[11px] text-muted-foreground">
       Versão {politica.versao} ·
       <a className="ml-1 text-primary underline" target="_blank" rel="noopener noreferrer"
@@ -107,7 +109,7 @@ export function MatrizSubempenhosEmenda({
   {podeAdministrar&&!mostraFormulario&&
    <Button size="sm" variant="outline" onClick={()=>setMostraFormulario(true)}>
     <ShieldCheck className="mr-1.5 h-4 w-4"/>
-    {matrizCompleta?"Homologar revisão da matriz":"Homologar matriz estruturada"}
+    {institucionalDisponivel?"Homologar regra específica desta emenda":matrizCompleta?"Homologar revisão da matriz":"Homologar matriz estruturada"}
    </Button>}
   {mostraFormulario&&podeAdministrar&&<div className="space-y-3 rounded-md border bg-card p-3">
    <p className="text-xs font-semibold">Aprovação administrativa das três etapas</p>
