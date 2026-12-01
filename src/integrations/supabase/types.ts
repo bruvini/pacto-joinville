@@ -3796,7 +3796,7 @@ export type Database = {
         ]
       }
       emenda_subempenho_revisoes: {
-        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; versao: number; documento_anterior_id: string; documento_novo_id: string; motivo: string; referencia_sei: string; referencia_link: string; snapshot_anterior: Json; registrado_por: string; registrado_em: string }
+        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; versao: number; documento_anterior_id: string; documento_novo_id: string; motivo: string; referencia_sei: string; referencia_link: string; snapshot_anterior: Json; registrado_por: string; registrado_em: string; conclusao_anterior_id: string | null }
         Insert: never
         Update: never
         Relationships: []
@@ -7485,6 +7485,8 @@ export type Database = {
       emenda_subempenho_documentos_painel: {
         Row: {
           revisao_documental: number | null
+          revisao_de_concluida: boolean | null
+          reconferencia_pendente: boolean | null
           assinaturas_conferidas: number | null
           concluido_em: string | null
           conclusao_id: string | null
@@ -8200,6 +8202,7 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_l_revisar_concluida: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_substituir_documento: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_concluir_documento: { Args: { p_documento: string }; Returns: boolean }
       emenda_l_retificar_link: { Args: { p_documento: string; p_versao_esperada: number; p_link_novo: string; p_motivo: string; p_numero_sei: string; p_data_documento: string; p_mesmo_documento: boolean; p_chave: string }; Returns: string }

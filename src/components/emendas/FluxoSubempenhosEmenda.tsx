@@ -83,7 +83,9 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  const alocacoes=(dados.data?.aloc??[]).filter(a=>a.status==="ativa");
  const faseI=faseIAtiva(ne);
  const disponivel=(id:string)=>{const a=alocacoes.find(x=>x.competencia_id===id);return saldoSolicitavel({faseI,saldoGlobal:ne?.saldo_disponivel_anular,reservaAtiva:!!a,saldoReserva:a?.saldo_competencia});};
- const neDisponivel=ne?.status_ne==="emitida"&&!ne.conciliada&&ne.modelo_financeiro!=="modelo_legado"&&ne.modelo_financeiro!=="conflito_entre_modelos"&&Number(ne.saldo_disponivel_anular??-1)>=0;
+ const subIds=new Set((dados.data?.sub??[]).map(s=>s.id));
+ const reconferencia=(dados.data?.docs??[]).find(d=>d.reconferencia_pendente&&d.subempenho_id&&subIds.has(d.subempenho_id));
+ const neDisponivel=!reconferencia&&ne?.status_ne==="emitida"&&!ne.conciliada&&ne.modelo_financeiro!=="modelo_legado"&&ne.modelo_financeiro!=="conflito_entre_modelos"&&Number(ne.saldo_disponivel_anular??-1)>=0;
  const grupos=[...competenciasFinanceiras].sort((a,b)=>
   String(a.competencia??"").localeCompare(String(b.competencia??"")));
  const alternar=(id:string)=>setAbertas(a=>a.includes(id)?a.filter(x=>x!==id):[...a,id]);
@@ -116,6 +118,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
    Falha na leitura da cadeia. Confirme a implantação de D1, D2 e D3: {dados.error.message}
   </p>}
   {dados.data&&<>
+   {reconferencia&&<div role="alert" className="rounded-md border border-amber-400/50 bg-muted/20 p-3 text-xs"><strong>Reconferência documental pendente nesta NE.</strong> Novas movimentações financeiras estão bloqueadas até concluir a versão vigente. Os valores e pagamentos já registrados permanecem preservados.</div>}
    {!matrizPronta&&<div role="note" className="space-y-2 rounded-md border border-amber-400/40 p-3">
     <p className="text-xs font-medium">Regras de assinatura ainda não homologadas</p>
     <p className="text-xs text-muted-foreground">
@@ -202,7 +205,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
         onConfigurar={abrirConfiguracao}
         docs={dados.data!.docs.filter(d=>d.subempenho_id===sub.id)}
         assinaturas={dados.data!.ass.filter(a=>a.subempenho_id===sub.id)}
-        podeEditar={podeEditar} onAtualizar={atualizar}/>)}
+        podeEditar={podeEditar} reconferenciaId={reconferencia?.id??undefined} onAtualizar={atualizar}/>)}
       </div>}
      </section>;
     })}
@@ -222,16 +225,17 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  </section>;
 }
 
-function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,podeAdministrar,onAtualizar}:{
+function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,podeAdministrar,reconferenciaId,onAtualizar}:{
  sub:Sub;aloc?:Aloc;docs:Doc[];assinaturas:Ass[];matrizes:Politica[];institucionalAtiva:boolean;
- onConfigurar:()=>void;podeEditar:boolean;podeAdministrar:boolean;onAtualizar:()=>Promise<void>;
+ onConfigurar:()=>void;podeEditar:boolean;podeAdministrar:boolean;reconferenciaId?:string;onAtualizar:()=>Promise<void>;
 }){
  const [motivo,setMotivo]=useState("");
- const [aberto,setAberto]=useState(sub.status!=="subempenhado");
+ const pendente=docs.find(d=>d.reconferencia_pendente);
+ const [aberto,setAberto]=useState(sub.status!=="subempenhado"||!!pendente);
  const etapaPendente=():TipoDocumentoEmenda=>sub.status==="rascunho"?"solicitacao_liquidacao":
   sub.status==="solicitado"?"movimento_liquidacao":"aviso_subempenho";
  const [etapaAberta,setEtapaAberta]=useState<string>(etapaPendente);
- useEffect(()=>{if(sub.status!=="cancelado")setEtapaAberta(etapaPendente());},[sub.status]);
+ useEffect(()=>{if(pendente?.tipo){setAberto(true);setEtapaAberta(pendente.tipo);}else if(sub.status!=="cancelado")setEtapaAberta(etapaPendente());},[sub.status,pendente?.tipo]);
  const cancelar=useMutation({mutationFn:async()=>{
   if(motivo.trim().length<10)throw Error("Informe justificativa de pelo menos 10 caracteres.");
   const r=await supabase.rpc("emenda_subempenho_cancelar_rascunho",{
@@ -276,12 +280,12 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
       onConfigurar={onConfigurar}
       documento={docs.find(d=>d.tipo===tipo)}
       assinaturas={assinaturas.filter(a=>a.documento_id===docs.find(d=>d.tipo===tipo)?.id)}
-      podeEditar={podeEditar} podeAdministrar={podeAdministrar} onAtualizar={onAtualizar}/>)}
+      podeEditar={podeEditar&&(!reconferenciaId||docs.find(d=>d.tipo===tipo)?.id===reconferenciaId)} podeAdministrar={podeAdministrar} onAtualizar={onAtualizar}/>)}
     </Accordion>
     {sub.status==="subempenhado"&&<PainelPagamentosEmenda
      subempenhoId={sub.id} emendaId={sub.emenda_id}
-     podeEditar={podeEditar} onAtualizar={onAtualizar}/>}
-    {sub.status==="rascunho"&&!docs.length&&podeEditar&&
+     podeEditar={podeEditar&&!reconferenciaId} onAtualizar={onAtualizar}/>}
+    {sub.status==="rascunho"&&!docs.length&&podeEditar&&!reconferenciaId&&
      <details className="rounded-md border border-dashed p-3">
       <summary className="cursor-pointer text-xs text-muted-foreground">
        Cancelar esta solicitação em rascunho
@@ -317,7 +321,8 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
  const [envData,setEnvData]=useState(hoje);
  const [usarDocumento,setUsarDocumento]=useState(false);
  const exigeValor=tipo==="aviso_subempenho";
- const habilitada=sub.status===avancos[tipo].antes;
+ const reconferindo=!!documento?.reconferencia_pendente;
+ const habilitada=sub.status===avancos[tipo].antes||reconferindo;
  const concluida=!!documento?.conclusao_id;
  const podeRegistrar=podeEditar&&habilitada&&!documento&&(politicaAtiva||rascunho.disponivel);
  const registrar=useMutation({mutationFn:async()=>{
@@ -373,7 +378,7 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
      tipo==="movimento_liquidacao"?"Emita no e-Pública e registre documento/encaminhamento":
      "Registre o Aviso de Subempenho com o valor efetivo"}
     estado={<EstadoDocumentoFinanceiro estado={concluida?"completo":habilitada?"pendente":"bloqueado"}
-     rotulo={concluida?"Concluída":documento?.status_documental==="pronto_concluir"?"Pronta para concluir":
+     rotulo={concluida?"Concluída":reconferindo?"Reconferência pendente":documento?.status_documental==="pronto_concluir"?"Pronta para concluir":
        documento?.status_documental==="aguardando_encaminhamento"?"Aguardando encaminhamento":
        documento?.status_documental==="aguardando_assinaturas"?"Assinaturas pendentes":
        habilitada?politicaAtiva?"Aguardando documento":"Configuração pendente":"Bloqueada"}/>}/>
@@ -423,7 +428,8 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
   </div>:null}
   {documento&&<div className="space-y-2 border-t pt-3">
    <RetificacaoLinkDocumentoEmenda documento={documento} podeAdministrar={podeAdministrar&&podeEditar} onAtualizar={onAtualizar}/>
-   <RevisaoDocumentoEmenda documento={documento} podeRevisar={podeAdministrar&&podeEditar&&habilitada&&!concluida} onAtualizar={onAtualizar}/>
+   <RevisaoDocumentoEmenda documento={documento} podeRevisar={podeAdministrar&&podeEditar&&!reconferindo&&((habilitada&&!concluida)||(concluida&&documento.revisao_de_concluida!==undefined))} onAtualizar={onAtualizar}/>
+   {reconferindo&&<p role="status" className="rounded border border-amber-400/40 p-2 text-xs">A conclusão histórica permanece válida no livro financeiro. Reconfira somente as evidências desta nova versão.</p>}
    <h5 className="text-xs font-semibold">Assinaturas conferidas</h5>
    {matriz?.grupos_obrigatorios.includes(GRUPO_COMISSAO_SUBEMPENHO)?
     <AssinaturasSubempenhoEmenda documento={documento} matriz={matriz}
@@ -470,7 +476,7 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
     Conclusão registrada em {documento.concluido_em?new Date(documento.concluido_em).toLocaleString("pt-BR"):"—"}.
    </p>:habilitada&&podeEditar&&<Button size="sm" disabled={concluir.isPending||
     documento.status_documental!=="pronto_concluir"}
-    onClick={()=>concluir.mutate()}>Concluir subetapa</Button>}
+    onClick={()=>concluir.mutate()}>{reconferindo?"Concluir reconferência":"Concluir subetapa"}</Button>}
   </div>}
  </AccordionContent>
  </AccordionItem>;
