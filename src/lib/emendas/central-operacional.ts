@@ -69,6 +69,9 @@ export function pendenciasCentral(f:FontesCentral,cadastro:CadastroCentral[]):Pe
   const base={emendaId:l.emenda_id,lancamentoId:l.id,numeroNe:n?.numero_ne? n.numero_ne+(n.exercicio_ne?"/"+n.exercicio_ne:""):"Sem NE emitida",competencia:l.competencia_inicial,prazo:null};
   const add=(p:Omit<PendenciaCentral,keyof typeof base|"id">&{id:string;competencia?:string;prazo?:string|null})=>out.push({...base,...p,id:l.id+":"+p.id});
   if(n?.conciliada)continue;
+  if(l.status==="emitido"&&n?.modelo_financeiro==="conflito_entre_modelos"){
+   add({id:"integridade",tipo:"integridade",prioridade:"critico",titulo:"Conferir integridade financeira da NE",descricao:"Modelos financeiros conflitantes; não somar duas representações do ato.",setor:"ACP / Financeiro",valor:null,alvo:{secao:"fechamento-ne"}});continue;
+  }
   const formal=proximaFormalizacao(l,f);
   if(formal){add({id:formal.tipo,tipo:formal.tipo,prioridade:formal.critico?"critico":"atencao",titulo:formal.titulo,descricao:"Acesse a formalização para conferir a etapa efetiva.",setor:formal.setor,valor:null,alvo:{secao:"formalizacao-ne"}});continue;}
   if(l.status!=="emitido")continue;
@@ -126,7 +129,7 @@ export function indicadoresCentral(f:FontesCentral,cadastro:CadastroCentral[],re
  const efetivo=somar(novo.map(n=>n.subempenhos_confirmados_valor));
  const pagoTotal=conflito.length||desconhecidas.length||pagoNovo===null||pagoLegado===null?null:somar([pagoNovo,pagoLegado]);
  const divergencia=empenhado!==null&&somar(cadastro.map(c=>m.get(c.id)?.valor_empenhado))!==empenhado;
- const disponivel=conflito.length||desconhecidas.length?null:somar(nes.map(n=>n.saldo_disponivel_anular));
+ const disponivel=conflito.length||desconhecidas.length||divergencia?null:somar(nes.map(n=>n.saldo_disponivel_anular));
  const residual=conflito.length||desconhecidas.length||compromisso===null||liberadoLegado===null?null:minus(empenhado,somar([compromisso,liberadoLegado]));
  const percentual=pagoTotal!==null&&autoriz!==null&&autoriz>0&&pagoTotal>=0&&pagoTotal<=autoriz&&!divergencia?100*pagoTotal/autoriz:null;
  return {autoriz,reservado,empenhado,compromisso,efetivo,programado:somar(novasPag.map(p=>p.valor_programado)),pagoBruto:somar(novasPag.map(p=>p.valor_pago_bruto)),pagoNovo,pagoLegado,pagoTotal,liberadoLegado,saldoPagar:minus(efetivo,pagoNovo),residual,disponivel,percentual,conciliadas:nes.filter(n=>n.conciliada).length,conflitos:conflito.length,desconhecidas:desconhecidas.length,divergencia,nes:nes.length};

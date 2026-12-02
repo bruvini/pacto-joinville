@@ -244,7 +244,7 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
  useEffect(()=>{if(pendente?.tipo){setAberto(true);setEtapaAberta(pendente.tipo);}else if(sub.status!=="cancelado")setEtapaAberta(etapaPendente());},[sub.status,pendente?.tipo]);
  useEffect(()=>{if(!alvo)return;setAberto(true);if(alvo.etapa&&alvo.etapa!=="pagamento")setEtapaAberta(alvo.etapa);
   const frame=requestAnimationFrame(()=>document.getElementById(alvo.etapa==="pagamento"?"pagamentos-"+sub.id:"subempenho-"+sub.id)?.scrollIntoView({block:"start"}));return ()=>cancelAnimationFrame(frame);
- },[alvo?.subempenho,alvo?.etapa,aberto]);
+ },[alvo?.subempenho,alvo?.etapa]);
  const cancelar=useMutation({mutationFn:async()=>{
   if(motivo.trim().length<10)throw Error("Informe justificativa de pelo menos 10 caracteres.");
   const r=await supabase.rpc("emenda_subempenho_cancelar_rascunho",{

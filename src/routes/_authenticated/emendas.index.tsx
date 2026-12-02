@@ -1,3 +1,4 @@
+import {csvExcelSeguro} from "@/lib/emendas/gerencial";
 import {CentralOperacionalEmendas} from "@/components/emendas/CentralOperacionalEmendas";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -47,8 +48,8 @@ function EmendasIndex(){
  const lista=useListaEmendas();
  const cadastro=lista.data?.cadastro??[];
  const resumo=lista.data?.resumo??[];
- const vigente=new Map(resumo.map(x=>[x.id,Number(x.valor_autorizado_vigente??x.valor_autorizado_inicial??0)]));
- const disponivel=new Map(resumo.map(x=>[x.id,Number(x.saldo_disponivel??x.valor_autorizado_vigente??0)]));
+ const vigente=new Map(resumo.map(x=>[x.id,x.valor_autorizado_vigente]));
+ const disponivel=new Map(resumo.map(x=>[x.id,x.saldo_disponivel]));
  const instituicoes=new Map(catalogos.prestadores.map(x=>[x.id,x.nome_instituicao]));
  const convenios=new Map(catalogos.convenios.map(x=>[x.id,x.objeto]));
  const opcoes=(values:string[])=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR")).map(v=>({value:v,label:v}));
@@ -64,26 +65,16 @@ function EmendasIndex(){
    e.numero_portaria_municipal,instituicoes.get(e.prestador_id)].join(" ").toLocaleLowerCase("pt-BR");
   return texto.includes(busca.trim().toLocaleLowerCase("pt-BR"));
  }),[cadastro,busca,situacao,instituicao,modalidade,origem,ano,catalogos.prestadores]);
- const soma=(field:"valor_autorizado_vigente"|"valor_reservado"|"valor_empenhado"|"saldo_disponivel")=>
-  filtrados.reduce((total,e)=>{
-   const item=resumo.find(r=>r.id===e.id);
-   return total+Number(item?.[field]??(field==="valor_autorizado_vigente"?e.valor_autorizado_inicial:0));
-  },0);
  const exportarCadastro=()=>{
   const campos=["Número","Instituição","Convênio","Situação","Origem","Modalidade",
    "Limite vigente","Reservado","Empenhado líquido","Saldo disponível"];
-  const cel=(valor:string|number)=>{
-   const s=String(valor);
-   return '"'+(/^\s*[=+\-@]/.test(s)?"'":"")+s.replace(/"/g,'""').replace(/[\r\n]+/g," ")+'"';
-  };
   const linhas=filtrados.map(e=>{
    const r=resumo.find(x=>x.id===e.id);
    return [e.numero,instituicoes.get(e.prestador_id)??"",convenios.get(e.convenio_id??"")??"",
     nomeSituacao(e.situacao),e.origem_recurso,e.modalidade,
-    r?.valor_autorizado_vigente??e.valor_autorizado_inicial,r?.valor_reservado??0,
-    r?.valor_empenhado??0,r?.saldo_disponivel??0].map(cel).join(";");
+    r?.valor_autorizado_vigente??null,r?.valor_reservado??null,r?.valor_empenhado??null,r?.saldo_disponivel??null];
   });
-  const csv="\uFEFF"+[campos.map(cel).join(";"),...linhas].join("\r\n")+"\r\n";
+  const csv=csvExcelSeguro(campos,linhas);
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="emendas-pacto-resumo.csv";
   document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -170,8 +161,8 @@ function EmendasIndex(){
           <span className="text-xs text-muted-foreground">{e.autoria_parlamentar}</span></td>
          <td className="p-3 text-xs">{e.origem_recurso}<br/>{e.modalidade}</td>
          <td className="p-3"><Badge variant="secondary">{nomeSituacao(e.situacao)}</Badge></td>
-         <td className="whitespace-nowrap p-3 text-right tabular-nums">{brl(vigente.get(e.id)??Number(e.valor_autorizado_inicial))}</td>
-         <td className="whitespace-nowrap p-3 text-right tabular-nums">{brl(disponivel.get(e.id)??0)}</td>
+         <td className="whitespace-nowrap p-3 text-right tabular-nums">{vigente.get(e.id)==null?"Indisponível":brl(vigente.get(e.id)!)}</td>
+         <td className="whitespace-nowrap p-3 text-right tabular-nums">{disponivel.get(e.id)==null?"Indisponível":brl(disponivel.get(e.id)!)}</td>
         </tr>)}
        </tbody>
       </table>
