@@ -6,7 +6,6 @@ DECLARE sub uuid:='20000000-0000-0000-0000-000000000004'; lanc uuid:='30000000-0
  em uuid; comp uuid; d uuid; pol uuid; g text; p uuid; comprovante uuid; c1 uuid; c2 uuid; k uuid:=gen_random_uuid(); original jsonb; antes jsonb; foto jsonb;
 BEGIN
  SELECT emenda_id,competencia_id INTO em,comp FROM public.emenda_subempenhos WHERE id=sub;
- UPDATE public.emenda_solicitacoes SET valor_ne=100 WHERE id=lanc;
  INSERT INTO public.emenda_ne_competencias(emenda_id,lancamento_id,solicitacao_id,competencia_id,valor_alocado,status) VALUES(em,lanc,lanc,comp,100,'ativa');
  BEGIN PERFORM public.emenda_conciliar_encerrar_ne(lanc,'F0','https://example.org/f0'); RAISE EXCEPTION 'Fechamento com pendência'; EXCEPTION WHEN check_violation THEN NULL; END;
  d:=public.emenda_subempenho_documentar(sub,'solicitacao_liquidacao','961','https://example.org/961','2026-01-01');

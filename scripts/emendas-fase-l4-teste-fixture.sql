@@ -725,5 +725,7 @@ CREATE TRIGGER guard_f_conc_immut BEFORE UPDATE OR DELETE
 CREATE TRIGGER guard_f_conciliacao_validar
  BEFORE INSERT ON public.emenda_conciliacoes_ne
  FOR EACH ROW EXECUTE FUNCTION public.emenda_f_conciliacao_validar();
+-- Valor de emissão já definido na massa de testes, antes da instalação das travas.
+UPDATE public.emenda_solicitacoes SET valor_ne=100 WHERE id='30000000-0000-0000-0000-000000000004';
 CREATE TRIGGER guard_emenda_c_ne_distribuida BEFORE UPDATE OF numero_ne,exercicio_ne,valor_ne,status ON public.emenda_solicitacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_c_guard_ne_distribuida();
 CREATE TRIGGER guard_emenda_ne_subempenhada BEFORE UPDATE OF numero_ne,exercicio_ne,valor_ne,status ON public.emenda_solicitacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_guard_ne_subempenhada();
