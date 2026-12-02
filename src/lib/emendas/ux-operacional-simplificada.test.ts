@@ -60,7 +60,7 @@ describe("Emendas · experiência operacional simplificada",()=>{
   expect(flow).toContain("matrizes.some(m=>m.tipo===tipo&&m.ativa)");
  });
  it("pagamento permanece condicionado ao Aviso efetivo",()=>{
-  expect(flow).toContain('sub.status==="subempenhado"&&<PainelPagamentosEmenda');
+  expect(flow).toContain('sub.status==="subempenhado"&&<section id={"pagamentos-"+sub.id}');
   expect(flow).not.toContain("<FluxoParcelasEmenda");
   expect(e).toContain("pagamento_parcial");
   expect(resumo).not.toContain('["#historico-financeiro","Linha do tempo"]');

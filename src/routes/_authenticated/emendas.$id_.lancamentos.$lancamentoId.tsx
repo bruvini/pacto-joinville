@@ -1,9 +1,10 @@
+import {validarAlvoCentral} from "@/lib/emendas/central-operacional";
 import {ReaberturaNeEmenda} from "@/components/emendas/ReaberturaNeEmenda";
 import {createFileRoute,Link} from "@tanstack/react-router";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {ArrowLeft,History,Landmark,LockKeyhole,CheckCircle2} from "lucide-react";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {supabase} from "@/integrations/supabase/client";
 import {useAuth,hasRole} from "@/hooks/useAuth";
 import {useDetalheEmenda,invalidarEmendas} from "@/hooks/useEmendas";
@@ -21,14 +22,16 @@ import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
 export const Route=createFileRoute("/_authenticated/emendas/$id_/lancamentos/$lancamentoId")({
  head:()=>({meta:[{title:"Lançamento de Emenda | PACTO Joinville"}]}),
+ validateSearch:validarAlvoCentral,
  component:PaginaLancamento,
 });
 function PaginaLancamento(){
  const {id,lancamentoId}=Route.useParams();
+ const alvo=Route.useSearch();
  const {roles}=useAuth();const podeEditar=hasRole(roles,"acp")||hasRole(roles,"admin");
   const podeAdministrar=hasRole(roles,"admin");
  const [historicoAberto,setHistoricoAberto]=useState(false);
- const [limitesAbertos,setLimitesAbertos]=useState(false);
+ const [limitesAbertos,setLimitesAbertos]=useState(alvo.secao==="distribuicao-ne");
  const [filtroHistorico,setFiltroHistorico]=useState("todos");
  const [historicoLimite,setHistoricoLimite]=useState(500);
  const qc=useQueryClient();
@@ -88,6 +91,10 @@ function PaginaLancamento(){
  const neAssinada=!!nota?.numero_ne&&!!documentoNE&&!documentoNE.reaberto_em&&assinaturasFluxoCompletas("ne",
   (q.data?.assinaturasFluxo??[]).filter(a=>a.documento_id===documentoNE.id));
  const neFormalizada=lan?.status==="emitido"&&neAssinada;
+ useEffect(()=>{if(!q.data||!detalhe.data||!alvo.secao||alvo.subempenho&&alvo.secao==="competencias-subempenhos")return;
+  if(alvo.secao==="distribuicao-ne")setLimitesAbertos(true);
+  const frame=requestAnimationFrame(()=>{const id=alvo.secao==="fechamento-ne"&&alvo.competencia?"fechamento-competencia-"+alvo.competencia:alvo.secao!;(document.getElementById(id)??document.getElementById(alvo.secao!))?.scrollIntoView({block:"start"});});return ()=>cancelAnimationFrame(frame);
+ },[q.data,detalhe.data,alvo.secao,alvo.subempenho,alvo.competencia]);
  const map=new Map((q.data?.competencias??[]).map(c=>[c.id,c.competencia]));
  const idsSub=new Set((q.data?.subempenhos??[]).map(x=>x.id));
   const ids=new Set([lan?.id,...(q.data?.meses??[]).map(x=>x.id),
@@ -223,7 +230,7 @@ function PaginaLancamento(){
    solicitacao={nota} resumo={detalhe.data?.resumo}
    competencias={q.data.fechamentoMeses} periodicidade={lan.periodicidade}/>
   <details id="formalizacao-ne" className="scroll-mt-24 rounded-lg border"
-   open={!nota?.numero_ne}>
+   open={!nota?.numero_ne||alvo.secao==="formalizacao-ne"}>
    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
     Formalização, assinatura e registro da Nota de Empenho
    </summary>
@@ -238,7 +245,7 @@ function PaginaLancamento(){
   <section id="competencias-subempenhos" className="scroll-mt-24">
    {nota?.numero_ne&&<FluxoSubempenhosEmenda
     emendaId={id} lancamentoId={lan.id} numeroNe={nota.numero_ne} ne={q.data.fechamentoNE}
-    competenciasFinanceiras={q.data.fechamentoMeses}
+    competenciasFinanceiras={q.data.fechamentoMeses} alvo={alvo}
     podeEditar={podeEditar&&!q.data.conciliacao}
     podeAdministrar={podeAdministrar} onAtualizar={refresh}
     onAbrirLimites={()=>{

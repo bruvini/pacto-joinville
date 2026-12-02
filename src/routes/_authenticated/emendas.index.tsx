@@ -1,3 +1,5 @@
+import {csvExcelSeguro} from "@/lib/emendas/gerencial";
+import {CentralOperacionalEmendas} from "@/components/emendas/CentralOperacionalEmendas";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +35,7 @@ function EmendasIndex(){
  const {roles}=useAuth();
  const podeEditar=hasRole(roles,"acp");
  const [dialog,setDialog]=useState(false);
+ const [aba,setAba]=useState<"visao"|"pendencias"|"cadastros">("visao");
  const [busca,setBusca]=useState("");
  const [situacao,setSituacao]=useState("todos");
  const [instituicao,setInstituicao]=useState("todos");
@@ -45,8 +48,8 @@ function EmendasIndex(){
  const lista=useListaEmendas();
  const cadastro=lista.data?.cadastro??[];
  const resumo=lista.data?.resumo??[];
- const vigente=new Map(resumo.map(x=>[x.id,Number(x.valor_autorizado_vigente??x.valor_autorizado_inicial??0)]));
- const disponivel=new Map(resumo.map(x=>[x.id,Number(x.saldo_disponivel??x.valor_autorizado_vigente??0)]));
+ const vigente=new Map(resumo.map(x=>[x.id,x.valor_autorizado_vigente]));
+ const disponivel=new Map(resumo.map(x=>[x.id,x.saldo_disponivel]));
  const instituicoes=new Map(catalogos.prestadores.map(x=>[x.id,x.nome_instituicao]));
  const convenios=new Map(catalogos.convenios.map(x=>[x.id,x.objeto]));
  const opcoes=(values:string[])=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR")).map(v=>({value:v,label:v}));
@@ -62,26 +65,16 @@ function EmendasIndex(){
    e.numero_portaria_municipal,instituicoes.get(e.prestador_id)].join(" ").toLocaleLowerCase("pt-BR");
   return texto.includes(busca.trim().toLocaleLowerCase("pt-BR"));
  }),[cadastro,busca,situacao,instituicao,modalidade,origem,ano,catalogos.prestadores]);
- const soma=(field:"valor_autorizado_vigente"|"valor_reservado"|"valor_empenhado"|"saldo_disponivel")=>
-  filtrados.reduce((total,e)=>{
-   const item=resumo.find(r=>r.id===e.id);
-   return total+Number(item?.[field]??(field==="valor_autorizado_vigente"?e.valor_autorizado_inicial:0));
-  },0);
  const exportarCadastro=()=>{
   const campos=["Número","Instituição","Convênio","Situação","Origem","Modalidade",
    "Limite vigente","Reservado","Empenhado líquido","Saldo disponível"];
-  const cel=(valor:string|number)=>{
-   const s=String(valor);
-   return '"'+(/^\s*[=+\-@]/.test(s)?"'":"")+s.replace(/"/g,'""').replace(/[\r\n]+/g," ")+'"';
-  };
   const linhas=filtrados.map(e=>{
    const r=resumo.find(x=>x.id===e.id);
    return [e.numero,instituicoes.get(e.prestador_id)??"",convenios.get(e.convenio_id??"")??"",
     nomeSituacao(e.situacao),e.origem_recurso,e.modalidade,
-    r?.valor_autorizado_vigente??e.valor_autorizado_inicial,r?.valor_reservado??0,
-    r?.valor_empenhado??0,r?.saldo_disponivel??0].map(cel).join(";");
+    r?.valor_autorizado_vigente??null,r?.valor_reservado??null,r?.valor_empenhado??null,r?.saldo_disponivel??null];
   });
-  const csv="\uFEFF"+[campos.map(cel).join(";"),...linhas].join("\r\n")+"\r\n";
+  const csv=csvExcelSeguro(campos,linhas);
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="emendas-pacto-resumo.csv";
   document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -110,31 +103,20 @@ function EmendasIndex(){
       Os lançamentos são preparados antes da formalização da solicitação.</p>
     </div>
     <div className="flex flex-wrap gap-2">
-     <Button variant="outline" disabled={!filtrados.length} onClick={exportarCadastro}>
-      <Download className="mr-2 h-4 w-4"/>Exportar resumo CSV</Button>
+     {aba==="cadastros"&&<Button variant="outline" disabled={!filtrados.length||lista.isFetching||!!lista.error} onClick={exportarCadastro}>
+      <Download className="mr-2 h-4 w-4"/>Exportar resumo CSV</Button>}
      {podeEditar&&<Button onClick={()=>setDialog(true)}><Plus className="mr-2 h-4 w-4"/>Nova emenda</Button>}
     </div>
-   </div>
-   <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-    {[
-     ["Emendas filtradas",String(filtrados.length)],
-     ["Emendas ativas",String(filtrados.filter(x=>x.situacao==="ativa").length)],
-     ["Limite vigente",brl(soma("valor_autorizado_vigente"))],
-     ["NE líquida registrada",brl(soma("valor_empenhado"))],
-     ["Saldo disponível",brl(soma("saldo_disponivel"))],
-    ].map(([titulo,valor])=><div className="rounded-lg border bg-card/75 p-3" key={titulo}>
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <b className="mt-1 block text-lg tabular-nums">{valor}</b>
-    </div>)}
    </div>
   </section>
   <div className="flex gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
    <ShieldCheck className="h-4 w-4 shrink-0 text-primary"/>
    <span>Abertura de lançamento não reserva saldo. A reserva ocorre após conferência documental e das assinaturas; a NE é registrada apenas quando emitida.</span>
   </div>
+  <div role="tablist" aria-label="Visões de Emendas" className="flex flex-wrap gap-2">{([{id:"visao",nome:"Visão geral"},{id:"pendencias",nome:"Pendências"},{id:"cadastros",nome:"Cadastros"}] as const).map(t=><Button role="tab" aria-selected={aba===t.id} key={t.id} variant={aba===t.id?"default":"outline"} onClick={()=>setAba(t.id)}>{t.nome}</Button>)}</div>
   <Card>
-   <CardHeader><CardTitle className="flex items-center gap-2 text-base"><SlidersHorizontal className="h-4 w-4"/>Emendas cadastradas</CardTitle>
-    <CardDescription>Listagem em tabela, filtros combináveis e acesso ao detalhamento individual.</CardDescription></CardHeader>
+   <CardHeader><CardTitle className="flex items-center gap-2 text-base"><SlidersHorizontal className="h-4 w-4"/>Filtros do recorte</CardTitle>
+    <CardDescription>Filtros combináveis para indicadores, pendências e cadastros.</CardDescription></CardHeader>
    <CardContent className="space-y-3">
     <div className="grid gap-2 lg:grid-cols-[minmax(200px,2fr)_repeat(3,minmax(120px,1fr))]">
      <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"/>
@@ -157,7 +139,7 @@ function EmendasIndex(){
     {lista.isPending||catalogos.loading?<p className="p-4 text-sm text-muted-foreground">Carregando...</p>:
      lista.error||catalogos.error?<p role="alert" className="p-4 text-sm text-destructive">
       Falha de consulta: {String((lista.error||catalogos.error)?.message??"")}</p>:
-     <div className="overflow-x-auto rounded-lg border">
+     aba==="cadastros"?<div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[1050px] text-left text-sm">
        <thead className="bg-muted/40 text-xs text-muted-foreground">
         <tr><th className="p-3">Emenda</th><th className="p-3">Instituição / Convênio</th>
@@ -179,14 +161,15 @@ function EmendasIndex(){
           <span className="text-xs text-muted-foreground">{e.autoria_parlamentar}</span></td>
          <td className="p-3 text-xs">{e.origem_recurso}<br/>{e.modalidade}</td>
          <td className="p-3"><Badge variant="secondary">{nomeSituacao(e.situacao)}</Badge></td>
-         <td className="whitespace-nowrap p-3 text-right tabular-nums">{brl(vigente.get(e.id)??Number(e.valor_autorizado_inicial))}</td>
-         <td className="whitespace-nowrap p-3 text-right tabular-nums">{brl(disponivel.get(e.id)??0)}</td>
+         <td className="whitespace-nowrap p-3 text-right tabular-nums">{vigente.get(e.id)==null?"Indisponível":brl(vigente.get(e.id)!)}</td>
+         <td className="whitespace-nowrap p-3 text-right tabular-nums">{disponivel.get(e.id)==null?"Indisponível":brl(disponivel.get(e.id)!)}</td>
         </tr>)}
        </tbody>
       </table>
-     </div>}
+     </div>:null}
    </CardContent>
   </Card>
+  {aba!=="cadastros"&&!lista.isPending&&!lista.error&&!catalogos.loading&&!catalogos.error&&<CentralOperacionalEmendas cadastro={filtrados} resumos={resumo} instituicoes={instituicoes} aba={aba}/> }
   <Dialog open={dialog} onOpenChange={setDialog}>
    <DialogContent className="max-h-[95vh] w-[min(98vw,1000px)] max-w-5xl overflow-y-auto">
     <DialogHeader><DialogTitle>Nova Emenda Parlamentar</DialogTitle>

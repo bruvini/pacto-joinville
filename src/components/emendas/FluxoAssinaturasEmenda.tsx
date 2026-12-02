@@ -1,3 +1,4 @@
+import {assinaturaNeCompleta} from "@/lib/emendas/assinaturas-formalizacao";
 import {useState} from "react";
 import {useMutation,useQuery} from "@tanstack/react-query";
 import {CheckCircle2,X} from "lucide-react";
@@ -27,7 +28,7 @@ const grupos=(tipo:"ne"|"liberacao"|"anulacao"):Grupo[]=>tipo==="ne"?[
  alternativoFinanceiro
 ];
 export function assinaturasFluxoCompletas(tipo:"ne"|"liberacao"|"anulacao",assinaturas:AssinaturaFluxo[]){
- return grupos(tipo).every(g=>g.opcoes.some(o=>assinaturas.some(a=>a.papel===o.papel)));
+ return tipo==="ne"?assinaturaNeCompleta(assinaturas):grupos(tipo).every(g=>g.opcoes.some(o=>assinaturas.some(a=>a.papel===o.papel)));
 }
 export function FluxoAssinaturasEmenda({documentoId,tipo,assinaturas,editavel,somenteComplementoFinanceiro=false,onAtualizar}:{
  documentoId:string;tipo:"ne"|"liberacao"|"anulacao";assinaturas:AssinaturaFluxo[];
