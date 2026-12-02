@@ -73,6 +73,7 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
  });
  const recarregar=async()=>{
   await qc.invalidateQueries({queryKey:["emendas","pagamentos-subempenho",subempenhoId]});
+  await qc.invalidateQueries({queryKey:["emendas","cancelamento-formal",subempenhoId]});
   await onAtualizar();
  };
  function abrir(tipo:TipoAcao,parcela?:Parcela,origem?:Acao["origem"]){
@@ -145,6 +146,7 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
   onError:(e:Error)=>toast.error(e.message),
  });
  const resumo=consulta.data?.resumo;
+ const cancelado=resumo?.status_subempenho==="cancelado";
  const conciliado=resumo?.conciliado===true;
  const saldoZero=resumo?.valor_subempenhado!=null&&
   Math.abs(Number(resumo.saldo_a_pagar??1))<0.005 &&
@@ -153,14 +155,14 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
   aria-label="Programação e pagamentos parciais do subempenho">
   <header className="flex flex-wrap items-start justify-between gap-2">
    <div>
-    <h4 className="text-sm font-semibold">Programação e pagamentos parciais</h4>
+    <h4 className="text-sm font-semibold">{cancelado?"Histórico financeiro do ato cancelado":"Programação e pagamentos parciais"}</h4>
     <p className="text-xs text-muted-foreground">
      Cada cartão corresponde a uma parcela. Programação e comprovante são documentos
      separados; nem programação nem pagamento parcial significam quitação.
     </p>
    </div>
    <Badge variant={conciliado?"default":"outline"}>
-    {conciliado?"Conciliado":saldoZero?"Saldo zerado · conciliação pendente":"Em execução"}
+    {cancelado?"Cancelado · somente leitura":conciliado?"Conciliado":saldoZero?"Saldo zerado · conciliação pendente":"Em execução"}
    </Badge>
   </header>
   {consulta.isPending&&<p className="text-xs text-muted-foreground">Consultando execução financeira...</p>}
@@ -169,7 +171,7 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
   </p>}
   {resumo&&<div className="space-y-3">
    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-    <Metrica titulo="Valor subempenhado" valor={resumo.valor_subempenhado}/>
+    <Metrica titulo="Valor subempenhado vigente" valor={resumo.valor_subempenhado}/>
     <Metrica titulo="Programado vigente" valor={resumo.valor_programado}/>
     <Metrica titulo="Efetivamente pago (líquido)" valor={resumo.valor_pago_liquido}/>
     <Metrica titulo="Saldo a pagar" valor={resumo.saldo_a_pagar} destaque/>
@@ -188,6 +190,7 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
       {resumo.conciliacao_numero_sei}</a>}.
     Alterações financeiras exigem reabertura documentada.
    </div>}
+   {cancelado&&<p className="text-xs text-muted-foreground">O compromisso foi cancelado. Os comprovantes, devoluções, estornos e versões da programação permanecem disponíveis para auditoria.</p>}
    <div className="flex flex-wrap gap-2">
     {podeEditar&&!conciliado&&<Button size="sm" onClick={()=>abrir("nova")}>
      <Plus className="mr-1 h-4 w-4"/>Nova parcela</Button>}

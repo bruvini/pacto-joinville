@@ -270,6 +270,9 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
     {docs.length>0&&<details className="rounded border p-2"><summary className="cursor-pointer">Documentos anteriores preservados</summary>
     {docs.map(d=><div key={d.id} className="pt-2"><a className="underline" href={d.link_sei??"#"} target="_blank" rel="noopener noreferrer">{d.tipo} · SEI {d.numero_sei}</a> · {d.data_documento}{d.valor_documentado!=null&&" · "+brl(d.valor_documentado)}
     <RevisaoDocumentoEmenda documento={d} podeRevisar={false} onAtualizar={onAtualizar}/></div>)}</details>}
+    <details className="rounded border p-2"><summary className="cursor-pointer">Histórico financeiro preservado</summary>
+     <PainelPagamentosEmenda subempenhoId={sub.id} emendaId={sub.emenda_id} podeEditar={false} onAtualizar={onAtualizar}/>
+    </details>
    </div>:<>
     <p className="text-xs text-muted-foreground">
      Abra a subetapa em andamento, registre número e link SEI, confira as assinaturas

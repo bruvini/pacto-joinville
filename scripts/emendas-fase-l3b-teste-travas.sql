@@ -1,0 +1,13 @@
+DO $$ BEGIN IF current_database()<>'fase_k' THEN RAISE EXCEPTION 'Banco incorreto'; END IF; END $$;
+CREATE TRIGGER guard_l2b_reconferencia BEFORE INSERT OR UPDATE OR DELETE ON public.emenda_pagamento_parcelas FOR EACH ROW EXECUTE FUNCTION public.emenda_l2b_guard();
+CREATE TRIGGER guard_l3_cancelado BEFORE INSERT OR UPDATE ON public.emenda_pagamento_parcelas FOR EACH ROW EXECUTE FUNCTION public.emenda_l3_guard_cancelado();
+CREATE TRIGGER guard_l2b_reconferencia BEFORE INSERT OR UPDATE OR DELETE ON public.emenda_pagamento_programacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_l2b_guard();
+CREATE TRIGGER guard_l3_cancelado BEFORE INSERT OR UPDATE ON public.emenda_pagamento_programacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_l3_guard_cancelado();
+CREATE TRIGGER guard_l2b_reconferencia BEFORE INSERT OR UPDATE OR DELETE ON public.emenda_pagamento_comprovantes FOR EACH ROW EXECUTE FUNCTION public.emenda_l2b_guard();
+CREATE TRIGGER guard_l3_cancelado BEFORE INSERT OR UPDATE ON public.emenda_pagamento_comprovantes FOR EACH ROW EXECUTE FUNCTION public.emenda_l3_guard_cancelado();
+CREATE TRIGGER guard_l2b_reconferencia BEFORE INSERT OR UPDATE OR DELETE ON public.emenda_pagamento_ajustes FOR EACH ROW EXECUTE FUNCTION public.emenda_l2b_guard();
+CREATE TRIGGER guard_l3_cancelado BEFORE INSERT OR UPDATE ON public.emenda_pagamento_ajustes FOR EACH ROW EXECUTE FUNCTION public.emenda_l3_guard_cancelado();
+CREATE TRIGGER guard_l2b_reconferencia BEFORE INSERT OR UPDATE OR DELETE ON public.emenda_pagamento_retificacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_l2b_guard();
+CREATE TRIGGER guard_l3_cancelado BEFORE INSERT OR UPDATE ON public.emenda_pagamento_retificacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_l3_guard_cancelado();
+CREATE TRIGGER guard_l2b_reconferencia BEFORE INSERT OR UPDATE OR DELETE ON public.emenda_pagamento_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_l2b_guard();
+CREATE TRIGGER guard_l3_cancelado BEFORE INSERT OR UPDATE ON public.emenda_pagamento_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.emenda_l3_guard_cancelado();
