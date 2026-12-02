@@ -76,3 +76,10 @@ jobs:
           pg < scripts/emendas-fase-l3b-recuperacao-financeira.sql
           pg < scripts/emendas-fase-l3b-teste-cenarios.sql
           pg < scripts/emendas-fase-l3b-pos-implantacao-readonly.sql
+
+          pg < scripts/emendas-fase-l4-teste-fixture.sql
+          # Fixture reconstruído: os hashes produtivos são conferidos somente no banco real.
+          # Executa exatamente o núcleo do SQL de implantação, incluindo as views e RPCs.
+          { echo 'BEGIN; SET LOCAL search_path=public,pg_catalog;'; sed -n '/^-- L4 CORE START$/,/^-- L4 CORE END$/p' scripts/emendas-fase-l4-reabertura-ne.sql; echo 'COMMIT;'; } | pg
+          pg < scripts/emendas-fase-l4-teste-cenarios.sql
+          pg < scripts/emendas-fase-l4-pos-implantacao-readonly.sql

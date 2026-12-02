@@ -2777,6 +2777,12 @@ export type Database = {
           },
         ]
       }
+      emenda_l4_reaberturas: {
+        Row: { id: string; emenda_id: string; lancamento_id: string; solicitacao_id: string; conciliacao_id: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; snapshot_anterior: Json; registrado_por: string; registrado_em: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       emenda_conciliacoes_ne: {
         Row: {
           competencia_total: number
@@ -7649,6 +7655,7 @@ export type Database = {
       }
       emenda_f_ne_painel: {
         Row: {
+          conciliacao_vigente_id: string | null
           anulacao_documental_pendente: boolean | null
           competencias_executadas: number | null
           competencias_pendentes: number | null
@@ -8216,6 +8223,7 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_l4_reabrir_ne: { Args: { p_conciliacao: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l3b_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l3_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_revisar_concluida: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
