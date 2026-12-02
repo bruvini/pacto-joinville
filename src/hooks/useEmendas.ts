@@ -1,3 +1,4 @@
+import {lerContextoDetalhe} from "@/lib/emendas/leitura-n";
 import {carregarPaginasCentral} from "@/hooks/useCentralOperacionalEmendas";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,22 +61,9 @@ export function useDetalheEmenda(id:string) {
     queryKey:["emendas","detalhe",id],
     enabled:!!id,
     queryFn:async()=>{
-      const [emenda,documentos,fontes,ajustes,historico,resumo]=await Promise.all([
-        supabase.from("emendas").select("*").eq("id",id).is("excluida_em",null).maybeSingle(),
-        supabase.from("emenda_documentos").select("*").eq("emenda_id",id).order("created_at",{ascending:false}),
-        supabase.from("emenda_fontes").select("*").eq("emenda_id",id).order("created_at",{ascending:false}),
-        supabase.from("emenda_ajustes_valor").select("*").eq("emenda_id",id).order("registrado_em",{ascending:false}),
-        supabase.from("emenda_historico").select("*").eq("emenda_id",id).order("ocorrido_em",{ascending:false}).limit(150),
-        supabase.from("emendas_resumo").select("*").eq("id",id).maybeSingle(),
-      ]);
-      return {
-        emenda:ler(emenda.data,emenda.error),
-        documentos:ler(documentos.data??[],documentos.error),
-        fontes:ler(fontes.data??[],fontes.error),
-        ajustes:ler(ajustes.data??[],ajustes.error),
-        historico:ler(historico.data??[],historico.error),
-        resumo:ler(resumo.data,resumo.error),
-      };
+      const r=await supabase.rpc("emenda_n_detalhe_v2",{p_emenda:id});
+      if(r.error)throw r.error;
+      return lerContextoDetalhe(r.data,id);
     },
   });
 }

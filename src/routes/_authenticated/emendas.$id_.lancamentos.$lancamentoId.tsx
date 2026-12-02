@@ -1,13 +1,15 @@
+import {lerContextoNe,paginaHistorico,exportarHistoricoCompleto,type CursorN} from "@/lib/emendas/leitura-n";
+import {carregarPaginasCentral} from "@/hooks/useCentralOperacionalEmendas";
 import {validarAlvoCentral} from "@/lib/emendas/central-operacional";
 import {ReaberturaNeEmenda} from "@/components/emendas/ReaberturaNeEmenda";
 import {createFileRoute,Link} from "@tanstack/react-router";
-import {useQuery,useQueryClient} from "@tanstack/react-query";
+import {useInfiniteQuery,useQuery,useQueryClient} from "@tanstack/react-query";
 import {ArrowLeft,History,Landmark,LockKeyhole,CheckCircle2} from "lucide-react";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {useEffect,useState} from "react";
 import {supabase} from "@/integrations/supabase/client";
 import {useAuth,hasRole} from "@/hooks/useAuth";
-import {useDetalheEmenda,invalidarEmendas} from "@/hooks/useEmendas";
+import {invalidarEmendas} from "@/hooks/useEmendas";
 import {EtapasLancamento} from "@/components/emendas/EtapasLancamento";
 import {ConsultaLegadoEmenda} from "@/components/emendas/ConsultaLegadoEmenda";
 import {PainelDistribuicaoNeEmenda} from "@/components/emendas/PainelDistribuicaoNeEmenda";
@@ -33,95 +35,52 @@ function PaginaLancamento(){
  const [historicoAberto,setHistoricoAberto]=useState(false);
  const [limitesAbertos,setLimitesAbertos]=useState(alvo.secao==="distribuicao-ne");
  const [filtroHistorico,setFiltroHistorico]=useState("todos");
- const [historicoLimite,setHistoricoLimite]=useState(500);
+ const [escopoHistorico,setEscopoHistorico]=useState<"ne"|"emenda">("ne");
+ const [exportando,setExportando]=useState(false);
+ const [erroExportacao,setErroExportacao]=useState("");
+ const [legadoAberto,setLegadoAberto]=useState(false);
+ const [formalAberta,setFormalAberta]=useState(alvo.secao==="formalizacao-ne");
  const qc=useQueryClient();
- const detalhe=useDetalheEmenda(id);
  const q=useQuery({
-  queryKey:["emendas","pagina-lancamento",lancamentoId,historicoLimite],
+  queryKey:["emendas","pagina-lancamento",lancamentoId,id],
   queryFn:async()=>{
-   const [l,m,c,e,a,s,p,env,comp,lib,pag,enc,anul,conc,h,docs,assinFluxo,distrib,subs,subDocs,subAss,subEnv,subConcl,matrizes,fechamento,fechamentoMeses]=await Promise.all([
-    supabase.from("emenda_lancamentos").select("*").eq("id",lancamentoId).eq("emenda_id",id).single(),
-    supabase.from("emenda_lancamento_meses").select("*").eq("lancamento_id",lancamentoId).order("ordem"),
-    supabase.from("emenda_competencias").select("*").eq("emenda_id",id),
-    supabase.from("emenda_etapas_documentais").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_assinaturas_conferidas").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_solicitacoes").select("*").eq("emenda_id",id),
-    supabase.from("emenda_pareceres_financeiros").select("*").eq("lancamento_id",lancamentoId).order("ocorrido_em",{ascending:false}),
-    supabase.from("emenda_envios_sefaz").select("*").eq("lancamento_id",lancamentoId).maybeSingle(),
-    supabase.from("emenda_comprovantes").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_liberacoes").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_blocos_pagamento").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_encerramentos_sem_execucao").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_anulacoes").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_conciliacoes_ne").select("*").eq("lancamento_id",lancamentoId).order("conferido_em",{ascending:false}),
-    supabase.from("emenda_historico").select("*").eq("emenda_id",id).order("ocorrido_em",{ascending:false}).limit(historicoLimite),
-    supabase.from("emenda_fluxo_documentos").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_fluxo_assinaturas").select("*").eq("emenda_id",id),
-     supabase.from("emenda_ne_competencias").select("id,status").eq("lancamento_id",lancamentoId),
-     supabase.from("emenda_subempenhos").select("id").eq("lancamento_id",lancamentoId),
-     supabase.from("emenda_subempenho_documentos").select("id,subempenho_id").eq("emenda_id",id),
-     supabase.from("emenda_subempenho_assinaturas").select("id,subempenho_id").eq("emenda_id",id),
-     supabase.from("emenda_subempenho_encaminhamentos").select("id,subempenho_id").eq("emenda_id",id),
-     supabase.from("emenda_subempenho_conclusoes").select("id,subempenho_id").eq("emenda_id",id),
-     supabase.from("emenda_subempenho_matrizes").select("id").eq("emenda_id",id),
-     supabase.from("emenda_f_ne_painel").select("*").eq("lancamento_id",lancamentoId).maybeSingle(),
-     supabase.from("emenda_f_competencias_painel").select("*").eq("lancamento_id",lancamentoId).order("competencia"),
-   ]);
-   for(const x of [l,m,c,e,a,s,p,env,comp,lib,pag,enc,anul,conc,h,docs,assinFluxo,distrib,subs,subDocs,subAss,subEnv,subConcl,matrizes,fechamento,fechamentoMeses])if(x.error)throw x.error;
-   return {lan:l.data,meses:m.data??[],competencias:c.data??[],etapas:e.data??[],
-    assinaturas:a.data??[],notas:s.data??[],pareceres:p.data??[],envio:env.data??undefined,
-    comprovantes:comp.data??[],liberacoes:lib.data??[],pagamentos:pag.data??[],
-    encerramentos:enc.data??[],anulacoes:anul.data??[],conciliacoes:conc.data??[],conciliacao:fechamento.data?.conciliada?(fechamento.data.conciliacao_vigente_id?conc.data?.find(c=>c.id===fechamento.data?.conciliacao_vigente_id):conc.data?.[0]):undefined,historico:h.data??[],
-    documentosFluxo:docs.data??[],assinaturasFluxo:assinFluxo.data??[],distribuicoes:distrib.data??[],
-     subempenhos:subs.data??[],subDocs:subDocs.data??[],subAss:subAss.data??[],
-     subEnv:subEnv.data??[],subConcl:subConcl.data??[],matrizes:matrizes.data??[],
-     fechamentoNE:fechamento.data??undefined,fechamentoMeses:fechamentoMeses.data??[]};
+   const res=await supabase.rpc("emenda_n_lancamento_v2",{p_emenda:id,p_lancamento:lancamentoId});
+   if(res.error)throw res.error;
+   return lerContextoNe(res.data,id,lancamentoId);
   },
+  refetchOnWindowFocus:"always",staleTime:0,
  });
- const refresh=async()=>{
-  await qc.invalidateQueries({queryKey:["emendas","pagina-lancamento",lancamentoId]});
-  await qc.invalidateQueries({queryKey:["emendas","lancamentos-fase3",id]});
-  await qc.invalidateQueries({queryKey:["emendas","resumo-gerencial-ne",lancamentoId]});
-  await qc.invalidateQueries({queryKey:["emendas","gerencial",id]});
-  await invalidarEmendas(qc);
+ const legado=useQuery({queryKey:["emendas","legado-ne",lancamentoId,id],enabled:legadoAberto&&!!q.data,
+  queryFn:async()=>{
+   const [documentos,liberacoes,pagamentos]=await Promise.all([
+    carregarPaginasCentral((a,b)=>supabase.from("emenda_fluxo_documentos").select("*").eq("lancamento_id",lancamentoId).eq("emenda_id",id).or("contexto.like.lib:*,contexto.like.pag:*").order("id").range(a,b)),
+    carregarPaginasCentral((a,b)=>supabase.from("emenda_liberacoes").select("*").eq("lancamento_id",lancamentoId).eq("emenda_id",id).order("id").range(a,b)),
+    carregarPaginasCentral((a,b)=>supabase.from("emenda_blocos_pagamento").select("*").eq("lancamento_id",lancamentoId).eq("emenda_id",id).order("id").range(a,b)),
+   ]);return {documentos,liberacoes,pagamentos};
+  }});
+ const carregarHistorico=async(cursor:CursorN)=>{
+  const res=await supabase.rpc("emenda_n_historico_paginado",{p_emenda:id,p_lancamento:escopoHistorico==="ne"?lancamentoId:null,p_antes_em:cursor?.em??null,p_antes_id:cursor?.id??null,p_limite:101});
+  if(res.error)throw res.error;
+  return paginaHistorico(res.data??[]);
  };
- const lan=q.data?.lan,emenda=detalhe.data?.emenda;
+ const hist=useInfiniteQuery({queryKey:["emendas","historico-ne",id,lancamentoId,escopoHistorico],enabled:historicoAberto&&!!q.data,initialPageParam:null as CursorN,queryFn:({pageParam})=>carregarHistorico(pageParam),getNextPageParam:p=>p.proximo??undefined});
+ const refresh=async()=>{await invalidarEmendas(qc);};
+ const lan=q.data?.lan,emenda=q.data?.emenda;
  const nota=q.data?.notas.find(n=>n.id===lan?.solicitacao_id);
  const documentoNE=q.data?.documentosFluxo.find(d=>d.contexto==="ne");
  const neAssinada=!!nota?.numero_ne&&!!documentoNE&&!documentoNE.reaberto_em&&assinaturasFluxoCompletas("ne",
   (q.data?.assinaturasFluxo??[]).filter(a=>a.documento_id===documentoNE.id));
  const neFormalizada=lan?.status==="emitido"&&neAssinada;
- useEffect(()=>{if(!q.data||!detalhe.data||!alvo.secao||alvo.subempenho&&alvo.secao==="competencias-subempenhos")return;
+ useEffect(()=>{if(!q.data||!alvo.secao||alvo.subempenho&&alvo.secao==="competencias-subempenhos")return;
   if(alvo.secao==="distribuicao-ne")setLimitesAbertos(true);
+  if(alvo.secao==="formalizacao-ne")setFormalAberta(true);
   const frame=requestAnimationFrame(()=>{const id=alvo.secao==="fechamento-ne"&&alvo.competencia?"fechamento-competencia-"+alvo.competencia:alvo.secao!;(document.getElementById(id)??document.getElementById(alvo.secao!))?.scrollIntoView({block:"start"});});return ()=>cancelAnimationFrame(frame);
- },[q.data,detalhe.data,alvo.secao,alvo.subempenho,alvo.competencia]);
+ },[q.data,alvo.secao,alvo.subempenho,alvo.competencia]);
  const map=new Map((q.data?.competencias??[]).map(c=>[c.id,c.competencia]));
- const idsSub=new Set((q.data?.subempenhos??[]).map(x=>x.id));
-  const ids=new Set([lan?.id,...(q.data?.meses??[]).map(x=>x.id),
-  ...(q.data?.etapas??[]).map(x=>x.id),...(q.data?.pareceres??[]).map(x=>x.id),
-  ...(q.data?.assinaturas??[]).map(x=>x.id),...(q.data?.documentosFluxo??[]).map(x=>x.id),
-  ...(q.data?.assinaturasFluxo??[]).map(x=>x.id),...(q.data?.liberacoes??[]).map(x=>x.id),
-  ...(q.data?.pagamentos??[]).map(x=>x.id),...(q.data?.anulacoes??[]).map(x=>x.id),
-  ...(q.data?.comprovantes??[]).map(x=>x.id),...(q.data?.encerramentos??[]).map(x=>x.id),
-  ...(q.data?.distribuicoes??[]).map(x=>x.id),
-   ...(q.data?.subempenhos??[]).map(x=>x.id),
-   ...(q.data?.subDocs??[]).filter(x=>idsSub.has(x.subempenho_id)).map(x=>x.id),
-   ...(q.data?.subAss??[]).filter(x=>idsSub.has(x.subempenho_id)).map(x=>x.id),
-   ...(q.data?.subEnv??[]).filter(x=>idsSub.has(x.subempenho_id)).map(x=>x.id),
-   ...(q.data?.subConcl??[]).filter(x=>idsSub.has(x.subempenho_id)).map(x=>x.id),
-   ...(q.data?.matrizes??[]).map(x=>x.id),
-   lan?.solicitacao_id,q.data?.envio?.id,q.data?.conciliacao?.id]);
- const logs=(q.data?.historico??[]).filter(h=>{
-  const antes=h.anterior&&typeof h.anterior==="object"&&!Array.isArray(h.anterior)?h.anterior:null;
-  const depois=h.novo&&typeof h.novo==="object"&&!Array.isArray(h.novo)?h.novo:null;
-  return ids.has(h.registro_id)||antes?.lancamento_id===lancamentoId||
-   depois?.lancamento_id===lancamentoId||h.registro_id===lancamentoId||
-    (typeof antes?.subempenho_id==="string"&&idsSub.has(antes.subempenho_id))||
-    (typeof depois?.subempenho_id==="string"&&idsSub.has(depois.subempenho_id));
- });
+ const logs=hist.data?.pages.flatMap(p=>p.items)??[];
  const autores=useQuery({
   queryKey:["emendas","autores-historico",id,logs.map(h=>h.usuario_id).filter(Boolean).sort().join(",")],
-  enabled:logs.some(h=>h.usuario_id),
+  enabled:historicoAberto&&logs.some(h=>h.usuario_id),
   queryFn:async()=>{
    const idsUsuarios=[...new Set(logs.map(h=>h.usuario_id).filter((v):v is string=>!!v))];
    const r=await supabase.from("profiles").select("id,nome").in("id",idsUsuarios);
@@ -194,10 +153,12 @@ function PaginaLancamento(){
   };
   return extrair(h.novo)??extrair(h.anterior);
  };
- const exportarLinhaTempo=()=>{
+ const exportarLinhaTempo=async()=>{
+  setExportando(true);setErroExportacao("");
+  try{const completos=await exportarHistoricoCompleto(carregarHistorico);
   const conteudo=csvExcelSeguro(
    ["Data e hora","Tipo de evento","Ação","Responsável ID","Registro ID","Detalhes","Documento SEI","Link SEI"],
-   logsFinanceiros.map(h=>[h.ocorrido_em,labelsHistorico[h.tabela]??h.tabela,h.acao,
+   completos.filter(h=>filtroHistorico==="todos"||(filtroHistorico==="financeiro"?tabelasFinanceiras.includes(h.tabela):!tabelasFinanceiras.includes(h.tabela))).map(h=>[h.ocorrido_em,labelsHistorico[h.tabela]??h.tabela,h.acao,
     h.usuario_id,h.registro_id,detalhar(h),evidencia(h)?.numero,evidencia(h)?.link])
   );
   const blob=new Blob([conteudo],{type:"text/csv;charset=utf-8"});
@@ -205,10 +166,11 @@ function PaginaLancamento(){
   a.href=url;a.download="emenda-"+String(emenda?.numero??"sem-numero").replace(/[^0-9A-Za-z_-]/g,"-")+"-timeline-ne.csv";
   document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){setErroExportacao(e instanceof Error?e.message:String(e));}finally{setExportando(false);}
  };
- if(q.isPending||detalhe.isPending)return <div className="p-6 text-sm text-muted-foreground">Carregando lançamento...</div>;
- if(q.error||detalhe.error)return <div role="alert" className="rounded-lg border border-destructive p-4 text-sm text-destructive">
-  Não foi possível carregar a gestão do lançamento. Verifique se as migrations das Fases A–F foram aplicadas no banco: {String(q.error?.message??detalhe.error?.message)}</div>;
+ if(q.isPending)return <div className="p-6 text-sm text-muted-foreground">Carregando lançamento...</div>;
+ if(q.error)return <div role="alert" className="rounded-lg border border-destructive p-4 text-sm text-destructive">
+  Não foi possível carregar a gestão do lançamento. Verifique se as migrations das Fases A–F foram aplicadas no banco: {String(q.error?.message)}</div>;
  if(!lan||!emenda||lan.excluido_em)return <p className="p-5">Lançamento indisponível ou excluído.</p>;
  return <div className="space-y-4">
   <Link to="/emendas/$id" params={{id}} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
@@ -221,26 +183,26 @@ function PaginaLancamento(){
    </div>
    <div className="flex flex-wrap items-center gap-2">
     <Button size="sm" variant="outline" onClick={()=>setHistoricoAberto(true)}>
-     <History className="mr-2 h-4 w-4"/>Linha do tempo <span className="ml-2 text-muted-foreground">({logs.length})</span>
+     <History className="mr-2 h-4 w-4"/>Linha do tempo
     </Button>
     <Badge variant="secondary">{q.data.conciliacao?"Conciliado e encerrado":lan.status==="rascunho"?"Em preparação":lan.status==="formalizado"?"Aguardando NE":"NE registrada"}</Badge>
    </div>
   </div>
   <PainelResumoNeEmenda lancamentoId={lan.id} ne={q.data.fechamentoNE}
-   solicitacao={nota} resumo={detalhe.data?.resumo}
-   competencias={q.data.fechamentoMeses} periodicidade={lan.periodicidade}/>
+   solicitacao={nota} resumo={q.data?.resumo}
+   competencias={q.data.fechamentoMeses} periodicidade={lan.periodicidade} programado={q.data.programado}/>
   <details id="formalizacao-ne" className="scroll-mt-24 rounded-lg border"
-   open={!nota?.numero_ne||alvo.secao==="formalizacao-ne"}>
+   open={!nota?.numero_ne||formalAberta} onToggle={e=>setFormalAberta(e.currentTarget.open)}>
    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
     Formalização, assinatura e registro da Nota de Empenho
    </summary>
-   <div className="border-t p-3">
+   {(!nota?.numero_ne||formalAberta)&&<div className="border-t p-3">
     <EtapasLancamento lancamento={lan} etapas={q.data.etapas}
      assinaturas={q.data.assinaturas} nota={nota} pareceres={q.data.pareceres}
-     envio={q.data.envio} saldoDisponivel={Number(detalhe.data?.resumo?.saldo_disponivel??0)}
+     envio={q.data.envio} saldoDisponivel={Number(q.data?.resumo?.saldo_disponivel??0)}
      podeEditar={podeEditar&&!q.data.conciliacao} onAtualizar={refresh}
      documentosFluxo={q.data.documentosFluxo} assinaturasFluxo={q.data.assinaturasFluxo}/>
-   </div>
+   </div>}
   </details>
   <section id="competencias-subempenhos" className="scroll-mt-24">
    {nota?.numero_ne&&<FluxoSubempenhosEmenda
@@ -259,7 +221,7 @@ function PaginaLancamento(){
    <summary className="cursor-pointer px-4 py-3 text-xs font-semibold">
     Configurações avançadas · limite da NE por competência
    </summary>
-   <div className="border-t p-3">
+   {limitesAbertos&&<div className="border-t p-3">
     <p className="mb-3 text-xs text-muted-foreground">
      Controle interno facultativo quando a Fase I estiver ativa. Reservas existentes continuam
      protegidas; não há rateio automático nem etapa adicional do e-Pública.
@@ -268,7 +230,7 @@ function PaginaLancamento(){
      notaId={nota.id} meses={q.data.meses} competencias={map}
      fechamento={q.data.fechamentoNE} competenciasFinanceiras={q.data.fechamentoMeses}
      podeEditar={podeEditar&&!q.data.conciliacao} onAtualizar={refresh}/>
-   </div>
+   </div>}
   </details>}
   <section id="fechamento-ne" className="scroll-mt-24">
   {neFormalizada&&<FluxoAnulacaoEmenda lancamentoId={lan.id}
@@ -280,8 +242,7 @@ function PaginaLancamento(){
     onAtualizar={refresh}/>}
   </section>
   {neFormalizada&&<ReaberturaNeEmenda lancamentoId={lan.id} conciliacoes={q.data.conciliacoes} vigente={q.data.conciliacao} podeAdministrar={podeAdministrar} onAtualizar={refresh}/>}
-  <ConsultaLegadoEmenda documentos={q.data.documentosFluxo}
-   liberacoes={q.data.liberacoes} pagamentos={q.data.pagamentos}/>
+  <details className="rounded border" open={legadoAberto} onToggle={e=>setLegadoAberto(e.currentTarget.open)}><summary className="cursor-pointer p-3 text-xs font-medium">Consultar registros legados</summary>{legadoAberto&&<div className="p-3">{legado.isPending?<p>Consultando registros...</p>:legado.error?<p role="alert">{legado.error.message}</p>:legado.data&&<><ConsultaLegadoEmenda {...legado.data}/>{!legado.data.documentos.length&&!legado.data.liberacoes.length&&!legado.data.pagamentos.length&&<p className="text-xs">Nenhum registro legado encontrado.</p>}</>}</div>}</details>
   <Dialog open={historicoAberto} onOpenChange={setHistoricoAberto}>
    <DialogContent className="flex max-h-[90vh] w-[min(95vw,850px)] max-w-4xl flex-col overflow-hidden">
     <DialogHeader><DialogTitle className="flex items-center gap-2">
@@ -292,10 +253,9 @@ function PaginaLancamento(){
     </DialogDescription></DialogHeader>
     <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
      <span className="text-xs text-muted-foreground">
-      {logs.length} eventos encontrados
-      {q.data.historico.length>=historicoLimite?
-       " · recorte de "+historicoLimite+" eventos recentes da emenda":""}
+      {logs.length} eventos carregados {hist.hasNextPage?"· há registros anteriores":""}
      </span>
+     <select aria-label="Escopo do histórico" className="h-9 rounded border px-2 text-xs" value={escopoHistorico} disabled={exportando} onChange={e=>setEscopoHistorico(e.target.value==="emenda"?"emenda":"ne")}><option value="ne">Vínculos da NE</option><option value="emenda">Toda a emenda</option></select>
      <select className="h-9 rounded-md border bg-background px-3 text-xs"
       value={filtroHistorico} onChange={e=>setFiltroHistorico(e.target.value)}
       aria-label="Filtrar linha do tempo">
@@ -303,9 +263,10 @@ function PaginaLancamento(){
       <option value="documental">Documentais</option>
       <option value="financeiro">Financeiros</option>
      </select>
-     <Button size="sm" variant="outline" disabled={!logsFinanceiros.length}
-      onClick={exportarLinhaTempo}>Exportar eventos CSV</Button>
+     <Button size="sm" variant="outline" disabled={exportando||hist.isPending||!!hist.error}
+      onClick={exportarLinhaTempo}>{exportando?"Exportando histórico completo…":"Exportar eventos CSV"}</Button>
     </div>
+    {hist.error&&<p role="alert" className="text-xs text-destructive">{hist.error.message}</p>}{erroExportacao&&<p role="alert" className="text-xs text-destructive">{erroExportacao}</p>}{hist.isPending&&<p className="text-xs">Consultando auditoria...</p>}
     <ol className="min-h-0 flex-1 space-y-0 overflow-y-auto border-l-2 border-muted px-5">
      {[...logsFiltrados].reverse().map(h=><li key={h.id}
       className="relative border-b border-dashed py-3 last:border-0">
@@ -328,15 +289,8 @@ function PaginaLancamento(){
       {detalhar(h)&&<p className="mt-2 break-words rounded-md bg-muted/30 px-3 py-2 text-xs">
        {detalhar(h)}</p>}
      </li>)}
-     {q.data.historico.length>=historicoLimite&&<li className="py-4">
-      <Button size="sm" variant="outline" onClick={()=>setHistoricoLimite(n=>n+500)}>
-       Carregar mais 500 eventos anteriores
-      </Button>
-      <p className="mt-1 text-[11px] text-muted-foreground">
-       A linha do tempo foi filtrada dos eventos da emenda; a paginação permite recuperar registros mais antigos.
-      </p>
-     </li>}
-     {logsFiltrados.length===0&&<li className="p-4 text-sm text-muted-foreground">
+     {hist.hasNextPage&&<li className="py-4"><Button size="sm" variant="outline" disabled={hist.isFetchingNextPage} onClick={()=>hist.fetchNextPage()}>Carregar mais 100 eventos anteriores</Button><p className="text-xs text-muted-foreground">Cursor por data e ID; exportação percorre todas as páginas do escopo escolhido. Para registros sem vínculo recuperável, escolha Toda a emenda.</p></li>}
+     {!hist.isPending&&!hist.error&&logsFiltrados.length===0&&<li className="p-4 text-sm text-muted-foreground">
       Nenhum evento encontrado para o filtro.</li>}
     </ol>
    </DialogContent>

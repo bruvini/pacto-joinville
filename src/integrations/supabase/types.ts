@@ -8223,6 +8223,10 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_n_lancamento_v2: { Args: {p_emenda:string;p_lancamento:string}; Returns: Json }
+      emenda_n_cadeia_v2: { Args: {p_emenda:string;p_lancamento:string}; Returns: Json }
+      emenda_n_detalhe_v2: { Args: {p_emenda:string}; Returns: Json }
+      emenda_n_historico_paginado: { Args: {p_emenda:string;p_lancamento:string|null;p_antes_em:string|null;p_antes_id:string|null;p_limite:number}; Returns: Database["public"]["Tables"]["emenda_historico"]["Row"][] }
       emenda_l4_reabrir_ne: { Args: { p_conciliacao: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l3b_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l3_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }

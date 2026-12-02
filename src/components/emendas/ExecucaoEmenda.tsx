@@ -32,14 +32,13 @@ export function ExecucaoEmenda({emendaId,convenioId,podeEditar,statusEmenda,nume
  const dados=useQuery({
   queryKey:["emendas","lancamentos-fase3",emendaId],
   queryFn:async()=>{
-   const [a,b,c,d,e,f,g,h,i,j,k,p,conc,anul,fluxo,envios,consolidado,nesFechamento]=await Promise.all([
+   const [a,b,c,d,e,f,h,i,j,k,p,conc,anul,fluxo,envios,consolidado,nesFechamento]=await Promise.all([
     supabase.from("emenda_lancamentos").select("*").eq("emenda_id",emendaId).order("created_at",{ascending:false}),
     supabase.from("emenda_lancamento_meses").select("*").eq("emenda_id",emendaId).order("ordem"),
     supabase.from("emenda_competencias").select("*").eq("emenda_id",emendaId),
     supabase.from("emenda_etapas_documentais").select("*").eq("emenda_id",emendaId),
     supabase.from("emenda_assinaturas_conferidas").select("*").eq("emenda_id",emendaId),
     supabase.from("emenda_solicitacoes").select("*").eq("emenda_id",emendaId),
-    supabase.from("emenda_historico").select("id,tabela,registro_id,acao,ocorrido_em,usuario_id,anterior,novo").eq("emenda_id",emendaId).order("ocorrido_em",{ascending:false}).limit(400),
     supabase.from("emenda_comprovantes").select("*").eq("emenda_id",emendaId),
     supabase.from("emenda_liberacoes").select("*").eq("emenda_id",emendaId).order("registrado_em"),
     supabase.from("emenda_blocos_pagamento").select("*").eq("emenda_id",emendaId).order("registrado_em"),
@@ -52,9 +51,9 @@ export function ExecucaoEmenda({emendaId,convenioId,podeEditar,statusEmenda,nume
      supabase.from("emenda_f_emenda_painel").select("*").eq("emenda_id",emendaId).maybeSingle(),
      supabase.from("emenda_f_ne_painel").select("*").eq("emenda_id",emendaId),
    ]);
-   for(const r of [a,b,c,d,e,f,g,h,i,j,k,p,conc,anul,fluxo,envios,consolidado,nesFechamento])if(r.error)throw r.error;
+   for(const r of [a,b,c,d,e,f,h,i,j,k,p,conc,anul,fluxo,envios,consolidado,nesFechamento])if(r.error)throw r.error;
    return {lancamentos:a.data??[],meses:b.data??[],competencias:c.data??[],
-    etapas:d.data??[],assinaturas:e.data??[],solicitacoes:f.data??[],historico:g.data??[],
+    etapas:d.data??[],assinaturas:e.data??[],solicitacoes:f.data??[],
     comprovantes:h.data??[],liberacoes:i.data??[],pagamentos:j.data??[],encerramentos:k.data??[],
     pareceres:p.data??[],conciliacoes:conc.data??[],anulacoes:anul.data??[],
     fluxoDocumentos:fluxo.data??[],envios:envios.data??[],
@@ -62,6 +61,7 @@ export function ExecucaoEmenda({emendaId,convenioId,podeEditar,statusEmenda,nume
   },
  });
  const [open,setOpen]=useState(false);
+ const [gerencialAberto,setGerencialAberto]=useState(false);
 
  const [competencia,setCompetencia]=useState("");
  const [periodicidade,setPeriodicidade]=useState<PeriodicidadeEmenda>("mensal");
@@ -124,7 +124,6 @@ export function ExecucaoEmenda({emendaId,convenioId,podeEditar,statusEmenda,nume
  const grupos=ordemEtapas.map(etapa=>({etapa,items:filtrados.filter(l=>etapaDe(l)===etapa)}))
   .filter(x=>x.items.length>0);
  const atualizar=async()=>{
-  await qc.invalidateQueries({queryKey:["emendas","lancamentos-fase3",emendaId]});
   await invalidarEmendas(qc);
  };
  const abrir=useMutation({
@@ -200,7 +199,7 @@ export function ExecucaoEmenda({emendaId,convenioId,podeEditar,statusEmenda,nume
   setChave(crypto.randomUUID());setOpen(true);
  }
  return <div className="space-y-3">
-  <PainelGerencialEmenda emendaId={emendaId} numeroEmenda={numeroEmenda}/>
+  <details className="rounded border" open={gerencialAberto} onToggle={e=>setGerencialAberto(e.currentTarget.open)}><summary className="cursor-pointer p-3 text-sm font-semibold">Painel gerencial e exportações</summary>{gerencialAberto&&<PainelGerencialEmenda emendaId={emendaId} numeroEmenda={numeroEmenda}/>}</details>
   <Card>
    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
     <div><CardTitle className="flex items-center gap-2 text-base"><Layers className="h-4 w-4"/>Lançamentos da emenda</CardTitle>

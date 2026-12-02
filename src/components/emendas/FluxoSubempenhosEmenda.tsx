@@ -1,3 +1,4 @@
+import {lerContextoCadeia} from "@/lib/emendas/leitura-n";
 import type {AlvoCentral} from "@/lib/emendas/central-operacional";
 import {CancelamentoFormalEmenda} from "@/components/emendas/CancelamentoFormalEmenda";
 import {RevisaoDocumentoEmenda} from "@/components/emendas/RevisaoDocumentoEmenda";
@@ -65,16 +66,9 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  const [chave,setChave]=useState(()=>crypto.randomUUID());
  const dados=useQuery({queryKey:["emendas","cadeias-subempenho",emendaId,lancamentoId],
   queryFn:async()=>{
-   const [aloc,sub,docs,ass,pol]=await Promise.all([
-    supabase.from("emenda_ne_competencias_painel").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_subempenhos").select("*").eq("lancamento_id",lancamentoId).order("sequencia"),
-    supabase.from("emenda_subempenho_documentos_painel").select("*").eq("emenda_id",emendaId),
-    supabase.from("emenda_subempenho_assinaturas").select("*").eq("emenda_id",emendaId),
-    supabase.from("emenda_subempenho_matrizes").select("*").eq("emenda_id",emendaId),
-   ]);
-   for(const r of [aloc,sub,docs,ass,pol])if(r.error)throw r.error;
-   return {aloc:aloc.data??[],sub:sub.data??[],docs:docs.data??[],
-    ass:ass.data??[],pol:pol.data??[]};
+   const r=await supabase.rpc("emenda_n_cadeia_v2",{p_emenda:emendaId,p_lancamento:lancamentoId});
+   if(r.error)throw r.error;
+   return lerContextoCadeia(r.data);
   },
  });
  useEffect(()=>{if(!dados.data)return;
@@ -224,10 +218,10 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
      <Settings2 className="h-4 w-4"/>Configuração administrativa de documentos e assinaturas
      <Badge variant={matrizPronta?"secondary":"outline"}>{matrizPronta?"Homologada":"Pendente"}</Badge>
     </summary>
-    <div className="border-t p-3">
+    {configAberta&&<div className="border-t p-3">
      <MatrizSubempenhosEmenda emendaId={emendaId} matrizes={dados.data.pol} institucional={vigente} institucionalDisponivel={!!institucional.data?.disponivel}
       podeAdministrar={podeAdministrar} onAtualizar={atualizar}/>
-    </div>
+    </div>}
    </details>
   </>}
  </section>;
@@ -238,13 +232,15 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
  onConfigurar:()=>void;podeEditar:boolean;podeAdministrar:boolean;reconferenciaId?:string;onAtualizar:()=>Promise<void>;alvo?:AlvoCentral;
 }){
  const [motivo,setMotivo]=useState("");
+ const [historicoCancelado,setHistoricoCancelado]=useState(false);
+ const [pagamentosAbertos,setPagamentosAbertos]=useState(alvo?.etapa==="pagamento");
  const pendente=docs.find(d=>d.reconferencia_pendente);
  const [aberto,setAberto]=useState(sub.status!=="subempenhado"||!!pendente||!!alvo);
  const etapaPendente=():TipoDocumentoEmenda=>sub.status==="rascunho"?"solicitacao_liquidacao":
   sub.status==="solicitado"?"movimento_liquidacao":"aviso_subempenho";
  const [etapaAberta,setEtapaAberta]=useState<string>(etapaPendente);
  useEffect(()=>{if(pendente?.tipo){setAberto(true);setEtapaAberta(pendente.tipo);}else if(sub.status!=="cancelado")setEtapaAberta(etapaPendente());},[sub.status,pendente?.tipo]);
- useEffect(()=>{if(!alvo)return;setAberto(true);if(alvo.etapa&&alvo.etapa!=="pagamento")setEtapaAberta(alvo.etapa);
+ useEffect(()=>{if(!alvo)return;setAberto(true);if(alvo.etapa==="pagamento")setPagamentosAbertos(true);if(alvo.etapa&&alvo.etapa!=="pagamento")setEtapaAberta(alvo.etapa);
   const frame=requestAnimationFrame(()=>document.getElementById(alvo.etapa==="pagamento"?"pagamentos-"+sub.id:"subempenho-"+sub.id)?.scrollIntoView({block:"start"}));return ()=>cancelAnimationFrame(frame);
  },[alvo?.subempenho,alvo?.etapa]);
  const cancelar=useMutation({mutationFn:async()=>{
@@ -280,8 +276,8 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
     {docs.length>0&&<details className="rounded border p-2"><summary className="cursor-pointer">Documentos anteriores preservados</summary>
     {docs.map(d=><div key={d.id} className="pt-2"><a className="underline" href={d.link_sei??"#"} target="_blank" rel="noopener noreferrer">{d.tipo} · SEI {d.numero_sei}</a> · {d.data_documento}{d.valor_documentado!=null&&" · "+brl(d.valor_documentado)}
     <RevisaoDocumentoEmenda documento={d} podeRevisar={false} onAtualizar={onAtualizar}/></div>)}</details>}
-    <details className="rounded border p-2"><summary className="cursor-pointer">Histórico financeiro preservado</summary>
-     <PainelPagamentosEmenda subempenhoId={sub.id} emendaId={sub.emenda_id} podeEditar={false} onAtualizar={onAtualizar}/>
+    <details className="rounded border p-2" open={historicoCancelado} onToggle={e=>setHistoricoCancelado(e.currentTarget.open)}><summary className="cursor-pointer">Histórico financeiro preservado</summary>
+     {historicoCancelado&&<PainelPagamentosEmenda subempenhoId={sub.id} emendaId={sub.emenda_id} podeEditar={false} onAtualizar={onAtualizar}/>}
     </details>
    </div>:<>
     <p className="text-xs text-muted-foreground">
@@ -300,9 +296,9 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
       assinaturas={assinaturas.filter(a=>a.documento_id===docs.find(d=>d.tipo===tipo)?.id)}
       podeEditar={podeEditar&&(!reconferenciaId||docs.find(d=>d.tipo===tipo)?.id===reconferenciaId)} podeAdministrar={podeAdministrar} onAtualizar={onAtualizar}/>)}
     </Accordion>
-    {sub.status==="subempenhado"&&<section id={"pagamentos-"+sub.id} className="scroll-mt-24"><PainelPagamentosEmenda
+    {sub.status==="subempenhado"&&<section id={"pagamentos-"+sub.id} className="scroll-mt-24"><details open={pagamentosAbertos} onToggle={e=>setPagamentosAbertos(e.currentTarget.open)} className="rounded border p-2"><summary className="cursor-pointer text-sm font-medium">Programação e pagamentos</summary>{pagamentosAbertos&&<PainelPagamentosEmenda
      subempenhoId={sub.id} emendaId={sub.emenda_id}
-     podeEditar={podeEditar&&!reconferenciaId} onAtualizar={onAtualizar}/></section>}
+     podeEditar={podeEditar&&!reconferenciaId} onAtualizar={onAtualizar}/>}</details></section>}
     {sub.status==="rascunho"&&!docs.length&&podeEditar&&!reconferenciaId&&
      <details className="rounded-md border border-dashed p-3">
       <summary className="cursor-pointer text-xs text-muted-foreground">
