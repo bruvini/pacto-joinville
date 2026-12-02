@@ -5,6 +5,11 @@ DO $test$ DECLARE n jsonb;c jsonb;ids uuid[]:='{}';a public.emenda_historico%ROW
  n:=public.emenda_n_lancamento_v2('10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001');
  IF n->'fechamentoNE'->>'ne_liquida'<>'510000' OR n->>'programado'<>'500' OR jsonb_array_length(n->'competencias')<>1 THEN RAISE EXCEPTION 'Projeção divergente: %',n; END IF;
  IF public.emenda_n_lancamento_v2('10000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001') IS NOT NULL OR public.emenda_n_detalhe_v2('20000000-0000-0000-0000-000000000001') IS NOT NULL OR public.emenda_n_cadeia_v2('20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001') IS NOT NULL THEN RAISE EXCEPTION 'Escopo/RLS'; END IF;
+ n:=public.emenda_n_dashboard_v2(ARRAY['10000000-0000-0000-0000-000000000001'::uuid]);
+ IF jsonb_array_length(n->'nes')<>1 OR jsonb_array_length(n->'resumos')<>1 OR n->'nes'->0->>'ne_liquida'<>'510000' OR (n->>'institucionalAtiva')::boolean IS DISTINCT FROM true THEN RAISE EXCEPTION 'Dashboard divergente: %',n; END IF;
+ IF public.emenda_n_dashboard_v2(ARRAY['10000000-0000-0000-0000-000000000001'::uuid,'20000000-0000-0000-0000-000000000001'::uuid]) IS NOT NULL THEN RAISE EXCEPTION 'Dashboard parcial'; END IF;
+ n:=public.emenda_n_execucao_v2('10000000-0000-0000-0000-000000000001');
+ IF jsonb_array_length(n->'lancamentos')<>1 OR jsonb_array_length(n->'meses')<>1 THEN RAISE EXCEPTION 'Listagem divergente'; END IF;
  c:=public.emenda_n_cadeia_v2('10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001');
  IF jsonb_array_length(c->'docs')<>1 OR jsonb_array_length(c->'sub')<>1 THEN RAISE EXCEPTION 'Cadeia divergente'; END IF;
  LOOP

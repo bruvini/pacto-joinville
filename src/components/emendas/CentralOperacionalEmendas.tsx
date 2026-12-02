@@ -15,11 +15,11 @@ const baixar=(nome:string,csv:string)=>{const url=URL.createObjectURL(new Blob([
 const defs=[
  ["autoriz","Autorizado vigente","Cadastro e ajustes formalizados"],["reservado","Reservado para NE","Solicitações ainda sem NE emitida"],["empenhado","Empenhado líquido","NEs emitidas menos anulações"],["compromisso","Comprometido · novo modelo","Solicitações ativas ou avisos confirmados"],["efetivo","Subempenhado · novo modelo","Avisos efetivamente confirmados"],["programado","Programado vigente · novo modelo","Não equivale a pagamento"],["pagoBruto","Pago bruto · novo modelo","Inclui histórico do livro novo em NEs sem conflito"],["pagoNovo","Pago líquido · novo modelo","Comprovantes menos estornos e devoluções"],["saldoPagar","Saldo a pagar · novo modelo","Subempenhado menos pago líquido"],["liberadoLegado","Liberado · legado","Não equivale a subempenho"],["pagoLegado","Pago registrado · legado","Modelo anterior, sem decomposição bruto/líquido"],["pagoTotal","Pago consolidado","Novo líquido + legado documentado, sem conflito"],["residual","Saldo residual das NEs","NE líquida menos compromisso e liberação legada"],["disponivel","Saldo livre das NEs","Após compromissos e reservas protegidas"],
 ] as const;
-export function CentralOperacionalEmendas({cadastro,resumos,instituicoes,aba}:{cadastro:CadastroCentral[];resumos:ResumoGerencial[];instituicoes:Map<string,string>;aba:Aba}){
+export function CentralOperacionalEmendas({cadastro,instituicoes,aba}:{cadastro:CadastroCentral[];instituicoes:Map<string,string>;aba:Aba}){
  const q=useCentralOperacionalEmendas(cadastro.map(e=>e.id),true),qc=useQueryClient();
  const [prioridade,setPrioridade]=useState("todos"),[tipo,setTipo]=useState("todos"),[pagina,setPagina]=useState(1);
  const f=useMemo(()=>q.data?recortarCentral(q.data,new Set(cadastro.map(c=>c.id))):null,[q.data,cadastro]);
- const m=f?indicadoresCentral(f,cadastro,resumos):null;
+ const m=f?indicadoresCentral(f,cadastro,q.data!.resumos):null;
  const pend=f?pendenciasCentral(f,cadastro):[],filtradas=pend.filter(p=>(prioridade==="todos"||p.prioridade===prioridade)&&(tipo==="todos"||p.tipo===tipo));
  const tipos=[...new Set(pend.map(p=>p.tipo))].sort(),pages=Math.max(1,Math.ceil(filtradas.length/20)),atual=Math.min(pagina,pages);
  const cMap=new Map(cadastro.map(c=>[c.id,c]));

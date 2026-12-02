@@ -137,8 +137,8 @@ describe("Emendas · Fase F · SQL e frontend",()=>{
   expect(fluxo).toContain("saldo_a_anular_fechamento");
   expect(fluxo).toContain("!ne?.pronta_conciliar");
   expect(fluxo).not.toContain("parcelasCompletas");
-  expect(rota).toContain("emenda_f_competencias_painel");
+  expect(rota).toContain("emenda_n_lancamento_v2");
   expect(lista).toContain("Conciliação financeira consolidada da emenda");
-  expect(lista).toContain("emenda_f_emenda_painel");
+  expect(lista).toContain("emenda_n_execucao_v2");
  });
 });

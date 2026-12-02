@@ -121,3 +121,28 @@ INSERT INTO public.emenda_historico SELECT gen_random_uuid(),'10000000-0000-0000
 INSERT INTO public.emenda_historico VALUES(gen_random_uuid(),'10000000-0000-0000-0000-000000000001',gen_random_uuid(),'emenda_fluxo_assinaturas','DELETE','2026-12-01',NULL,jsonb_build_object('documento_id','80000000-0000-0000-0000-000000000001'::uuid),NULL),
 (gen_random_uuid(),'10000000-0000-0000-0000-000000000001',gen_random_uuid(),'emendas','UPDATE','2026-12-01',NULL,NULL,'{}'),
 (gen_random_uuid(),'20000000-0000-0000-0000-000000000001',gen_random_uuid(),'emenda_pagamento_programacoes','INSERT','2026-12-01',NULL,NULL,'{}');
+
+ALTER TABLE public.emenda_lancamentos ADD COLUMN created_at timestamptz DEFAULT now();
+ALTER TABLE public.emenda_lancamento_meses ADD COLUMN emenda_id uuid;
+UPDATE public.emenda_lancamento_meses m SET emenda_id=l.emenda_id FROM public.emenda_lancamentos l WHERE m.lancamento_id=l.id;
+ALTER TABLE public.emenda_etapas_documentais ADD COLUMN emenda_id uuid, ADD COLUMN etapa text, ADD COLUMN coord_orcamentos_confirmada boolean, ADD COLUMN dotacao text, ADD COLUMN fonte text, ADD COLUMN conferido_em timestamptz, ADD COLUMN numero_sei text, ADD COLUMN link_sei text, ADD COLUMN valor_solicitado numeric;
+ALTER TABLE public.emenda_assinaturas_conferidas ADD COLUMN emenda_id uuid, ADD COLUMN papel text;
+ALTER TABLE public.emenda_pareceres_financeiros ADD COLUMN emenda_id uuid, ADD COLUMN desfecho text;
+ALTER TABLE public.emenda_envios_sefaz ADD COLUMN emenda_id uuid;
+ALTER TABLE public.emenda_fluxo_documentos ADD COLUMN reaberto_em timestamptz, ADD COLUMN enviado_em timestamptz, ADD COLUMN anulacao_id uuid;
+ALTER TABLE public.emenda_fluxo_assinaturas ADD COLUMN papel text;
+ALTER TABLE public.emenda_f_competencias_painel ADD COLUMN emenda_id uuid;
+UPDATE public.emenda_f_competencias_painel m SET emenda_id=l.emenda_id FROM public.emenda_lancamentos l WHERE m.lancamento_id=l.id;
+ALTER TABLE public.emenda_pagamento_subempenhos_painel ADD COLUMN emenda_id uuid, ADD COLUMN subempenho_id uuid;
+UPDATE public.emenda_pagamento_subempenhos_painel m SET emenda_id=l.emenda_id FROM public.emenda_lancamentos l WHERE m.lancamento_id=l.id;
+ALTER TABLE public.emenda_subempenho_matrizes ADD COLUMN tipo text, ADD COLUMN ativa boolean;
+CREATE TABLE public.emenda_sub_matriz_institucional(id uuid,ativa boolean);
+CREATE TABLE public.emenda_f_emenda_painel(emenda_id uuid,nes_total int);
+CREATE TABLE public.emenda_pagamento_parcelas_painel(id uuid,emenda_id uuid);
+CREATE TABLE public.emenda_comprovantes(id uuid,emenda_id uuid,lancamento_id uuid);
+CREATE TABLE public.emenda_liberacoes(id uuid,emenda_id uuid,lancamento_id uuid);
+CREATE TABLE public.emenda_blocos_pagamento(id uuid,emenda_id uuid,lancamento_id uuid);
+CREATE TABLE public.emenda_encerramentos_sem_execucao(id uuid,emenda_id uuid,lancamento_id uuid,competencia_id uuid);
+CREATE TABLE public.emenda_anulacoes(id uuid,emenda_id uuid,lancamento_id uuid);
+GRANT SELECT ON public.emenda_sub_matriz_institucional,public.emenda_f_emenda_painel,public.emenda_pagamento_parcelas_painel,public.emenda_comprovantes,public.emenda_liberacoes,public.emenda_blocos_pagamento,public.emenda_encerramentos_sem_execucao,public.emenda_anulacoes TO authenticated;
+INSERT INTO public.emenda_sub_matriz_institucional VALUES(gen_random_uuid(),true);

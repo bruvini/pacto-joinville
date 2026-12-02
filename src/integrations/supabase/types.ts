@@ -8223,6 +8223,8 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_n_execucao_v2: { Args: {p_emenda:string}; Returns: Json }
+      emenda_n_dashboard_v2: { Args: {p_emendas:string[]}; Returns: Json }
       emenda_n_lancamento_v2: { Args: {p_emenda:string;p_lancamento:string}; Returns: Json }
       emenda_n_cadeia_v2: { Args: {p_emenda:string;p_lancamento:string}; Returns: Json }
       emenda_n_detalhe_v2: { Args: {p_emenda:string}; Returns: Json }

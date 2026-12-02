@@ -71,6 +71,47 @@ WITH
  ORDER BY h.ocorrido_em DESC,h.id DESC LIMIT least(greatest(coalesce(p_limite,101),1),101)
 $fn$;
 
+CREATE FUNCTION public.emenda_n_execucao_v2(p_emenda uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $fn$
+SELECT jsonb_build_object( 'lancamentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_lancamentos WHERE emenda_id=e.id ORDER BY created_at DESC,id DESC LIMIT 5001) x),
+ 'meses',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_lancamento_meses WHERE emenda_id=e.id ORDER BY ordem,id LIMIT 5001) x),
+ 'competencias',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_competencias WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'etapas',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_etapas_documentais WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'assinaturas',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_assinaturas_conferidas WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'solicitacoes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_solicitacoes WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'comprovantes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id FROM public.emenda_comprovantes WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'liberacoes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id FROM public.emenda_liberacoes WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'pagamentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id FROM public.emenda_blocos_pagamento WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'encerramentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id,competencia_id FROM public.emenda_encerramentos_sem_execucao WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'pareceres',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_pareceres_financeiros WHERE emenda_id=e.id ORDER BY ocorrido_em DESC,id DESC LIMIT 5001) x),
+ 'conciliacoes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id FROM public.emenda_conciliacoes_ne WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'anulacoes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id FROM public.emenda_anulacoes WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'fluxoDocumentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id,contexto FROM public.emenda_fluxo_documentos WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'envios',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id FROM public.emenda_envios_sefaz WHERE emenda_id=e.id ORDER BY id LIMIT 5001) x),
+ 'consolidado',(SELECT to_jsonb(x) FROM public.emenda_f_emenda_painel x WHERE x.emenda_id=e.id),
+ 'nesFechamento',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_f_ne_painel WHERE emenda_id=e.id ORDER BY lancamento_id LIMIT 5001) x)) FROM public.emendas e WHERE e.id=p_emenda AND e.excluida_em IS NULL AND auth.uid() IS NOT NULL AND public.has_any_role(auth.uid(),ARRAY['admin'::public.app_role,'acp'::public.app_role,'aco'::public.app_role])
+$fn$;
+CREATE FUNCTION public.emenda_n_dashboard_v2(p_emendas uuid[]) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $fn$
+WITH escopo AS (SELECT id FROM public.emendas WHERE id=ANY(p_emendas) AND excluida_em IS NULL)
+SELECT jsonb_build_object( 'nes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_f_ne_painel WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY lancamento_id LIMIT 10001) x),
+ 'subempenhos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_subempenhos WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'pagamentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_pagamento_subempenhos_painel WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY subempenho_id LIMIT 10001) x),
+ 'parcelas',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_pagamento_parcelas_painel WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'documentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_subempenho_documentos_painel WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'competencias',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_f_competencias_painel WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY lancamento_id,competencia_id LIMIT 10001) x),
+ 'solicitacoes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_solicitacoes WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'lancamentos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emenda_lancamentos WHERE emenda_id IN (SELECT id FROM escopo) AND excluido_em IS NULL ORDER BY id LIMIT 10001) x),
+ 'etapas',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id,etapa,coord_orcamentos_confirmada,dotacao,fonte,conferido_em,numero_sei,link_sei,valor_solicitado FROM public.emenda_etapas_documentais WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'pareceres',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id,desfecho,ocorrido_em FROM public.emenda_pareceres_financeiros WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'assinaturas',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id,papel FROM public.emenda_assinaturas_conferidas WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'fluxos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,lancamento_id,contexto,reaberto_em,enviado_em,anulacao_id FROM public.emenda_fluxo_documentos WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'assinaturasFluxo',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,documento_id,papel FROM public.emenda_fluxo_assinaturas WHERE emenda_id IN (SELECT id FROM escopo) ORDER BY id LIMIT 10001) x),
+ 'matrizes',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT id,emenda_id,tipo,ativa FROM public.emenda_subempenho_matrizes WHERE emenda_id IN (SELECT id FROM escopo) AND ativa ORDER BY id LIMIT 10001) x),
+ 'institucionalAtiva',EXISTS(SELECT 1 FROM public.emenda_sub_matriz_institucional WHERE ativa),
+ 'resumos',(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (SELECT * FROM public.emendas_resumo WHERE id IN (SELECT id FROM escopo) ORDER BY id LIMIT 41) x))
+WHERE auth.uid() IS NOT NULL AND public.has_any_role(auth.uid(),ARRAY['admin'::public.app_role,'acp'::public.app_role,'aco'::public.app_role]) AND cardinality(p_emendas) BETWEEN 1 AND 40 AND (SELECT count(*) FROM escopo)=cardinality(p_emendas)
+$fn$;
 CREATE INDEX emenda_n_historico_cursor_idx ON public.emenda_historico(emenda_id,ocorrido_em DESC,id DESC);
 REVOKE ALL ON FUNCTION public.emenda_n_lancamento_v2(uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.emenda_n_lancamento_v2(uuid,uuid) TO authenticated;
@@ -80,5 +121,7 @@ REVOKE ALL ON FUNCTION public.emenda_n_detalhe_v2(uuid) FROM PUBLIC,anon,authent
 GRANT EXECUTE ON FUNCTION public.emenda_n_detalhe_v2(uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.emenda_n_historico_paginado(uuid,uuid,timestamptz,uuid,integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.emenda_n_historico_paginado(uuid,uuid,timestamptz,uuid,integer) TO authenticated;
+REVOKE ALL ON FUNCTION public.emenda_n_execucao_v2(uuid),public.emenda_n_dashboard_v2(uuid[]) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.emenda_n_execucao_v2(uuid),public.emenda_n_dashboard_v2(uuid[]) TO authenticated;
 NOTIFY pgrst,'reload schema';
 COMMIT;
