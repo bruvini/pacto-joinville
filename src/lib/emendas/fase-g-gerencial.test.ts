@@ -195,10 +195,10 @@ describe("Emendas · Fase G · relatórios e integração",()=>{
   expect(subCards).toContain('<PainelPagamentosEmenda');
  });
  it("linha do tempo mantém evidências SEI e permite consultar eventos anteriores",()=>{
-  expect(page).toContain('Carregar mais 500 eventos anteriores');
+  expect(page).toContain('Carregar mais 100 eventos anteriores');
   expect(page).toContain('Exportar eventos CSV');
   expect(page).toContain('evidencia(h)');
-  expect(page).toContain('setHistoricoLimite');
+  expect(page).toContain('hist.fetchNextPage');
   expect(resumoNe).toContain('Programado');
   expect(resumoNe).toContain('Pago líquido');
  });
