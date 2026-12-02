@@ -438,27 +438,27 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.emenda_l4_conciliacoes_vigentes c WHERE c.lancamento_id=lanc)
  THEN RAISE EXCEPTION 'NE conciliada e encerrada: movimentos financeiros proibidos.'
   USING ERRCODE='23514'; END IF;
- IF TG_TABLE_NAME='emenda_ne_competencias' AND NEW.status='ativa'
+ IF TG_TABLE_NAME='emenda_ne_competencias' AND (to_jsonb(NEW)->>'status')='ativa'
   AND EXISTS(SELECT 1 FROM public.emenda_encerramentos_sem_execucao e
-   WHERE e.lancamento_id=lanc AND e.competencia_id=NEW.competencia_id)
+   WHERE e.lancamento_id=lanc AND e.competencia_id=(to_jsonb(NEW)->>'competencia_id')::uuid)
  THEN RAISE EXCEPTION
   'Competência encerrada sem execução não pode receber distribuição ativa.'
   USING ERRCODE='23514'; END IF;
  IF TG_TABLE_NAME='emenda_liberacoes'
   AND EXISTS(SELECT 1 FROM public.emenda_encerramentos_sem_execucao e
-   WHERE e.lancamento_id=lanc AND e.competencia_id=NEW.competencia_id)
+   WHERE e.lancamento_id=lanc AND e.competencia_id=(to_jsonb(NEW)->>'competencia_id')::uuid)
  THEN RAISE EXCEPTION
   'Competência encerrada sem execução não pode receber liberação.'
   USING ERRCODE='23514'; END IF;
  IF TG_TABLE_NAME='emenda_encerramentos_sem_execucao' THEN
   IF EXISTS(SELECT 1 FROM public.emenda_subempenhos s WHERE s.lancamento_id=lanc
-   AND s.competencia_id=NEW.competencia_id AND s.status<>'cancelado')
+   AND s.competencia_id=(to_jsonb(NEW)->>'competencia_id')::uuid AND s.status<>'cancelado')
    OR EXISTS(SELECT 1 FROM public.emenda_liberacoes l WHERE l.lancamento_id=lanc
-    AND l.competencia_id=NEW.competencia_id)
+    AND l.competencia_id=(to_jsonb(NEW)->>'competencia_id')::uuid)
    OR EXISTS(SELECT 1 FROM public.emenda_ne_competencias a
-    WHERE a.lancamento_id=lanc AND a.competencia_id=NEW.competencia_id AND a.status='ativa')
+    WHERE a.lancamento_id=lanc AND a.competencia_id=(to_jsonb(NEW)->>'competencia_id')::uuid AND a.status='ativa')
    OR EXISTS(SELECT 1 FROM public.emenda_fluxo_documentos d WHERE d.lancamento_id=lanc
-    AND d.contexto='lib:'||NEW.competencia_id::text)
+    AND d.contexto='lib:'||(to_jsonb(NEW)->>'competencia_id')::uuid::text)
   THEN RAISE EXCEPTION
    'Encerramento sem execução incompatível com movimentação ou documento existente.'
    USING ERRCODE='23514'; END IF;
