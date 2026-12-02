@@ -67,3 +67,12 @@ jobs:
           pg < scripts/emendas-fase-l3a-cancelamento-formal.sql
           pg < scripts/emendas-fase-l3a-teste-cenarios.sql
           pg < scripts/emendas-fase-l3a-pos-implantacao-readonly.sql
+
+          pg < scripts/emendas-fase-l3b-teste-fixture.sql
+          pg < supabase/migrations/20261126130000_emendas_fase_e1_livro_pagamentos.sql
+          pg < supabase/migrations/20261126131500_emendas_fase_e2_movimentos_transacionais.sql
+          pg < supabase/migrations/20261126133000_emendas_fase_e3_paineis_pagamentos.sql
+          pg < scripts/emendas-fase-l3b-teste-travas.sql
+          pg < scripts/emendas-fase-l3b-recuperacao-financeira.sql
+          pg < scripts/emendas-fase-l3b-teste-cenarios.sql
+          pg < scripts/emendas-fase-l3b-pos-implantacao-readonly.sql

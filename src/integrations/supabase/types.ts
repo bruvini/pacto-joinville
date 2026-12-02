@@ -7488,6 +7488,10 @@ export type Database = {
       }
     }
     Views: {
+      emenda_l3b_recuperacao_painel: {
+        Row: { subempenho_id: string; emenda_id: string; lancamento_id: string; historico: boolean; legado: boolean; conciliado: boolean; quantidade_parcelas: number; valor_programado: number; valor_pago_bruto: number; valor_pago_liquido: number; valor_devolvido: number; valor_estornado: number; parcelas_pendentes: number; apto: boolean }
+        Relationships: []
+      }
       emenda_l3_cancelamentos_painel: {
         Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; valor_anterior: number; valor_substituto: number | null; substituicao_chave: string | null; snapshot_anterior: Json; registrado_por: string; registrado_em: string; substituto_id: string | null; substituto_sequencia: number | null }
         Relationships: []
@@ -8212,6 +8216,7 @@ export type Database = {
         Returns: string
       }
       emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
+      emenda_l3b_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l3_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_revisar_concluida: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
       emenda_l_substituir_documento: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
