@@ -93,8 +93,8 @@ function PaginaLancamento(){
  const neFormalizada=lan?.status==="emitido"&&neAssinada;
  useEffect(()=>{if(!q.data||!detalhe.data||!alvo.secao||alvo.subempenho&&alvo.secao==="competencias-subempenhos")return;
   if(alvo.secao==="distribuicao-ne")setLimitesAbertos(true);
-  const frame=requestAnimationFrame(()=>document.getElementById(alvo.secao!)?.scrollIntoView({block:"start"}));return ()=>cancelAnimationFrame(frame);
- },[q.data,detalhe.data,alvo.secao,alvo.subempenho]);
+  const frame=requestAnimationFrame(()=>{const id=alvo.secao==="fechamento-ne"&&alvo.competencia?"fechamento-competencia-"+alvo.competencia:alvo.secao!;(document.getElementById(id)??document.getElementById(alvo.secao!))?.scrollIntoView({block:"start"});});return ()=>cancelAnimationFrame(frame);
+ },[q.data,detalhe.data,alvo.secao,alvo.subempenho,alvo.competencia]);
  const map=new Map((q.data?.competencias??[]).map(c=>[c.id,c.competencia]));
  const idsSub=new Set((q.data?.subempenhos??[]).map(x=>x.id));
   const ids=new Set([lan?.id,...(q.data?.meses??[]).map(x=>x.id),

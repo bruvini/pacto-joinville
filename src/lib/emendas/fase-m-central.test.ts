@@ -8,7 +8,7 @@ const resumo=(extra:Partial<Tables<"emendas_resumo">>={})=>({id:ids.e,valor_auto
 const ne=(extra:Partial<Tables<"emenda_f_ne_painel">>={})=>({emenda_id:ids.e,lancamento_id:ids.l,solicitacao_id:ids.n,numero_ne:"123",exercicio_ne:2026,status_ne:"emitida",modelo_financeiro:"novo_subempenho",valor_ne_emitida:510000,ne_liquida:510000,compromissos_novos:510000,subempenhos_confirmados_valor:0,distribuido_competencias:510000,pago_liquido_novo:0,pago_legado:0,liberacoes_legadas:0,saldo_disponivel_anular:0,saldo_a_anular_fechamento:0,conciliada:false,...extra} as Tables<"emenda_f_ne_painel">);
 const sub=(extra:Partial<Tables<"emenda_subempenhos">>={})=>({id:ids.s,emenda_id:ids.e,lancamento_id:ids.l,solicitacao_id:ids.n,competencia_id:ids.c,sequencia:1,status:"rascunho",valor_solicitado:510000,...extra} as Tables<"emenda_subempenhos">);
 const doc=(extra:Partial<Tables<"emenda_subempenho_documentos_painel">>={})=>({id:ids.d,emenda_id:ids.e,subempenho_id:ids.s,tipo:"solicitacao_liquidacao",status_documental:"aguardando_assinaturas",grupos_pendentes:["Comissão"],...extra} as Tables<"emenda_subempenho_documentos_painel">);
-const base=():FontesCentral=>({lancamentos:[{id:ids.l,emenda_id:ids.e,solicitacao_id:ids.n,status:"emitido",competencia_inicial:"2026-12-01",excluido_em:null} as Tables<"emenda_lancamentos">],nes:[ne()],subempenhos:[sub()],pagamentos:[],parcelas:[],documentos:[],competencias:[],solicitacoes:[{id:ids.n,emenda_id:ids.e,numero_ne:"123",status:"emitida",data_solicitacao:"2026-11-01",data_emissao:"2026-11-10"} as Tables<"emenda_solicitacoes">],etapas:[],pareceres:[],assinaturas:[],fluxos:[{id:"doc-ne",lancamento_id:ids.l,contexto:"ne",reaberto_em:null,enviado_em:null,anulacao_id:null}],assinaturasFluxo:[{id:"a",documento_id:"doc-ne",papel:"sefaz"},{id:"b",documento_id:"doc-ne",papel:"secretaria"}]});
+const base=():FontesCentral=>({lancamentos:[{id:ids.l,emenda_id:ids.e,solicitacao_id:ids.n,status:"emitido",competencia_inicial:"2026-12-01",excluido_em:null} as Tables<"emenda_lancamentos">],nes:[ne()],subempenhos:[sub()],pagamentos:[],parcelas:[],documentos:[],competencias:[],solicitacoes:[{id:ids.n,emenda_id:ids.e,numero_ne:"123",status:"emitida",data_solicitacao:"2026-11-01",data_emissao:"2026-11-10"} as Tables<"emenda_solicitacoes">],etapas:[],pareceres:[],assinaturas:[],fluxos:[{id:"doc-ne",lancamento_id:ids.l,contexto:"ne",reaberto_em:null,enviado_em:null,anulacao_id:null}],assinaturasFluxo:[{id:"a",documento_id:"doc-ne",papel:"sefaz"},{id:"b",documento_id:"doc-ne",papel:"secretaria"}],matrizes:[],institucionalAtiva:true});
 describe("Fase M: indicadores da central",()=>{
  it("reconcilia a fotografia I/L sem confundir compromisso com pagamento ou reserva de solicitação",()=>{
   const m=indicadoresCentral(base(),[cad()],[resumo()]);
@@ -35,7 +35,7 @@ describe("Fase M: indicadores da central",()=>{
   f.nes=[ne({conciliada:false,status_ne:"emitida"})];expect(indicadoresCentral(f,[cad()],[resumo()]).conciliadas).toBe(0);
  });
  it("recorte combinado exclui todas as fontes de outra emenda",()=>{
-  const f=base();expect(recortarCentral(f,new Set())).toEqual({lancamentos:[],nes:[],subempenhos:[],pagamentos:[],parcelas:[],documentos:[],competencias:[],solicitacoes:[],etapas:[],pareceres:[],assinaturas:[],fluxos:[],assinaturasFluxo:[]});
+  const f=base();expect(recortarCentral(f,new Set())).toEqual({lancamentos:[],nes:[],subempenhos:[],pagamentos:[],parcelas:[],documentos:[],competencias:[],solicitacoes:[],etapas:[],pareceres:[],assinaturas:[],fluxos:[],assinaturasFluxo:[],matrizes:[],institucionalAtiva:true});
   expect(recortarCentral(f,new Set([ids.e])).nes).toHaveLength(1);
  });
 });
@@ -44,6 +44,15 @@ describe("Fase M: pendências derivadas e atalhos",()=>{
   const f=base();let p=pendenciasCentral(f,[cad()]);expect(p).toHaveLength(1);expect(p[0]).toMatchObject({tipo:"documento",alvo:{subempenho:ids.s,competencia:ids.c,etapa:"solicitacao_liquidacao"}});
   f.documentos=[doc()];p=pendenciasCentral(f,[cad()]);expect(p[0].tipo).toBe("assinaturas");
   expect(p[0].id).toContain(ids.s);
+ });
+ it("matriz ausente encaminha para homologação antes da criação documental",()=>{
+  const f=base();f.institucionalAtiva=false;
+  expect(pendenciasCentral(f,[cad()]).map(x=>x.tipo)).toEqual(["matriz"]);
+  f.matrizes=[{id:"m",emenda_id:ids.e,tipo:"solicitacao_liquidacao",ativa:true}];
+  expect(pendenciasCentral(f,[cad()])[0].tipo).toBe("documento");
+ });
+ it("não presume zero de pagamento bruto ou programação sem projeção de um subempenho",()=>{
+  const m=indicadoresCentral(base(),[cad()],[resumo()]);expect(m.programado).toBeNull();expect(m.pagoBruto).toBeNull();
  });
  it("reconferência bloqueia outras ações da NE",()=>{
   const f=base();f.documentos=[doc({reconferencia_pendente:true})];f.subempenhos=[sub({status:"subempenhado"})];

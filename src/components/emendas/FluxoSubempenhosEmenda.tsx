@@ -56,7 +56,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  const [competencia,setCompetencia]=useState("");
  const [abertas,setAbertas]=useState<string[]>(()=>competenciasFinanceiras[0]?.competencia_id?[competenciasFinanceiras[0].competencia_id!]:[]);
  const [valor,setValor]=useState("");
- const [configAberta,setConfigAberta]=useState(false);
+ const [configAberta,setConfigAberta]=useState(alvo?.secao==="configuracao-assinaturas-emenda");
  const abrirConfiguracao=()=>{
   setConfigAberta(true);
   window.setTimeout(()=>document.getElementById("configuracao-assinaturas-emenda")
@@ -77,9 +77,11 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
     ass:ass.data??[],pol:pol.data??[]};
   },
  });
- useEffect(()=>{if(!dados.data||alvo?.secao!=="competencias-subempenhos")return;
+ useEffect(()=>{if(!dados.data)return;
+  if(alvo?.secao==="configuracao-assinaturas-emenda"){setConfigAberta(true);const frame=requestAnimationFrame(()=>document.getElementById("configuracao-assinaturas-emenda")?.scrollIntoView({block:"start"}));return ()=>cancelAnimationFrame(frame);}
+  if(alvo?.secao!=="competencias-subempenhos")return;
   const comp=dados.data.sub.find(s=>s.id===alvo.subempenho)?.competencia_id??alvo.competencia;
-  if(comp&&competenciasFinanceiras.some(c=>c.competencia_id===comp))setAbertas(a=>a.includes(comp)?a:[...a,comp]);
+  if(comp&&competenciasFinanceiras.some(c=>c.competencia_id===comp)){setAbertas(a=>a.includes(comp)?a:[...a,comp]);if(!alvo.subempenho){const frame=requestAnimationFrame(()=>document.getElementById("competencia-"+comp)?.scrollIntoView({block:"start"}));return ()=>cancelAnimationFrame(frame);}}
  },[dados.data?.sub,alvo?.secao,alvo?.subempenho,alvo?.competencia]);
  const atualizar=async()=>{
   await qc.invalidateQueries({queryKey:["emendas","cadeias-subempenho",emendaId,lancamentoId]});

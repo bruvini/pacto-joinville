@@ -10,12 +10,14 @@ export type FontesCentral=FontesGerenciais&{
  assinaturas:Pick<Tables<"emenda_assinaturas_conferidas">,"id"|"lancamento_id"|"papel">[];
  fluxos:Pick<Tables<"emenda_fluxo_documentos">,"id"|"lancamento_id"|"contexto"|"reaberto_em"|"enviado_em"|"anulacao_id">[];
  assinaturasFluxo:Pick<Tables<"emenda_fluxo_assinaturas">,"id"|"documento_id"|"papel">[];
+ matrizes:Pick<Tables<"emenda_subempenho_matrizes">,"id"|"emenda_id"|"tipo"|"ativa">[];
+ institucionalAtiva:boolean;
 };
-export type AlvoCentral={secao?:"formalizacao-ne"|"competencias-subempenhos"|"distribuicao-ne"|"fechamento-ne";competencia?:string;subempenho?:string;etapa?:"solicitacao_liquidacao"|"movimento_liquidacao"|"aviso_subempenho"|"pagamento"};
+export type AlvoCentral={secao?:"formalizacao-ne"|"competencias-subempenhos"|"distribuicao-ne"|"fechamento-ne"|"configuracao-assinaturas-emenda";competencia?:string;subempenho?:string;etapa?:"solicitacao_liquidacao"|"movimento_liquidacao"|"aviso_subempenho"|"pagamento"};
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export function validarAlvoCentral(v:Record<string,unknown>):AlvoCentral{
  const r:AlvoCentral={};
- if(["formalizacao-ne","competencias-subempenhos","distribuicao-ne","fechamento-ne"].includes(String(v.secao)))r.secao=v.secao as AlvoCentral["secao"];
+ if(["formalizacao-ne","competencias-subempenhos","distribuicao-ne","fechamento-ne","configuracao-assinaturas-emenda"].includes(String(v.secao)))r.secao=v.secao as AlvoCentral["secao"];
  if(uuid(v.competencia))r.competencia=v.competencia;
  if(uuid(v.subempenho))r.subempenho=v.subempenho;
  if(["solicitacao_liquidacao","movimento_liquidacao","aviso_subempenho","pagamento"].includes(String(v.etapa)))r.etapa=v.etapa as AlvoCentral["etapa"];
@@ -34,7 +36,7 @@ export function recortarCentral(f:FontesCentral,ids:Set<string>):FontesCentral{
  const lancIds=new Set(lancamentos.map(l=>l.id)),subempenhos=porEmenda(f.subempenhos).filter(s=>lancIds.has(s.lancamento_id)),subIds=new Set(subempenhos.map(s=>s.id));
  const porLanc=<T extends {lancamento_id:string|null}>(rs:T[])=>rs.filter(r=>r.lancamento_id&&lancIds.has(r.lancamento_id));
  const fluxos=porLanc(f.fluxos),docIds=new Set(fluxos.map(d=>d.id));
- return {lancamentos,subempenhos,nes:porLanc(f.nes),competencias:porLanc(f.competencias),pagamentos:porLanc(f.pagamentos),parcelas:porLanc(f.parcelas),documentos:f.documentos.filter(d=>d.subempenho_id&&subIds.has(d.subempenho_id)),solicitacoes:porEmenda(f.solicitacoes),etapas:porLanc(f.etapas),pareceres:porLanc(f.pareceres),assinaturas:porLanc(f.assinaturas),fluxos,assinaturasFluxo:f.assinaturasFluxo.filter(a=>docIds.has(a.documento_id))};
+ return {lancamentos,subempenhos,nes:porLanc(f.nes),competencias:porLanc(f.competencias),pagamentos:porLanc(f.pagamentos),parcelas:porLanc(f.parcelas),documentos:f.documentos.filter(d=>d.subempenho_id&&subIds.has(d.subempenho_id)),solicitacoes:porEmenda(f.solicitacoes),etapas:porLanc(f.etapas),pareceres:porLanc(f.pareceres),assinaturas:porLanc(f.assinaturas),fluxos,assinaturasFluxo:f.assinaturasFluxo.filter(a=>docIds.has(a.documento_id)),matrizes:porEmenda(f.matrizes),institucionalAtiva:f.institucionalAtiva};
 }
 export function proximaFormalizacao(l:L,f:FontesCentral){
  const nota=f.solicitacoes.find(s=>s.id===l.solicitacao_id);
@@ -83,12 +85,15 @@ export function pendenciasCentral(f:FontesCentral,cadastro:CadastroCentral[]):Pe
   if(recon.length){for(const {s,d} of recon)add({id:"reconferencia:"+d.id,tipo:"reconferencia",prioridade:"critico",titulo:"Concluir reconferência documental",descricao:"A NE está bloqueada para novas movimentações até concluir a versão vigente.",setor:"ACP / Signatários",valor:null,alvo:{secao:"competencias-subempenhos",competencia:s.competencia_id,subempenho:s.id,etapa:etapas.find(t=>t===d.tipo)}});continue;}
   if(n.ne_documental_pendente){add({id:"retificacao-ne",tipo:"retificacao_ne",prioridade:"critico",titulo:"Concluir retificação documental da NE",descricao:"A conferência documental da NE foi reaberta.",setor:"ACP / SEFAZ",valor:null,alvo:{secao:"formalizacao-ne"}});continue;}
   if(n.anulacao_documental_pendente){add({id:"anulacao",tipo:"anulacao",prioridade:"atencao",titulo:"Concluir anulação encaminhada",descricao:"Existe documento encaminhado ainda sem ato de anulação vinculado.",setor:"ACP / SEFAZ",valor:null,alvo:{secao:"fechamento-ne"}});}
+  const matrizPendente=ativos.some(s=>{const tipo=s.status==="rascunho"?"solicitacao_liquidacao":s.status==="solicitado"?"movimento_liquidacao":s.status==="em_liquidacao"?"aviso_subempenho":null;return tipo&&!docs.get(s.id)?.some(d=>d.tipo===tipo)&&!f.institucionalAtiva&&!f.matrizes.some(m=>m.emenda_id===l.emenda_id&&m.tipo===tipo&&m.ativa);});
+  if(matrizPendente)add({id:"matriz",tipo:"matriz",prioridade:"atencao",titulo:"Homologar regras de assinatura",descricao:"A criação do documento requer matriz institucional ou específica vigente. Solicite a homologação ao administrador.",setor:"Administração",valor:null,alvo:{secao:"configuracao-assinaturas-emenda"}});
   for(const s of ativos){
    const ds=docs.get(s.id)??[],comp=f.competencias.find(x=>x.lancamento_id===l.id&&x.competencia_id===s.competencia_id)?.competencia??"";
    const alvo={secao:"competencias-subempenhos" as const,competencia:s.competencia_id,subempenho:s.id};
    const tipo= s.status==="rascunho"?"solicitacao_liquidacao":s.status==="solicitado"?"movimento_liquidacao":s.status==="em_liquidacao"?"aviso_subempenho":undefined;
    if(tipo){
     const d=ds.find(x=>x.tipo===tipo), pendentes=d?.grupos_pendentes??[];
+    if(!d&&!f.institucionalAtiva&&!f.matrizes.some(m=>m.emenda_id===l.emenda_id&&m.tipo===tipo&&m.ativa))continue;
     const titulo=!d?"Registrar "+({solicitacao_liquidacao:"solicitação de liquidação",movimento_liquidacao:"aviso de liquidação",aviso_subempenho:"aviso de subempenho"}[tipo]):pendentes.length?"Conferir assinaturas obrigatórias":d.exige_encaminhamento&&!d.encaminhamento_id?"Confirmar encaminhamento":"Concluir subetapa documental";
     add({id:"cadeia:"+s.id,tipo:!d?"documento":pendentes.length?"assinaturas":d.exige_encaminhamento&&!d.encaminhamento_id?"encaminhamento":"conclusao_documental",prioridade:"atencao",titulo,descricao:"Solicitação #"+s.sequencia+" · "+tipo.replaceAll("_"," "),setor:d?.exige_encaminhamento&&!d.encaminhamento_id&&!pendentes.length?d.destino_encaminhamento??"ACP / SEFAZ":"ACP / Signatários",valor:s.valor_solicitado,competencia:comp,alvo:{...alvo,etapa:tipo}});
    }else if(s.status==="subempenhado"){
@@ -122,17 +127,18 @@ export function indicadoresCentral(f:FontesCentral,cadastro:CadastroCentral[],re
  const empenhado=desconhecidas.length?null:somar(nes.map(n=>n.ne_liquida));
  const novo=nes.filter(n=>["novo_subempenho","sem_movimentacao"].includes(n.modelo_financeiro??""));
  const legado=nes.filter(n=>n.modelo_financeiro==="modelo_legado");
- const novoIds=new Set(novo.map(n=>n.lancamento_id));
- const novasPag=f.pagamentos.filter(p=>novoIds.has(p.lancamento_id));
+ const semConflito=new Set([...novo,...legado].map(n=>n.lancamento_id));
+ const novasPag=f.pagamentos.filter(p=>semConflito.has(p.lancamento_id));
+ const faltamPagamentos=f.subempenhos.some(s=>semConflito.has(s.lancamento_id)&&!novasPag.some(p=>p.subempenho_id===s.id));
  const pagoNovo=somar(novo.map(n=>n.pago_liquido_novo)),pagoLegado=somar(legado.map(n=>n.pago_legado));
  const compromisso=somar(novo.map(n=>n.compromissos_novos)),liberadoLegado=somar(legado.map(n=>n.liberacoes_legadas));
  const efetivo=somar(novo.map(n=>n.subempenhos_confirmados_valor));
  const pagoTotal=conflito.length||desconhecidas.length||pagoNovo===null||pagoLegado===null?null:somar([pagoNovo,pagoLegado]);
  const divergencia=empenhado!==null&&somar(cadastro.map(c=>m.get(c.id)?.valor_empenhado))!==empenhado;
  const disponivel=conflito.length||desconhecidas.length||divergencia?null:somar(nes.map(n=>n.saldo_disponivel_anular));
- const residual=conflito.length||desconhecidas.length||compromisso===null||liberadoLegado===null?null:minus(empenhado,somar([compromisso,liberadoLegado]));
+ const residual=conflito.length||desconhecidas.length||divergencia||compromisso===null||liberadoLegado===null?null:minus(empenhado,somar([compromisso,liberadoLegado]));
  const percentual=pagoTotal!==null&&autoriz!==null&&autoriz>0&&pagoTotal>=0&&pagoTotal<=autoriz&&!divergencia?100*pagoTotal/autoriz:null;
- return {autoriz,reservado,empenhado,compromisso,efetivo,programado:somar(novasPag.map(p=>p.valor_programado)),pagoBruto:somar(novasPag.map(p=>p.valor_pago_bruto)),pagoNovo,pagoLegado,pagoTotal,liberadoLegado,saldoPagar:minus(efetivo,pagoNovo),residual,disponivel,percentual,conciliadas:nes.filter(n=>n.conciliada).length,conflitos:conflito.length,desconhecidas:desconhecidas.length,divergencia,nes:nes.length};
+ return {autoriz,reservado,empenhado,compromisso,efetivo,programado:faltamPagamentos?null:somar(novasPag.map(p=>p.valor_programado)),pagoBruto:faltamPagamentos?null:somar(novasPag.map(p=>p.valor_pago_bruto)),pagoNovo,pagoLegado,pagoTotal,liberadoLegado,saldoPagar:minus(efetivo,pagoNovo),residual,disponivel,percentual,conciliadas:nes.filter(n=>n.conciliada).length,conflitos:conflito.length,desconhecidas:desconhecidas.length,divergencia,nes:nes.length};
 }
 export function intervalosCentral(f:FontesCentral){
  const dias=(a:string|null|undefined,b:string|null|undefined)=>{if(!a||!b||!/^\d{4}-\d{2}-\d{2}/.test(a)||!/^\d{4}-\d{2}-\d{2}/.test(b))return null;const n=(Date.parse(b.slice(0,10))-Date.parse(a.slice(0,10)))/86400000;return Number.isFinite(n)&&n>=0?n:null;};

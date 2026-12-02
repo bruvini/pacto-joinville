@@ -148,7 +148,7 @@ export function FluxoAnulacaoEmenda({
      Number(c.valor_distribuido??0)===0&&Number(c.subempenhos_ativos??0)===0&&
      Number(c.liberado_legado??0)===0&&Number(c.pago_legado??0)===0&&
      Number(c.documentos_legados??0)===0;
-    return <div key={c.competencia_id}
+    return <div key={c.competencia_id} id={"fechamento-competencia-"+c.competencia_id}
      className="flex flex-wrap items-center justify-between gap-2 rounded border bg-muted/10 p-3">
      <div className="space-y-1">
       <p className="text-xs font-medium">{exibirCompetenciaISO(c.competencia??"")}

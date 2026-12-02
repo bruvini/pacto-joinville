@@ -13,7 +13,7 @@ export function useCentralOperacionalEmendas(ids:string[],enabled:boolean){
   const carregar=async<T,>(fn:(lote:string[],a:number,b:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>)=>{
    const rows:T[]=[];for(const lote of lotes)rows.push(...await carregarPaginasCentral((a,b)=>fn(lote,a,b)));return rows;
   };
-  const [nes,subempenhos,pagamentos,parcelas,documentos,competencias,solicitacoes,lancamentos,etapas,pareceres,assinaturas,fluxos,assinaturasFluxo]=await Promise.all([
+  const [nes,subempenhos,pagamentos,parcelas,documentos,competencias,solicitacoes,lancamentos,etapas,pareceres,assinaturas,fluxos,assinaturasFluxo,matrizes,institucional]=await Promise.all([
    carregar<FontesCentral["nes"][number]>((ids,a,b)=>supabase.from("emenda_f_ne_painel").select("*").in("emenda_id",ids).order("lancamento_id").range(a,b)),
    carregar<FontesCentral["subempenhos"][number]>((ids,a,b)=>supabase.from("emenda_subempenhos").select("*").in("emenda_id",ids).order("id").range(a,b)),
    carregar<FontesCentral["pagamentos"][number]>((ids,a,b)=>supabase.from("emenda_pagamento_subempenhos_painel").select("*").in("emenda_id",ids).order("subempenho_id").range(a,b)),
@@ -27,7 +27,10 @@ export function useCentralOperacionalEmendas(ids:string[],enabled:boolean){
    carregar<FontesCentral["assinaturas"][number]>((ids,a,b)=>supabase.from("emenda_assinaturas_conferidas").select("id,lancamento_id,papel").in("emenda_id",ids).order("id").range(a,b)),
    carregar<FontesCentral["fluxos"][number]>((ids,a,b)=>supabase.from("emenda_fluxo_documentos").select("id,lancamento_id,contexto,reaberto_em,enviado_em,anulacao_id").in("emenda_id",ids).order("id").range(a,b)),
    carregar<FontesCentral["assinaturasFluxo"][number]>((ids,a,b)=>supabase.from("emenda_fluxo_assinaturas").select("id,documento_id,papel").in("emenda_id",ids).order("id").range(a,b)),
+   carregar<FontesCentral["matrizes"][number]>((ids,a,b)=>supabase.from("emenda_subempenho_matrizes").select("id,emenda_id,tipo,ativa").in("emenda_id",ids).eq("ativa",true).order("id").range(a,b)),
+   supabase.from("emenda_sub_matriz_institucional").select("id").eq("ativa",true).limit(1),
   ]);
-  return {nes,subempenhos,pagamentos,parcelas,documentos,competencias,solicitacoes,lancamentos,etapas,pareceres,assinaturas,fluxos,assinaturasFluxo};
+  if(institucional.error)throw institucional.error;
+  return {nes,subempenhos,pagamentos,parcelas,documentos,competencias,solicitacoes,lancamentos,etapas,pareceres,assinaturas,fluxos,assinaturasFluxo,matrizes,institucionalAtiva:!!institucional.data?.length};
  }});
 }
