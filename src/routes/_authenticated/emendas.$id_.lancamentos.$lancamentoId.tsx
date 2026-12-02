@@ -1,3 +1,4 @@
+import {ReaberturaNeEmenda} from "@/components/emendas/ReaberturaNeEmenda";
 import {createFileRoute,Link} from "@tanstack/react-router";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {ArrowLeft,History,Landmark,LockKeyhole,CheckCircle2} from "lucide-react";
@@ -49,7 +50,7 @@ function PaginaLancamento(){
     supabase.from("emenda_blocos_pagamento").select("*").eq("lancamento_id",lancamentoId),
     supabase.from("emenda_encerramentos_sem_execucao").select("*").eq("lancamento_id",lancamentoId),
     supabase.from("emenda_anulacoes").select("*").eq("lancamento_id",lancamentoId),
-    supabase.from("emenda_conciliacoes_ne").select("*").eq("lancamento_id",lancamentoId).maybeSingle(),
+    supabase.from("emenda_conciliacoes_ne").select("*").eq("lancamento_id",lancamentoId).order("conferido_em",{ascending:false}),
     supabase.from("emenda_historico").select("*").eq("emenda_id",id).order("ocorrido_em",{ascending:false}).limit(historicoLimite),
     supabase.from("emenda_fluxo_documentos").select("*").eq("lancamento_id",lancamentoId),
     supabase.from("emenda_fluxo_assinaturas").select("*").eq("emenda_id",id),
@@ -67,7 +68,7 @@ function PaginaLancamento(){
    return {lan:l.data,meses:m.data??[],competencias:c.data??[],etapas:e.data??[],
     assinaturas:a.data??[],notas:s.data??[],pareceres:p.data??[],envio:env.data??undefined,
     comprovantes:comp.data??[],liberacoes:lib.data??[],pagamentos:pag.data??[],
-    encerramentos:enc.data??[],anulacoes:anul.data??[],conciliacao:conc.data??undefined,historico:h.data??[],
+    encerramentos:enc.data??[],anulacoes:anul.data??[],conciliacoes:conc.data??[],conciliacao:fechamento.data?.conciliada?(fechamento.data.conciliacao_vigente_id?conc.data?.find(c=>c.id===fechamento.data?.conciliacao_vigente_id):conc.data?.[0]):undefined,historico:h.data??[],
     documentosFluxo:docs.data??[],assinaturasFluxo:assinFluxo.data??[],distribuicoes:distrib.data??[],
      subempenhos:subs.data??[],subDocs:subDocs.data??[],subAss:subAss.data??[],
      subEnv:subEnv.data??[],subConcl:subConcl.data??[],matrizes:matrizes.data??[],
@@ -271,6 +272,7 @@ function PaginaLancamento(){
     onAbrirLimites={()=>{setLimitesAbertos(true);window.setTimeout(()=>document.getElementById("distribuicao-ne")?.scrollIntoView({behavior:"smooth",block:"start"}),0);}}
     onAtualizar={refresh}/>}
   </section>
+  {neFormalizada&&<ReaberturaNeEmenda lancamentoId={lan.id} conciliacoes={q.data.conciliacoes} vigente={q.data.conciliacao} podeAdministrar={podeAdministrar} onAtualizar={refresh}/>}
   <ConsultaLegadoEmenda documentos={q.data.documentosFluxo}
    liberacoes={q.data.liberacoes} pagamentos={q.data.pagamentos}/>
   <Dialog open={historicoAberto} onOpenChange={setHistoricoAberto}>
