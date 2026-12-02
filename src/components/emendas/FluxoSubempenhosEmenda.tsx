@@ -1,3 +1,4 @@
+import type {AlvoCentral} from "@/lib/emendas/central-operacional";
 import {CancelamentoFormalEmenda} from "@/components/emendas/CancelamentoFormalEmenda";
 import {RevisaoDocumentoEmenda} from "@/components/emendas/RevisaoDocumentoEmenda";
 import {RetificacaoLinkDocumentoEmenda} from "@/components/emendas/RetificacaoLinkDocumentoEmenda";
@@ -45,9 +46,9 @@ const avancos:Record<TipoDocumentoEmenda,{antes:string;depois:string}>={
  movimento_liquidacao:{antes:"solicitado",depois:"em_liquidacao"},
  aviso_subempenho:{antes:"em_liquidacao",depois:"subempenhado"},
 };
-export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,competenciasFinanceiras,podeEditar,podeAdministrar,onAtualizar,onAbrirLimites}:{
+export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,competenciasFinanceiras,podeEditar,podeAdministrar,onAtualizar,onAbrirLimites,alvo}:{
  emendaId:string;lancamentoId:string;numeroNe:string;ne?:Tables<"emenda_f_ne_painel">;competenciasFinanceiras:Competencia[];podeEditar:boolean;
- podeAdministrar:boolean;onAtualizar:()=>Promise<void>;onAbrirLimites:()=>void;
+ podeAdministrar:boolean;onAtualizar:()=>Promise<void>;onAbrirLimites:()=>void;alvo?:AlvoCentral;
 }){
  const qc=useQueryClient();
  const institucional=useMatrizInstitucionalEmenda();
@@ -76,6 +77,10 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
     ass:ass.data??[],pol:pol.data??[]};
   },
  });
+ useEffect(()=>{if(!dados.data||alvo?.secao!=="competencias-subempenhos")return;
+  const comp=dados.data.sub.find(s=>s.id===alvo.subempenho)?.competencia_id??alvo.competencia;
+  if(comp&&competenciasFinanceiras.some(c=>c.competencia_id===comp))setAbertas(a=>a.includes(comp)?a:[...a,comp]);
+ },[dados.data?.sub,alvo?.secao,alvo?.subempenho,alvo?.competencia]);
  const atualizar=async()=>{
   await qc.invalidateQueries({queryKey:["emendas","cadeias-subempenho",emendaId,lancamentoId]});
   await qc.invalidateQueries({queryKey:["emendas","fase-c-ne-distribuicao",emendaId]});
@@ -202,7 +207,7 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
         Nenhuma solicitação de subempenho para esta competência.
        </p>}
        {subs.map(sub=><SubempenhoCard key={sub.id} sub={sub}
-        aloc={aloc} matrizes={dados.data!.pol} institucionalAtiva={!!vigente} podeAdministrar={podeAdministrar}
+        alvo={alvo?.subempenho===sub.id?alvo:undefined} aloc={aloc} matrizes={dados.data!.pol} institucionalAtiva={!!vigente} podeAdministrar={podeAdministrar}
         onConfigurar={abrirConfiguracao}
         docs={dados.data!.docs.filter(d=>d.subempenho_id===sub.id)}
         assinaturas={dados.data!.ass.filter(a=>a.subempenho_id===sub.id)}
@@ -226,17 +231,20 @@ export function FluxoSubempenhosEmenda({emendaId,lancamentoId,numeroNe,ne,compet
  </section>;
 }
 
-function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,podeAdministrar,reconferenciaId,onAtualizar}:{
+function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,onConfigurar,podeEditar,podeAdministrar,reconferenciaId,onAtualizar,alvo}:{
  sub:Sub;aloc?:Aloc;docs:Doc[];assinaturas:Ass[];matrizes:Politica[];institucionalAtiva:boolean;
- onConfigurar:()=>void;podeEditar:boolean;podeAdministrar:boolean;reconferenciaId?:string;onAtualizar:()=>Promise<void>;
+ onConfigurar:()=>void;podeEditar:boolean;podeAdministrar:boolean;reconferenciaId?:string;onAtualizar:()=>Promise<void>;alvo?:AlvoCentral;
 }){
  const [motivo,setMotivo]=useState("");
  const pendente=docs.find(d=>d.reconferencia_pendente);
- const [aberto,setAberto]=useState(sub.status!=="subempenhado"||!!pendente);
+ const [aberto,setAberto]=useState(sub.status!=="subempenhado"||!!pendente||!!alvo);
  const etapaPendente=():TipoDocumentoEmenda=>sub.status==="rascunho"?"solicitacao_liquidacao":
   sub.status==="solicitado"?"movimento_liquidacao":"aviso_subempenho";
  const [etapaAberta,setEtapaAberta]=useState<string>(etapaPendente);
  useEffect(()=>{if(pendente?.tipo){setAberto(true);setEtapaAberta(pendente.tipo);}else if(sub.status!=="cancelado")setEtapaAberta(etapaPendente());},[sub.status,pendente?.tipo]);
+ useEffect(()=>{if(!alvo)return;setAberto(true);if(alvo.etapa&&alvo.etapa!=="pagamento")setEtapaAberta(alvo.etapa);
+  const frame=requestAnimationFrame(()=>document.getElementById(alvo.etapa==="pagamento"?"pagamentos-"+sub.id:"subempenho-"+sub.id)?.scrollIntoView({block:"start"}));return ()=>cancelAnimationFrame(frame);
+ },[alvo?.subempenho,alvo?.etapa,aberto]);
  const cancelar=useMutation({mutationFn:async()=>{
   if(motivo.trim().length<10)throw Error("Informe justificativa de pelo menos 10 caracteres.");
   const r=await supabase.rpc("emenda_subempenho_cancelar_rascunho",{
@@ -290,9 +298,9 @@ function SubempenhoCard({sub,aloc,docs,assinaturas,matrizes,institucionalAtiva,o
       assinaturas={assinaturas.filter(a=>a.documento_id===docs.find(d=>d.tipo===tipo)?.id)}
       podeEditar={podeEditar&&(!reconferenciaId||docs.find(d=>d.tipo===tipo)?.id===reconferenciaId)} podeAdministrar={podeAdministrar} onAtualizar={onAtualizar}/>)}
     </Accordion>
-    {sub.status==="subempenhado"&&<PainelPagamentosEmenda
+    {sub.status==="subempenhado"&&<section id={"pagamentos-"+sub.id} className="scroll-mt-24"><PainelPagamentosEmenda
      subempenhoId={sub.id} emendaId={sub.emenda_id}
-     podeEditar={podeEditar&&!reconferenciaId} onAtualizar={onAtualizar}/>}
+     podeEditar={podeEditar&&!reconferenciaId} onAtualizar={onAtualizar}/></section>}
     {sub.status==="rascunho"&&!docs.length&&podeEditar&&!reconferenciaId&&
      <details className="rounded-md border border-dashed p-3">
       <summary className="cursor-pointer text-xs text-muted-foreground">

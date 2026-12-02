@@ -1,3 +1,4 @@
+import {carregarPaginasCentral} from "@/hooks/useCentralOperacionalEmendas";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -44,12 +45,12 @@ export function useListaEmendas() {
     queryKey: ["emendas","lista"],
     queryFn: async () => {
       const [cadastro,resumo]=await Promise.all([
-        supabase.from("emendas").select("*").is("excluida_em",null).order("exercicio",{ascending:false}).order("created_at",{ascending:false}),
-        supabase.from("emendas_resumo").select("*"),
+        carregarPaginasCentral((a,b)=>supabase.from("emendas").select("*").is("excluida_em",null).order("exercicio",{ascending:false}).order("created_at",{ascending:false}).order("id").range(a,b)),
+        carregarPaginasCentral((a,b)=>supabase.from("emendas_resumo").select("*").order("id").range(a,b)),
       ]);
       return {
-        cadastro:ler(cadastro.data??[],cadastro.error),
-        resumo:ler(resumo.data??[],resumo.error),
+        cadastro,
+        resumo,
       };
     },
   });

@@ -1,3 +1,4 @@
+import {gruposSolicitacaoCompletos} from "@/lib/emendas/assinaturas-formalizacao";
 import {useEffect,useState} from "react";
 import {useMutation,useQuery} from "@tanstack/react-query";
 import {CheckCircle2,LockKeyhole,ThumbsUp,ThumbsDown,RotateCcw,X} from "lucide-react";
@@ -35,8 +36,7 @@ const papeis=[
  {id:"diretoria_financeira_secretaria",label:"Secretária de Saúde",cargos:["Secretária de Saúde"],grupo:"financeiro"},
 ] as const;
 const gruposObrigatorios=["orcamentos","fiscal","gerencia","diretor","financeiro"] as const;
-const gruposCompletos=(assinaturas:A[])=>gruposObrigatorios.filter(g=>papeis.some(
- p=>p.grupo===g&&assinaturas.some(a=>a.papel===p.id))).length;
+const gruposCompletos=gruposSolicitacaoCompletos;
 
 function Campo({label,children}:{label:string;children:React.ReactNode}){
  return <div className="min-w-0 space-y-1"><Label className="text-xs">{label}</Label>{children}</div>;
