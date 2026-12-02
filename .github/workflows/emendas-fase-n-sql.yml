@@ -1,0 +1,35 @@
+name: Emendas Fase N — contratos de leitura
+on:
+  pull_request:
+    paths: ['scripts/emendas-fase-n*.sql','.github/workflows/emendas-fase-n-sql.yml']
+  push:
+    branches: [main]
+    paths: ['scripts/emendas-fase-n*.sql','.github/workflows/emendas-fase-n-sql.yml']
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: fase_n
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fase_n"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar leitura, isolamento, totais e cursor composto
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d fase_n -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/emendas-fase-n-teste-fixture.sql
+          pg < scripts/emendas-fase-n-leituras.sql
+          pg < scripts/emendas-fase-n-teste-cenarios.sql
+          pg < scripts/emendas-fase-n-pos-implantacao-readonly.sql

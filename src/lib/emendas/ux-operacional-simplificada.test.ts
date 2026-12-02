@@ -23,8 +23,8 @@ describe("Emendas · experiência operacional simplificada",()=>{
   expect(route).toContain("Linha do tempo do lançamento");
   expect(route).toContain("<Dialog open={historicoAberto}");
   expect(route).toContain("Exportar eventos CSV");
-  expect(route).toContain("Carregar mais 500 eventos anteriores");
-  expect(route).toContain("emenda_historico");
+  expect(route).toContain("Carregar mais 100 eventos anteriores");
+  expect(route).toContain("emenda_n_historico_paginado");
  });
  it("exibe ação de solicitação de subempenho em competência com saldo",()=>{
   expect(flow).toContain("Nova solicitação de subempenho");

@@ -12,13 +12,13 @@ type Solicitacao=Tables<"emenda_solicitacoes">;
 type Comp=Tables<"emenda_f_competencias_painel">;
 const b=(v:number|null|undefined)=>v===null||v===undefined?"—":brl(Number(v));
 export function PainelResumoNeEmenda({
- lancamentoId,ne,solicitacao,resumo,competencias,periodicidade
+ lancamentoId,ne,solicitacao,resumo,competencias,periodicidade,programado
 }:{
  lancamentoId:string;ne?:Ne;solicitacao?:Solicitacao;resumo?:Resumo|null;
- competencias:Comp[];periodicidade:string;
+ competencias:Comp[];periodicidade:string;programado?:number;
 }){
  const valores=useQuery({
-  queryKey:["emendas","resumo-gerencial-ne",lancamentoId],
+  queryKey:["emendas","resumo-gerencial-ne",lancamentoId],enabled:programado===undefined,
   queryFn:async()=>{
    const r=await supabase.from("emenda_pagamento_subempenhos_painel")
     .select("subempenho_id,valor_programado,valor_pago_liquido")
@@ -40,7 +40,7 @@ export function PainelResumoNeEmenda({
    detalhe:"Nota de Empenho atual · valor emitido"},
   {rotulo:"Subempenhado",valor:ne?.subempenhos_confirmados_valor,
    detalhe:"Avisos de subempenho confirmados · esta NE"},
-  {rotulo:"Programado",valor:valores.data?.programado,
+  {rotulo:"Programado",valor:programado??valores.data?.programado,
    detalhe:"Última programação por parcela · esta NE"},
   {rotulo:"Pago líquido",valor:ne?Number(ne.liberacoes_legadas??0)>0?
    ne.pago_legado:ne.pago_liquido_novo:null,

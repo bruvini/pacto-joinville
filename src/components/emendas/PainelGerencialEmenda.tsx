@@ -67,6 +67,7 @@ const dinheiro=(n:number|null|undefined)=>n===null||n===undefined?"—":brl(Numb
 export function PainelGerencialEmenda({emendaId,numeroEmenda}:{emendaId:string;numeroEmenda:string}){
  const qc=useQueryClient();
  const [tipo,setTipo]=useState("todos");
+ const [legadoAberto,setLegadoAberto]=useState(false);
  const [severidade,setSeveridade]=useState("todos");
  const [busca,setBusca]=useState("");
  const [pagina,setPagina]=useState(1);
@@ -284,12 +285,12 @@ export function PainelGerencialEmenda({emendaId,numeroEmenda}:{emendaId:string;n
      </div>
     </div>
    </div>}
-   <details className="rounded-md border">
+   <details className="rounded-md border" open={legadoAberto} onToggle={e=>setLegadoAberto(e.currentTarget.open)}>
     <summary className="cursor-pointer px-3 py-3 text-xs font-semibold">
      Conferência do legado e documentos sem vínculo financeiro
     </summary>
     <div className="border-t p-2">
-     <PainelConferenciaLegadoEmenda emendaId={emendaId} numeroEmenda={numeroEmenda}/>
+     {legadoAberto&&<PainelConferenciaLegadoEmenda emendaId={emendaId} numeroEmenda={numeroEmenda}/>}
     </div>
    </details>
    <p className="text-[11px] text-muted-foreground">

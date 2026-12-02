@@ -169,7 +169,7 @@ function EmendasIndex(){
      </div>:null}
    </CardContent>
   </Card>
-  {aba!=="cadastros"&&!lista.isPending&&!lista.error&&!catalogos.loading&&!catalogos.error&&<CentralOperacionalEmendas cadastro={filtrados} resumos={resumo} instituicoes={instituicoes} aba={aba}/> }
+  {aba!=="cadastros"&&!lista.isPending&&!lista.error&&!catalogos.loading&&!catalogos.error&&<CentralOperacionalEmendas cadastro={filtrados} instituicoes={instituicoes} aba={aba}/> }
   <Dialog open={dialog} onOpenChange={setDialog}>
    <DialogContent className="max-h-[95vh] w-[min(98vw,1000px)] max-w-5xl overflow-y-auto">
     <DialogHeader><DialogTitle>Nova Emenda Parlamentar</DialogTitle>

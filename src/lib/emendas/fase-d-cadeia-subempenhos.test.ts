@@ -107,7 +107,7 @@ describe("Emendas · D · etapas operacionais",()=>{
   expect(rota).not.toContain("<FluxoParcelasEmenda");
   expect(rota).toContain("<ConsultaLegadoEmenda");
   expect(rota).toContain("<FluxoSubempenhosEmenda");
-  expect(rota).toContain('supabase.from("emenda_subempenho_conclusoes")');
+  expect(rota).toContain('emenda_n_historico_paginado');
   expect(rota).toContain('emenda_subempenho_encaminhamentos:"Encaminhamento à SEFAZ"');
  });
  it("não libera pagamento antes da futura fase E",()=>{
