@@ -24,30 +24,7 @@ function AuthenticatedLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Trilha de acessos (LGPD): registra cada página visitada.
   useEffect(() => { registrarNavegacao(pathname); }, [pathname]);
-  // Rede de segurança (caso o pg_cron não exista): RPCs idempotentes 1x por sessão —
-  // verificação de prazos de prestação de contas + política de retenção de logs.
-  useEffect(() => {
-    const executarRPCs = async () => {
-      try {
-        const { error } = await supabase.rpc("verificar_prazos_prestacao" as any);
-        if (error) {
-          console.warn("Aviso: Falha na verificação de prazos (RPC):", error);
-        }
-      } catch (e) {
-        console.error("Erro ao invocar verificar_prazos_prestacao:", e);
-      }
-
-      try {
-        const { error } = await supabase.rpc("aplicar_retencao_logs" as any);
-        if (error) {
-          console.warn("Aviso: Falha na retenção de logs (RPC):", error);
-        }
-      } catch (e) {
-        console.error("Erro ao invocar aplicar_retencao_logs:", e);
-      }
-    };
-    executarRPCs();
-  }, []);
+  // Prazos de prestação e retenção de logs rodam apenas pelo agendamento interno (pg_cron).
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="min-h-screen flex w-full bg-background">
