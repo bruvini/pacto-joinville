@@ -15,6 +15,7 @@ export function EtapaPagamentosPvh({
   concluidas,
   reconferir,
   podeEditar,
+  pagamentoEfetivoLiberado,
   onConcluida,
 }: {
   competenciaId: string;
@@ -22,9 +23,11 @@ export function EtapaPagamentosPvh({
   concluidas: Record<string, boolean>;
   reconferir: number[];
   podeEditar: boolean;
+  pagamentoEfetivoLiberado: boolean;
   onConcluida?: () => void;
 }) {
   const qc = useQueryClient();
+  const podeEditarEfetivo = podeEditar && pagamentoEfetivoLiberado;
 
   const pagamentos = useQuery({
     queryKey: ["pvh_pagamentos", competenciaId],
@@ -97,6 +100,7 @@ export function EtapaPagamentosPvh({
 
   const concluir = useMutation({
     mutationFn: async () => {
+      if (!podeEditarEfetivo) throw new Error("Regularize o crédito FMS e as Etapas 2, 3 e 4 antes de concluir.");
       const { error } = await supabase.rpc("pvh_concluir_etapa5", {
         p_comp: competenciaId,
       });
@@ -126,6 +130,11 @@ export function EtapaPagamentosPvh({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {podeEditar && !pagamentoEfetivoLiberado && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground" role="status">
+            <strong className="text-foreground">Programação antecipada disponível.</strong> Registre Número SEI, Link SEI e data da programação. O pagamento efetivo e a conclusão aguardam crédito FMS conciliado e Etapas 2, 3 e 4 concluídas sem reconferência.
+          </div>
+        )}
         {pagamentos.isError ? (
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
             A estrutura da Etapa 5 ainda não está disponível no banco. Aplique
@@ -171,7 +180,7 @@ export function EtapaPagamentosPvh({
                     </div>
                   </div>
                   <Badge variant={quitado ? "default" : "outline"}>
-                    {quitado ? "Quitado" : lista.length ? "Pagamento em andamento" : "Pendente"}
+                    {quitado ? "Quitado" : pago > 0 ? "Pagamento em andamento" : lista.length ? "Programação em andamento" : "Pendente"}
                   </Badge>
                 </div>
 
@@ -182,6 +191,7 @@ export function EtapaPagamentosPvh({
                         key={pagamento.id}
                         pagamento={pagamento}
                         podeEditar={podeEditar}
+                        podeEditarEfetivo={podeEditarEfetivo}
                         onChange={invalidar}
                       />
                     ))
@@ -199,7 +209,7 @@ export function EtapaPagamentosPvh({
                       onClick={() => adicionar.mutate(participante.id)}
                     >
                       <Plus className="mr-2 h-4 w-4" />
-                      {lista.length ? "Adicionar parcela" : "Registrar pagamento"}
+                      {lista.length ? "Adicionar parcela" : pagamentoEfetivoLiberado ? "Registrar pagamento" : "Registrar programação"}
                     </Button>
                   )}
                 </div>
@@ -212,6 +222,7 @@ export function EtapaPagamentosPvh({
           <div className="flex justify-end border-t pt-3">
             <Button
               disabled={
+                !podeEditarEfetivo ||
                 !todosQuitados ||
                 concluir.isPending ||
                 (concluidas["5"] === true && !reconferir.includes(5))

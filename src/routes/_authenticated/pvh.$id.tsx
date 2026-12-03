@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAuth, hasRole } from "@/hooks/useAuth";
 import { gerarRelatorioExecutivoPvh } from "@/lib/pvh/relatorio";
 import { formatarEventoHistoricoPvh } from "@/lib/pvh/historico";
-import { acessosCompetenciaPvh, justificativasAcessoPvh } from "@/lib/pvh/acesso";
+import { acessosCompetenciaPvh, justificativasAcessoPvh, pagamentoEfetivoLiberadoPvh } from "@/lib/pvh/acesso";
 import { proximaEtapaAposConclusaoPvh } from "@/lib/pvh/fluxoNavegacao";
 import { dateTime } from "@/lib/format";
 import {
@@ -187,9 +187,7 @@ function PvhCompetenciaPage() {
     : comp.pvh_normativas;
   const guia = PVH_ETAPAS[etapaSelecionada - 1] ?? PVH_ETAPAS[0];
 
-  // Todas as etapas permanecem abertas para usuários autorizados.
-  // Dependências ausentes devem aparecer como pendência/placeholder, nunca
-  // como informação inferida de outra etapa.
+  // Navegação e autorização de atos são independentes. Competências encerradas são somente leitura.
   const etapaPodeEditar = podeEditar && comp.status !== "encerrada";
   const podeEncerrar = (hasRole(roles, "acp") || hasRole(roles, "admin"));
 
@@ -201,6 +199,10 @@ function PvhCompetenciaPage() {
       totais.estadual > 0 &&
       Math.abs(Number(comp.recurso_fms_valor ?? 0) - totais.estadual) < 0.01,
   );
+
+  const pagamentoEfetivoLiberado = pagamentoEfetivoLiberadoPvh({
+    competencia: comp, participantes: participantes.data ?? [], concluidas, reconferir,
+  });
 
   const gerarRelatorio = async () => {
     setGerandoRelatorio(true);
@@ -400,6 +402,7 @@ function PvhCompetenciaPage() {
         />
       ) : etapaSelecionada === 5 ? (
         <EtapaPagamentosPvh
+          pagamentoEfetivoLiberado={pagamentoEfetivoLiberado}
           onConcluida={() => aoConcluirEtapa(5)}
           competenciaId={id}
           participantes={participantes.data ?? []}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   hidratarPagamentoPvh,
-  pagamentoCompletoPvh, patchPagamentoPvh,
+  pagamentoCompletoPvh, patchPagamentoPvh, programacaoCompletaPvh,
 } from "./pagamentoForm";
 
 const base = hidratarPagamentoPvh({
@@ -47,4 +47,15 @@ describe("persistência segura do pagamento PVH", () => {
     expect(pagamentoCompletoPvh({ ...base, data_pagamento: "" })).toBe(false);
     expect(pagamentoCompletoPvh({ ...base, data_programacao: "" })).toBe(false);
   });
+});
+
+it("preparação persiste somente dados de programação, sem fabricar pagamento", () => {
+  const vazio = hidratarPagamentoPvh({});
+  expect(patchPagamentoPvh(base, vazio, false)).toEqual({
+    programacao_sei_numero: "123", programacao_sei_link: base.programacao_sei_link,
+    data_programacao: base.data_programacao,
+  });
+  expect(patchPagamentoPvh({...base, data_pagamento: "", valor_pago: null}, base, false)).toEqual({});
+  expect(programacaoCompletaPvh({...vazio, programacao_sei_numero: "123", programacao_sei_link: base.programacao_sei_link, data_programacao: base.data_programacao})).toBe(true);
+  expect(pagamentoCompletoPvh({...vazio, programacao_sei_numero: "123", programacao_sei_link: base.programacao_sei_link, data_programacao: base.data_programacao})).toBe(false);
 });

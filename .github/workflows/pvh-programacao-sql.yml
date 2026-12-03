@@ -1,0 +1,42 @@
+name: PVH — programação antecipada PostgreSQL
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/pvh-programacao-antecipada*.sql','.github/workflows/pvh-programacao-sql.yml','src/lib/pvh/**','src/components/pvh/**','src/routes/_authenticated/pvh.$id.tsx']
+  push:
+    branches: [main]
+    paths: ['scripts/pvh-programacao-antecipada*.sql','.github/workflows/pvh-programacao-sql.yml','src/lib/pvh/**','src/components/pvh/**','src/routes/_authenticated/pvh.$id.tsx']
+permissions:
+  contents: read
+jobs:
+  postgres-sintetico:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: pvh_programacao_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pvh_programacao_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar guardas novas e RPC original
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d pvh_programacao_fixture -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/pvh-programacao-antecipada-fixture.sql
+          origem=supabase/migrations/20261008143000_pvh_etapas4_6_operacionais.sql
+          for func in pvh_validar_pagamento_escopo pvh_validar_pagamento_valor pvh_sincronizar_valor_pago; do
+            awk -v fn="$func" 'index($0,"CREATE OR REPLACE FUNCTION public." fn "(")==1{emit=1} emit{print} emit && /^\$\$;/{exit}' "$origem" | pg
+          done
+          pg -c "CREATE TRIGGER fixture_escopo BEFORE INSERT OR UPDATE ON public.pvh_pagamentos FOR EACH ROW EXECUTE FUNCTION public.pvh_validar_pagamento_escopo(); CREATE TRIGGER fixture_valor BEFORE INSERT OR UPDATE OF valor_pago ON public.pvh_pagamentos FOR EACH ROW EXECUTE FUNCTION public.pvh_validar_pagamento_valor(); CREATE TRIGGER fixture_sync AFTER INSERT OR UPDATE OF valor_pago ON public.pvh_pagamentos FOR EACH ROW EXECUTE FUNCTION public.pvh_sincronizar_valor_pago();"
+          awk '/^CREATE OR REPLACE FUNCTION public.pvh_concluir_etapa5\(/{emit=1} /^CREATE OR REPLACE FUNCTION public.pvh_concluir_etapa6\(/{emit=0} emit' "$origem" | pg
+          pg < scripts/pvh-programacao-antecipada.sql
+          pg < scripts/pvh-programacao-antecipada-cenarios.sql

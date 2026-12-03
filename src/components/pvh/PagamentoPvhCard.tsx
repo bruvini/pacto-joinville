@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   hidratarPagamentoPvh,
   pagamentoCompletoPvh,
+  programacaoCompletaPvh,
   patchPagamentoPvh,
   type FormPagamentoPvh,
 } from "@/lib/pvh/pagamentoForm";
@@ -18,10 +19,12 @@ import {
 export function PagamentoPvhCard({
   pagamento,
   podeEditar,
+  podeEditarEfetivo,
   onChange,
 }: {
   pagamento: any;
   podeEditar: boolean;
+  podeEditarEfetivo: boolean;
   onChange: () => void;
 }) {
   const [form, setForm] = useState<FormPagamentoPvh>(() => hidratarPagamentoPvh(pagamento));
@@ -33,6 +36,10 @@ export function PagamentoPvhCard({
   const filaRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const pendentesRef = useRef(0);
   const aoSalvarRef = useRef(onChange);
+  const permiteEfetivoRef = useRef(podeEditar && podeEditarEfetivo);
+  permiteEfetivoRef.current = podeEditar && podeEditarEfetivo;
+  const permiteEditarRef = useRef(podeEditar);
+  permiteEditarRef.current = podeEditar;
   aoSalvarRef.current = onChange;
 
   // O registro só é reidratado quando uma OUTRA parcela é aberta.
@@ -64,8 +71,10 @@ export function PagamentoPvhCard({
     pendentesRef.current += 1;
     setSalvando(true);
     const tarefa = filaRef.current.then(async () => {
+      if (!permiteEditarRef.current) return false;
+      const permiteEfetivo = permiteEfetivoRef.current;
       const snapshot = { ...formRef.current };
-      const patch = patchPagamentoPvh(snapshot, persistidoRef.current);
+      const patch = patchPagamentoPvh(snapshot, persistidoRef.current, permiteEfetivo);
       if (!Object.keys(patch).length) {
         setAlterado(false);
         return true;
@@ -79,10 +88,14 @@ export function PagamentoPvhCard({
 
       persistidoRef.current = {
         ...persistidoRef.current,
-        ...snapshot,
+        ...(permiteEfetivo ? snapshot : {
+          programacao_sei_numero: snapshot.programacao_sei_numero,
+          programacao_sei_link: snapshot.programacao_sei_link,
+          data_programacao: snapshot.data_programacao,
+        }),
       };
       setAlterado(
-        Object.keys(patchPagamentoPvh(formRef.current, persistidoRef.current)).length > 0,
+        Object.keys(patchPagamentoPvh(formRef.current, persistidoRef.current, permiteEfetivoRef.current)).length > 0,
       );
       setErroSalvamento(null);
       aoSalvarRef.current();
@@ -126,7 +139,7 @@ export function PagamentoPvhCard({
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Completo
               </span>
-            ) : "Pendente"}
+            ) : programacaoCompletaPvh(form) ? "Programação registrada" : "Pendente"}
           </Badge>
         </div>
       </div>
@@ -138,16 +151,6 @@ export function PagamentoPvhCard({
           <CampoLinkSei value={form.programacao_sei_link} editable={podeEditar}
             onChange={valor=>atualizar("programacao_sei_link",valor)} onBlur={salvarAoSair}/>
         </div>
-      </SecaoPagamentoFinanceiro>
-
-      <SecaoPagamentoFinanceiro tipo="comprovante">
-        <div className="grid gap-2 md:grid-cols-[190px_minmax(260px,1fr)]">
-          <CampoNumeroSei className="h-9" value={form.comprovante_sei_numero} disabled={!podeEditar}
-            onChange={e=>atualizar("comprovante_sei_numero",e.target.value)} onBlur={salvarAoSair}/>
-          <CampoLinkSei value={form.comprovante_sei_link} editable={podeEditar}
-            onChange={valor=>atualizar("comprovante_sei_link",valor)} onBlur={salvarAoSair}/>
-        </div>
-
         <div className="grid gap-2 md:grid-cols-3">
           <div>
             <Label className="text-xs">Data da programação de pagamento</Label>
@@ -164,13 +167,25 @@ export function PagamentoPvhCard({
               }}
             />
           </div>
+        </div>
+      </SecaoPagamentoFinanceiro>
+
+      <SecaoPagamentoFinanceiro tipo="comprovante">
+        <div className="grid gap-2 md:grid-cols-[190px_minmax(260px,1fr)]">
+          <CampoNumeroSei className="h-9" value={form.comprovante_sei_numero} disabled={!podeEditar || !podeEditarEfetivo}
+            onChange={e=>atualizar("comprovante_sei_numero",e.target.value)} onBlur={salvarAoSair}/>
+          <CampoLinkSei value={form.comprovante_sei_link} editable={podeEditar && podeEditarEfetivo}
+            onChange={valor=>atualizar("comprovante_sei_link",valor)} onBlur={salvarAoSair}/>
+        </div>
+
+        <div className="grid gap-2 md:grid-cols-3">
           <div>
             <Label className="text-xs">Data do pagamento</Label>
             <Input
               className="mt-1 h-9"
               type="date"
               value={form.data_pagamento}
-              disabled={!podeEditar}
+              disabled={!podeEditar || !podeEditarEfetivo}
               aria-invalid={Boolean(erroSalvamento)}
               onChange={(e) => atualizar("data_pagamento", e.currentTarget.value)}
               onBlur={(e) => {
@@ -185,7 +200,7 @@ export function PagamentoPvhCard({
               <CurrencyInput
                 className="h-9"
                 value={form.valor_pago}
-                disabled={!podeEditar}
+                disabled={!podeEditar || !podeEditarEfetivo}
                 onChange={(valor) => atualizar("valor_pago", valor > 0 ? valor : null)}
               />
             </div>
