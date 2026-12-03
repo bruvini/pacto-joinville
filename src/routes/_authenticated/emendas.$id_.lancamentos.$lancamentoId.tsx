@@ -59,7 +59,7 @@ function PaginaLancamento(){
    ]);return {documentos,liberacoes,pagamentos};
   }});
  const carregarHistorico=async(cursor:CursorN)=>{
-  const res=await supabase.rpc("emenda_n_historico_paginado",{p_emenda:id,p_lancamento:escopoHistorico==="ne"?lancamentoId:null,p_antes_em:cursor?.em??null,p_antes_id:cursor?.id??null,p_limite:101});
+  const res=await supabase.rpc("emenda_n_historico_paginado",{p_emenda:id,p_lancamento:(escopoHistorico==="ne"?lancamentoId:null) as string,p_antes_em:(cursor?.em??null) as string,p_antes_id:(cursor?.id??null) as string,p_limite:101});
   if(res.error)throw res.error;
   return paginaHistorico(res.data??[]);
  };

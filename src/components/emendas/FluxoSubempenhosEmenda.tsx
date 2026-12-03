@@ -353,7 +353,7 @@ function SubetapaEmenda({sub,tipo,titulo,documento,assinaturas,podeEditar,podeAd
   if(!rascunho.legado)throw Error("Não foi possível verificar o contrato de rascunhos.");
   const r=await supabase.rpc("emenda_subempenho_documentar",{
    p_subempenho:sub.id,p_tipo:tipo,p_numero:numero.trim(),p_link:link.trim(),
-   p_data:data,p_valor_aviso:quantia,
+   p_data:data,p_valor_aviso:quantia as number,
   });
   if(r.error)throw r.error;
  },onSuccess:async()=>{await onAtualizar();toast.success("Documento registrado. Assinaturas e encaminhamento continuam pendentes.");},

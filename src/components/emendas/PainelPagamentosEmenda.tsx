@@ -105,7 +105,7 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
     if(!p?.id)throw Error("Parcela não selecionada.");
     const r=await supabase.rpc("emenda_pag_programar",{
      ...doc,p_parcela:p.id,p_valor:tipo==="cancelar_programacao"?0:valorNumerico!,
-     p_data_prevista:dataPrevista,p_motivo:tipo==="programar"?null:motivo.trim(),
+     p_data_prevista:dataPrevista,p_motivo:(tipo==="programar"?null:motivo.trim()) as string,
     });
     if(r.error)throw r.error;
    }else if(tipo==="comprovar"){
@@ -124,9 +124,9 @@ export function PainelPagamentosEmenda({subempenhoId,emendaId,podeEditar,onAtual
    }else if(tipo==="retificar"){
     if(!acao.origem)throw Error("Selecione a evidência original.");
     const r=await supabase.rpc("emenda_pag_retificar",{
-     p_programacao:acao.origem.tipo==="programacao"?acao.origem.id:null,
-     p_comprovante:acao.origem.tipo==="comprovante"?acao.origem.id:null,
-     p_ajuste:acao.origem.tipo==="ajuste"?acao.origem.id:null,
+     p_programacao:(acao.origem.tipo==="programacao"?acao.origem.id:null) as string,
+     p_comprovante:(acao.origem.tipo==="comprovante"?acao.origem.id:null) as string,
+     p_ajuste:(acao.origem.tipo==="ajuste"?acao.origem.id:null) as string,
      ...doc,p_motivo:motivo.trim(),
     });
     if(r.error)throw r.error;

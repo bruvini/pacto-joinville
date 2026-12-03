@@ -28,7 +28,7 @@ export function CancelamentoFormalEmenda({sub,podeAdministrar,onAtualizar}:{sub:
  const valido=elegivel&&motivo.trim().length>=10&&numero.trim().length>0&&/^https:\/\/\S+$/i.test(link.trim())&&!!data&&confirmado&&(modo==="cancelar"||quantia!==null&&quantia>0);
  const m=useMutation({mutationFn:async()=>{
   if(!valido)throw Error("Preencha e confirme a evidência do ato.");
-  const r=await supabase.rpc(recuperacao?"emenda_l3b_cancelar_formal":"emenda_l3_cancelar_formal",{p_subempenho:sub.id,p_motivo:motivo.trim(),p_numero:numero.trim(),p_link:link.trim(),p_data:data,p_valor_substituto:quantia,p_confirmado:confirmado,p_chave:chave});
+  const r=await supabase.rpc(recuperacao?"emenda_l3b_cancelar_formal":"emenda_l3_cancelar_formal",{p_subempenho:sub.id,p_motivo:motivo.trim(),p_numero:numero.trim(),p_link:link.trim(),p_data:data,p_valor_substituto:quantia as number,p_confirmado:confirmado,p_chave:chave});
   if(r.error)throw r.error;
  },onSuccess:async()=>{setForm(false);await qc.invalidateQueries({queryKey:key});await onAtualizar();toast.success(modo==="substituir"?"Ato cancelado e nova solicitação criada em rascunho.":"Cancelamento formal registrado.");},onError:(e:Error)=>toast.error(e.message)});
  return <details className="rounded border p-2" open={aberto} onToggle={e=>setAberto(e.currentTarget.open)}>
@@ -36,7 +36,7 @@ export function CancelamentoFormalEmenda({sub,podeAdministrar,onAtualizar}:{sub:
   {aberto&&<div className="space-y-2 pt-2">
    {q.isPending?<p className="text-xs">Consultando histórico…</p>:q.error?<p role="alert" className="text-xs text-destructive">{q.error.message}</p>:!q.data?.disponivel?<p className="text-xs text-muted-foreground">Aguardando implantação SQL da L3a.</p>:q.data.event?<div className="space-y-1 text-xs">
     <p className="font-medium">Ato cancelado · {q.data.event.tipo==="substituicao_financeira"?"Substituição financeira":"Cancelamento formal"}</p>
-    <p>Compromisso anterior: {brl(q.data.event.valor_anterior)} · <a href={q.data.event.link_sei} target="_blank" rel="noopener noreferrer" className="underline">SEI {q.data.event.numero_sei}</a> · {q.data.event.data_documento}</p>
+    <p>Compromisso anterior: {brl(q.data.event.valor_anterior)} · <a href={q.data.event.link_sei ?? undefined} target="_blank" rel="noopener noreferrer" className="underline">SEI {q.data.event.numero_sei}</a> · {q.data.event.data_documento}</p>
     <p>{q.data.event.motivo}</p>
     {q.data.event.substituto_id&&<p>Substituição: <a href={"#subempenho-"+q.data.event.substituto_id} className="underline">Solicitação #{q.data.event.substituto_sequencia}</a> · {brl(q.data.event.valor_substituto??0)}</p>}
    </div>:sub.status==="cancelado"?<p className="text-xs">Cancelamento simples, sem evento formal L3a.</p>:<>

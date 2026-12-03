@@ -64,7 +64,7 @@ export function PainelDistribuicaoNeEmenda({
     throw Error("Ajustes de distribuição exigem justificativa de pelo menos 10 caracteres.");
    const r=await supabase.rpc("emenda_ne_competencia_definir",{
     p_lancamento:lancamentoId,p_competencia:modal.competenciaId,p_valor:quantia,
-    p_justificativa:anterior?motivo.trim()||null:null,
+    p_justificativa:(anterior?motivo.trim()||null:null) as string,
    });
    if(r.error)throw r.error;
   },
