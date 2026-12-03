@@ -40,9 +40,11 @@ export function hidratarPagamentoPvh(pagamento: Partial<FormPagamentoPvh>): Form
 export function patchPagamentoPvh(
   atual: FormPagamentoPvh,
   persistido: FormPagamentoPvh,
+  permiteEfetivo = true,
 ): PatchPagamentoPvh {
   const patch: PatchPagamentoPvh = {};
   for (const campo of camposTexto) {
+    if (!permiteEfetivo && !["programacao_sei_numero", "programacao_sei_link", "data_programacao"].includes(campo)) continue;
     const novo = atual[campo].trim() || null;
     const antigo = persistido[campo].trim() || null;
     if (novo !== antigo) patch[campo] = novo;
@@ -50,7 +52,7 @@ export function patchPagamentoPvh(
   const valor = atual.valor_pago != null && atual.valor_pago > 0 ? atual.valor_pago : null;
   const anterior = persistido.valor_pago != null && persistido.valor_pago > 0
     ? persistido.valor_pago : null;
-  if (valor !== anterior) patch.valor_pago = valor;
+  if (permiteEfetivo && valor !== anterior) patch.valor_pago = valor;
   return patch;
 }
 
@@ -64,4 +66,8 @@ export function pagamentoCompletoPvh(form: FormPagamentoPvh) {
     form.data_pagamento &&
     Number(form.valor_pago ?? 0) > 0,
   );
+}
+
+export function programacaoCompletaPvh(form: FormPagamentoPvh) {
+  return Boolean(form.programacao_sei_numero.trim() && linkValido(form.programacao_sei_link) && form.data_programacao);
 }

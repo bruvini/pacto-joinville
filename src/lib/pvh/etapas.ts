@@ -192,8 +192,8 @@ export const PVH_ETAPAS: PvhEtapa[] = [
     objetivo:
       "Registrar a programação e o repasse efetivo de cada instituição, preservando documentos, datas e valores de todas as parcelas.",
     antesDeComecar: [
-      "A Etapa 4 deve estar concluída para todas as instituições.",
-      "A cadeia de subempenho deve identificar integralmente o valor que seguirá para pagamento.",
+      "Com instituições cadastradas, a programação pode ser registrada antes do crédito no FMS e da conclusão da Etapa 4.",
+      "O comprovante, a data efetiva, o valor pago e a conclusão exigem crédito conciliado e Etapas 2, 3 e 4 concluídas sem reconferência.",
     ],
     passoAPasso: [
       "Na Programação de Pagamento, registre Número SEI e Link SEI.",
@@ -210,6 +210,7 @@ export const PVH_ETAPAS: PvhEtapa[] = [
       "Data efetiva e valor de cada pagamento.",
     ],
     concluirQuando: [
+      "O crédito FMS está conciliado e as Etapas 2, 3 e 4 estão concluídas sem reconferência.",
       "Todas as instituições possuem ao menos um registro de pagamento completo.",
       "A soma dos valores pagos corresponde ao valor devido de cada instituição.",
       "Cada parcela possui Programação de Pagamento e Comprovante de Pagamento rastreáveis no SEI.",
