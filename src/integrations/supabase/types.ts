@@ -26,6 +26,7 @@ export type Database = {
           ordem: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           cargo: string
@@ -62,6 +63,7 @@ export type Database = {
           servidor_nome: string | null
           slot: string
         }
+        ComputedFields: never
         Insert: {
           assinado_em?: string
           assinado_por?: string | null
@@ -108,6 +110,7 @@ export type Database = {
           nome_servidor: string
           ordem: number
         }
+        ComputedFields: never
         Insert: {
           assinado?: boolean
           assinado_em?: string | null
@@ -159,6 +162,7 @@ export type Database = {
           slot: string
           tipo_documento: string
         }
+        ComputedFields: never
         Insert: {
           assinatura_id: string
           bloco: string
@@ -196,6 +200,7 @@ export type Database = {
           oculto: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           nome_novo?: string | null
           nome_original: string
@@ -212,8 +217,8 @@ export type Database = {
       }
       auditoria_pagamento_documentos: {
         Row: {
-          campos_extraidos: Json
-          divergencias: Json
+          campos_extraidos: NonNullable<Json>
+          divergencias: NonNullable<Json>
           enviado_em: string
           enviado_por: string
           erro: string | null
@@ -227,14 +232,15 @@ export type Database = {
           revisado_por: string | null
           revisao_observacao: string | null
           sha256: string
-          snapshot_lancamento: Json
+          snapshot_lancamento: NonNullable<Json>
           status: string
           storage_path: string
           tamanho_bytes: number
         }
+        ComputedFields: never
         Insert: {
-          campos_extraidos?: Json
-          divergencias?: Json
+          campos_extraidos?: NonNullable<Json>
+          divergencias?: NonNullable<Json>
           enviado_em?: string
           enviado_por: string
           erro?: string | null
@@ -248,14 +254,14 @@ export type Database = {
           revisado_por?: string | null
           revisao_observacao?: string | null
           sha256: string
-          snapshot_lancamento?: Json
+          snapshot_lancamento?: NonNullable<Json>
           status?: string
           storage_path: string
           tamanho_bytes: number
         }
         Update: {
-          campos_extraidos?: Json
-          divergencias?: Json
+          campos_extraidos?: NonNullable<Json>
+          divergencias?: NonNullable<Json>
           enviado_em?: string
           enviado_por?: string
           erro?: string | null
@@ -269,7 +275,7 @@ export type Database = {
           revisado_por?: string | null
           revisao_observacao?: string | null
           sha256?: string
-          snapshot_lancamento?: Json
+          snapshot_lancamento?: NonNullable<Json>
           status?: string
           storage_path?: string
           tamanho_bytes?: number
@@ -298,6 +304,7 @@ export type Database = {
           storage_path: string
           tamanho: number | null
         }
+        ComputedFields: never
         Insert: {
           categoria?: string
           competencia_id: string
@@ -344,6 +351,7 @@ export type Database = {
           servidor_nome: string
           slot: string
         }
+        ComputedFields: never
         Insert: {
           assinado_em?: string
           assinado_por?: string | null
@@ -374,7 +382,7 @@ export type Database = {
       }
       cacon_competencias: {
         Row: {
-          auditoria: Json
+          auditoria: NonNullable<Json>
           competencia: string
           created_at: string
           created_by: string | null
@@ -384,7 +392,7 @@ export type Database = {
           encaminhado_por: string | null
           encaminhado_por_nome: string | null
           encaminhado_ses_ufi_em: string | null
-          extracao: Json
+          extracao: NonNullable<Json>
           hmsj_anexo_link: string | null
           hmsj_anexo_numero: string | null
           hmsj_memorando_link: string | null
@@ -409,8 +417,9 @@ export type Database = {
           valor_medio_dia: number | null
           valor_medio_unitario: number | null
         }
+        ComputedFields: never
         Insert: {
-          auditoria?: Json
+          auditoria?: NonNullable<Json>
           competencia: string
           created_at?: string
           created_by?: string | null
@@ -420,7 +429,7 @@ export type Database = {
           encaminhado_por?: string | null
           encaminhado_por_nome?: string | null
           encaminhado_ses_ufi_em?: string | null
-          extracao?: Json
+          extracao?: NonNullable<Json>
           hmsj_anexo_link?: string | null
           hmsj_anexo_numero?: string | null
           hmsj_memorando_link?: string | null
@@ -446,7 +455,7 @@ export type Database = {
           valor_medio_unitario?: number | null
         }
         Update: {
-          auditoria?: Json
+          auditoria?: NonNullable<Json>
           competencia?: string
           created_at?: string
           created_by?: string | null
@@ -456,7 +465,7 @@ export type Database = {
           encaminhado_por?: string | null
           encaminhado_por_nome?: string | null
           encaminhado_ses_ufi_em?: string | null
-          extracao?: Json
+          extracao?: NonNullable<Json>
           hmsj_anexo_link?: string | null
           hmsj_anexo_numero?: string | null
           hmsj_memorando_link?: string | null
@@ -495,16 +504,17 @@ export type Database = {
         Row: {
           acao: string
           competencia_id: string
-          detalhes: Json
+          detalhes: NonNullable<Json>
           id: string
           ocorrido_em: string
           usuario_id: string | null
           usuario_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           competencia_id: string
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           id?: string
           ocorrido_em?: string
           usuario_id?: string | null
@@ -513,7 +523,7 @@ export type Database = {
         Update: {
           acao?: string
           competencia_id?: string
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           id?: string
           ocorrido_em?: string
           usuario_id?: string | null
@@ -554,6 +564,7 @@ export type Database = {
           updated_at: string
           valor_total: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_inicio_vigencia?: string | null
@@ -619,6 +630,7 @@ export type Database = {
           informado_em: string
           prestador_id: string
         }
+        ComputedFields: never
         Insert: {
           cnes: string
           informacao?: string
@@ -653,6 +665,7 @@ export type Database = {
           storage_path: string
           tamanho: number
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           competencia_id: string
@@ -701,6 +714,7 @@ export type Database = {
           valor_anterior: number | null
           valor_novo: number | null
         }
+        ComputedFields: never
         Insert: {
           automatico_no_ato?: number | null
           competencia_id?: string | null
@@ -763,6 +777,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string | null
         }
+        ComputedFields: never
         Insert: {
           aba: string
           arquivo_id?: string | null
@@ -816,10 +831,10 @@ export type Database = {
           atualizado_em: string
           cnes: string
           competencia: string
-          correcoes: Json
+          correcoes: NonNullable<Json>
           criado_em: string
           criado_por: string | null
-          documentos: Json
+          documentos: NonNullable<Json>
           ec_execucao_id: string | null
           ec_fontes_snapshot: Json | null
           ec_motor_versao: string | null
@@ -836,6 +851,7 @@ export type Database = {
           status: string
           valor_fechado: number | null
         }
+        ComputedFields: never
         Insert: {
           arquivada_em?: string | null
           arquivada_motivo?: string | null
@@ -843,10 +859,10 @@ export type Database = {
           atualizado_em?: string
           cnes?: string
           competencia: string
-          correcoes?: Json
+          correcoes?: NonNullable<Json>
           criado_em?: string
           criado_por?: string | null
-          documentos?: Json
+          documentos?: NonNullable<Json>
           ec_execucao_id?: string | null
           ec_fontes_snapshot?: Json | null
           ec_motor_versao?: string | null
@@ -870,10 +886,10 @@ export type Database = {
           atualizado_em?: string
           cnes?: string
           competencia?: string
-          correcoes?: Json
+          correcoes?: NonNullable<Json>
           criado_em?: string
           criado_por?: string | null
-          documentos?: Json
+          documentos?: NonNullable<Json>
           ec_execucao_id?: string | null
           ec_fontes_snapshot?: Json | null
           ec_motor_versao?: string | null
@@ -928,6 +944,7 @@ export type Database = {
           tipo: string
           versao: number
         }
+        ComputedFields: never
         Insert: {
           aih?: string | null
           assinatura: string
@@ -1009,6 +1026,7 @@ export type Database = {
           situacao_anterior: string | null
           situacao_nova: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           assunto?: string | null
@@ -1079,6 +1097,7 @@ export type Database = {
           status: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           aihs?: string[]
           competencia_id: string
@@ -1150,6 +1169,7 @@ export type Database = {
           registrado_em: string
           versao: number
         }
+        ComputedFields: never
         Insert: {
           autor: string
           competencia_id: string
@@ -1197,15 +1217,16 @@ export type Database = {
         Row: {
           autor: string | null
           competencia_id: string
-          dados: Json
+          dados: NonNullable<Json>
           id: number
           ocorrido_em: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           autor?: string | null
           competencia_id: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: never
           ocorrido_em?: string
           tipo: string
@@ -1213,7 +1234,7 @@ export type Database = {
         Update: {
           autor?: string | null
           competencia_id?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: never
           ocorrido_em?: string
           tipo?: string
@@ -1234,7 +1255,7 @@ export type Database = {
           cnes: string
           competencia: string
           competencia_id_original: string
-          eventos_json: Json
+          eventos_json: NonNullable<Json>
           excluido_em: string
           excluido_por: string
           id: string
@@ -1244,14 +1265,15 @@ export type Database = {
           motivo: string
           observacao: string | null
           prestador_id: string
-          resumo_exclusao: Json
+          resumo_exclusao: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           caminhos_storage?: string[]
           cnes: string
           competencia: string
           competencia_id_original: string
-          eventos_json: Json
+          eventos_json: NonNullable<Json>
           excluido_em?: string
           excluido_por: string
           id?: string
@@ -1261,14 +1283,14 @@ export type Database = {
           motivo: string
           observacao?: string | null
           prestador_id: string
-          resumo_exclusao?: Json
+          resumo_exclusao?: NonNullable<Json>
         }
         Update: {
           caminhos_storage?: string[]
           cnes?: string
           competencia?: string
           competencia_id_original?: string
-          eventos_json?: Json
+          eventos_json?: NonNullable<Json>
           excluido_em?: string
           excluido_por?: string
           id?: string
@@ -1278,7 +1300,7 @@ export type Database = {
           motivo?: string
           observacao?: string | null
           prestador_id?: string
-          resumo_exclusao?: Json
+          resumo_exclusao?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1309,6 +1331,7 @@ export type Database = {
           revogado_em: string | null
           revogado_por: string | null
         }
+        ComputedFields: never
         Insert: {
           autorizado_em?: string
           autorizado_por: string
@@ -1344,16 +1367,17 @@ export type Database = {
       eletivas_fase8_eventos: {
         Row: {
           acao: string
-          dados: Json
+          dados: NonNullable<Json>
           id: number
           ocorrido_em: string
           prestador_id: string
           responsavel: string
           validacao_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: never
           ocorrido_em?: string
           prestador_id: string
@@ -1362,7 +1386,7 @@ export type Database = {
         }
         Update: {
           acao?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: never
           ocorrido_em?: string
           prestador_id?: string
@@ -1403,8 +1427,9 @@ export type Database = {
           responsavel: string
           validacao_fiscal_declarada: boolean
           validado_em: string
-          verificacoes: Json
+          verificacoes: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           divergencias_financeiras: number
@@ -1421,7 +1446,7 @@ export type Database = {
           responsavel: string
           validacao_fiscal_declarada?: boolean
           validado_em?: string
-          verificacoes: Json
+          verificacoes: NonNullable<Json>
         }
         Update: {
           competencia_id?: string
@@ -1439,7 +1464,7 @@ export type Database = {
           responsavel?: string
           validacao_fiscal_declarada?: boolean
           validado_em?: string
-          verificacoes?: Json
+          verificacoes?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1462,11 +1487,11 @@ export type Database = {
         Row: {
           competencia_id: string
           conteudo_md5: string
-          dados_snapshot: Json
+          dados_snapshot: NonNullable<Json>
           execucao_id: string
           fechamento_autor: string
           fechamento_em: string
-          fontes_snapshot: Json
+          fontes_snapshot: NonNullable<Json>
           id: string
           justificativa: string
           motor_versao: string
@@ -1474,14 +1499,15 @@ export type Database = {
           sei_conferencia: string
           valor_fechado: number
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           conteudo_md5: string
-          dados_snapshot: Json
+          dados_snapshot: NonNullable<Json>
           execucao_id: string
           fechamento_autor: string
           fechamento_em?: string
-          fontes_snapshot: Json
+          fontes_snapshot: NonNullable<Json>
           id?: string
           justificativa: string
           motor_versao: string
@@ -1492,11 +1518,11 @@ export type Database = {
         Update: {
           competencia_id?: string
           conteudo_md5?: string
-          dados_snapshot?: Json
+          dados_snapshot?: NonNullable<Json>
           execucao_id?: string
           fechamento_autor?: string
           fechamento_em?: string
-          fontes_snapshot?: Json
+          fontes_snapshot?: NonNullable<Json>
           id?: string
           justificativa?: string
           motor_versao?: string
@@ -1531,6 +1557,7 @@ export type Database = {
           valor_estimado: number
           versao: number
         }
+        ComputedFields: never
         Insert: {
           aih: string
           atualizado_em?: string
@@ -1593,6 +1620,7 @@ export type Database = {
           id: number
           justificativa: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           autor: string
@@ -1649,6 +1677,7 @@ export type Database = {
           vigencia_fim: string
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           autor?: string
           competencia_id: string
@@ -1697,6 +1726,7 @@ export type Database = {
           vinculado_em: string
           vinculado_por: string
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           correcao_id: string
@@ -1762,6 +1792,7 @@ export type Database = {
           valor_anterior: number | null
           valor_novo: number
         }
+        ComputedFields: never
         Insert: {
           cancelado_em?: string | null
           cancelado_por?: string | null
@@ -1856,7 +1887,7 @@ export type Database = {
           decisao: string | null
           decisao_versao: number
           descricao: string
-          detalhe: Json
+          detalhe: NonNullable<Json>
           ec_execucao_id: string | null
           id: string
           justificativa: string | null
@@ -1866,6 +1897,7 @@ export type Database = {
           valor_esperado: number
           valor_publicado: number
         }
+        ComputedFields: never
         Insert: {
           aih?: string | null
           atualizado_em?: string
@@ -1877,7 +1909,7 @@ export type Database = {
           decisao?: string | null
           decisao_versao?: number
           descricao: string
-          detalhe?: Json
+          detalhe?: NonNullable<Json>
           ec_execucao_id?: string | null
           id?: string
           justificativa?: string | null
@@ -1898,7 +1930,7 @@ export type Database = {
           decisao?: string | null
           decisao_versao?: number
           descricao?: string
-          detalhe?: Json
+          detalhe?: NonNullable<Json>
           ec_execucao_id?: string | null
           id?: string
           justificativa?: string | null
@@ -1930,6 +1962,7 @@ export type Database = {
           registrado_em: string
           valor_publicado: number
         }
+        ComputedFields: never
         Insert: {
           aih: string
           autor?: string
@@ -1975,6 +2008,7 @@ export type Database = {
           valor_novo: number
           variacao: number
         }
+        ComputedFields: never
         Insert: {
           documento_sei_link: string
           documento_sei_numero: string
@@ -2000,6 +2034,13 @@ export type Database = {
           variacao?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "emenda_ajustes_valor_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
           {
             foreignKeyName: "emenda_ajustes_valor_emenda_id_fkey"
             columns: ["emenda_id"]
@@ -2030,6 +2071,7 @@ export type Database = {
           usuario_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           emenda_id: string
           id?: string
@@ -2061,6 +2103,13 @@ export type Database = {
             foreignKeyName: "emenda_anulacoes_emenda_id_fkey"
             columns: ["emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
             referencedRelation: "emendas"
             referencedColumns: ["id"]
           },
@@ -2075,8 +2124,43 @@ export type Database = {
             foreignKeyName: "emenda_anulacoes_lancamento_id_emenda_id_fkey"
             columns: ["lancamento_id", "emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
             referencedRelation: "emenda_lancamentos"
             referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["solicitacao_id"]
           },
           {
             foreignKeyName: "emenda_anulacoes_solicitacao_id_fkey"
@@ -2084,6 +2168,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "emenda_solicitacoes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_anulacoes_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["solicitacao_id"]
           },
         ]
       }
@@ -2101,6 +2192,7 @@ export type Database = {
           papel: string
           signatario_config_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cargo_signatario?: string | null
           conferido_em?: string
@@ -2132,6 +2224,13 @@ export type Database = {
             foreignKeyName: "emenda_assinaturas_conferidas_emenda_id_fkey"
             columns: ["emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_assinaturas_conferidas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
             referencedRelation: "emendas"
             referencedColumns: ["id"]
           },
@@ -2146,8 +2245,29 @@ export type Database = {
             foreignKeyName: "emenda_assinaturas_conferidas_lancamento_id_emenda_id_fkey"
             columns: ["lancamento_id", "emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_assinaturas_conferidas_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
             referencedRelation: "emenda_lancamentos"
             referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_assinaturas_conferidas_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_assinaturas_conferidas_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
           },
           {
             foreignKeyName: "emenda_assinaturas_conferidas_signatario_config_id_fkey"
@@ -2158,156 +2278,1654 @@ export type Database = {
           },
         ]
       }
-      emenda_pagamento_parcelas: {
+      emenda_blocos_pagamento: {
         Row: {
-          chave_idempotencia: string
+          competencia_id: string
+          data_pagamento: string
+          data_programacao: string | null
           emenda_id: string
           id: string
+          identificacao: string
+          lancamento_id: string
+          liberacao_id: string
+          link_sei: string
+          numero_sei: string
+          programacao_link_sei: string | null
+          programacao_numero_sei: string | null
           registrado_em: string
           registrado_por: string
-          sequencia: number
-          subempenho_id: string
+          subempenho_id: string | null
+          valor: number
+          valor_programado: number | null
         }
+        ComputedFields: never
         Insert: {
-          chave_idempotencia: string
+          competencia_id: string
+          data_pagamento: string
+          data_programacao?: string | null
           emenda_id: string
           id?: string
+          identificacao: string
+          lancamento_id: string
+          liberacao_id: string
+          link_sei: string
+          numero_sei: string
+          programacao_link_sei?: string | null
+          programacao_numero_sei?: string | null
           registrado_em?: string
           registrado_por?: string
-          sequencia: number
-          subempenho_id: string
+          subempenho_id?: string | null
+          valor: number
+          valor_programado?: number | null
         }
         Update: {
-          chave_idempotencia?: string
+          competencia_id?: string
+          data_pagamento?: string
+          data_programacao?: string | null
           emenda_id?: string
           id?: string
+          identificacao?: string
+          lancamento_id?: string
+          liberacao_id?: string
+          link_sei?: string
+          numero_sei?: string
+          programacao_link_sei?: string | null
+          programacao_numero_sei?: string | null
           registrado_em?: string
           registrado_por?: string
-          sequencia?: number
-          subempenho_id?: string
+          subempenho_id?: string | null
+          valor?: number
+          valor_programado?: number | null
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_pag_parc_sub_fk"
-            columns: ["subempenho_id", "emenda_id"]
+            foreignKeyName: "emenda_blocos_pagamento_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_blocos_pagamento_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_blocos_pagamento_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_blocos_pagamento_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_blocos_pagamento_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_blocos_pagamento_liberacao_id_fkey"
+            columns: ["liberacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_liberacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_pagamentos_subempenho_fk"
+            columns: [
+              "subempenho_id",
+              "emenda_id",
+              "lancamento_id",
+              "competencia_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: [
+              "subempenho_id",
+              "emenda_id",
+              "lancamento_id",
+              "competencia_id",
+            ]
+          },
+          {
+            foreignKeyName: "emenda_pagamentos_subempenho_fk"
+            columns: [
+              "subempenho_id",
+              "emenda_id",
+              "lancamento_id",
+              "competencia_id",
+            ]
             isOneToOne: false
             referencedRelation: "emenda_subempenhos"
+            referencedColumns: [
+              "id",
+              "emenda_id",
+              "lancamento_id",
+              "competencia_id",
+            ]
+          },
+        ]
+      }
+      emenda_competencias: {
+        Row: {
+          competencia: string
+          created_at: string
+          created_by: string
+          emenda_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          competencia: string
+          created_at?: string
+          created_by?: string
+          emenda_id: string
+          id?: string
+        }
+        Update: {
+          competencia?: string
+          created_at?: string
+          created_by?: string
+          emenda_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_competencias_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_competencias_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_competencias_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_competencias_filhas: {
+        Row: {
+          competencia_id: string
+          created_at: string
+          created_by: string
+          emenda_id: string
+          id: string
+          ordem: number
+          parcela_convenio: number | null
+          solicitacao_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          competencia_id: string
+          created_at?: string
+          created_by?: string
+          emenda_id: string
+          id?: string
+          ordem: number
+          parcela_convenio?: number | null
+          solicitacao_id: string
+          status?: string
+        }
+        Update: {
+          competencia_id?: string
+          created_at?: string
+          created_by?: string
+          emenda_id?: string
+          id?: string
+          ordem?: number
+          parcela_convenio?: number | null
+          solicitacao_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_competencias_filhas_competencia_id_emenda_id_fkey"
+            columns: ["competencia_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_competencias"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_competencias_filhas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_competencias_filhas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_competencias_filhas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_competencias_filhas_solicitacao_id_emenda_id_fkey"
+            columns: ["solicitacao_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
             referencedColumns: ["id", "emenda_id"]
           },
         ]
       }
-      emenda_pagamento_programacoes: {
+      emenda_comprovantes: {
         Row: {
-          chave_idempotencia: string
-          data_documento: string
-          data_prevista: string
+          competencia_id: string
+          descricao: string | null
           emenda_id: string
           id: string
-          justificativa: string | null
+          lancamento_id: string
           link_sei: string
           numero_sei: string
-          parcela_id: string
           registrado_em: string
           registrado_por: string
-          sequencia: number
-          subempenho_id: string
           tipo: string
-          valor_programado: number
         }
+        ComputedFields: never
         Insert: {
-          chave_idempotencia: string
-          data_documento: string
-          data_prevista: string
+          competencia_id: string
+          descricao?: string | null
           emenda_id: string
           id?: string
-          justificativa?: string | null
+          lancamento_id: string
           link_sei: string
           numero_sei: string
-          parcela_id: string
           registrado_em?: string
           registrado_por?: string
-          sequencia: number
-          subempenho_id: string
           tipo: string
-          valor_programado: number
         }
         Update: {
-          chave_idempotencia?: string
-          data_documento?: string
-          data_prevista?: string
+          competencia_id?: string
+          descricao?: string | null
           emenda_id?: string
           id?: string
-          justificativa?: string | null
+          lancamento_id?: string
           link_sei?: string
           numero_sei?: string
-          parcela_id?: string
           registrado_em?: string
           registrado_por?: string
-          sequencia?: number
-          subempenho_id?: string
           tipo?: string
-          valor_programado?: number
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_pag_prog_parcela_fk"
-            columns: ["parcela_id", "emenda_id", "subempenho_id"]
+            foreignKeyName: "emenda_comprovantes_emenda_id_fkey"
+            columns: ["emenda_id"]
             isOneToOne: false
-            referencedRelation: "emenda_pagamento_parcelas"
-            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_comprovantes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_comprovantes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_comprovantes_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_comprovantes_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
           },
         ]
       }
-      emenda_pagamento_comprovantes: {
+      emenda_conciliacoes_ne: {
         Row: {
-          chave_idempotencia: string
-          data_documento: string
-          data_pagamento: string
+          competencia_total: number
+          competencias_sem_execucao: number | null
+          conferido_em: string
+          conferido_por: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+          link_sei: string
+          modelo_financeiro: string | null
+          numero_sei: string
+          solicitacao_id: string
+          total_anulado: number
+          total_comprometido: number | null
+          total_distribuido: number | null
+          total_liberado: number
+          total_pago: number
+          total_pago_liquido: number | null
+          valor_ne: number
+        }
+        ComputedFields: never
+        Insert: {
+          competencia_total: number
+          competencias_sem_execucao?: number | null
+          conferido_em?: string
+          conferido_por?: string
+          emenda_id: string
+          id?: string
+          lancamento_id: string
+          link_sei: string
+          modelo_financeiro?: string | null
+          numero_sei: string
+          solicitacao_id: string
+          total_anulado: number
+          total_comprometido?: number | null
+          total_distribuido?: number | null
+          total_liberado: number
+          total_pago: number
+          total_pago_liquido?: number | null
+          valor_ne: number
+        }
+        Update: {
+          competencia_total?: number
+          competencias_sem_execucao?: number | null
+          conferido_em?: string
+          conferido_por?: string
+          emenda_id?: string
+          id?: string
+          lancamento_id?: string
+          link_sei?: string
+          modelo_financeiro?: string | null
+          numero_sei?: string
+          solicitacao_id?: string
+          total_anulado?: number
+          total_comprometido?: number | null
+          total_distribuido?: number | null
+          total_liberado?: number
+          total_pago?: number
+          total_pago_liquido?: number | null
+          valor_ne?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["solicitacao_id"]
+          },
+        ]
+      }
+      emenda_documentos: {
+        Row: {
+          categoria: string
+          created_at: string
+          created_by: string
+          data_documento: string | null
+          descricao: string
           emenda_id: string
           id: string
           link_sei: string
           numero_sei: string
-          parcela_id: string
-          registrado_em: string
-          registrado_por: string
-          subempenho_id: string
-          valor_pago: number
+          origem: string | null
+          situacao: string
+          tipo: string
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          chave_idempotencia: string
-          data_documento: string
-          data_pagamento: string
+          categoria: string
+          created_at?: string
+          created_by?: string
+          data_documento?: string | null
+          descricao?: string
           emenda_id: string
           id?: string
           link_sei: string
           numero_sei: string
-          parcela_id: string
-          registrado_em?: string
-          registrado_por?: string
-          subempenho_id: string
-          valor_pago: number
+          origem?: string | null
+          situacao?: string
+          tipo: string
+          updated_at?: string
         }
         Update: {
-          chave_idempotencia?: string
-          data_documento?: string
-          data_pagamento?: string
+          categoria?: string
+          created_at?: string
+          created_by?: string
+          data_documento?: string | null
+          descricao?: string
           emenda_id?: string
           id?: string
           link_sei?: string
           numero_sei?: string
-          parcela_id?: string
-          registrado_em?: string
-          registrado_por?: string
-          subempenho_id?: string
-          valor_pago?: number
+          origem?: string | null
+          situacao?: string
+          tipo?: string
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_pag_comp_parcela_fk"
-            columns: ["parcela_id", "emenda_id", "subempenho_id"]
+            foreignKeyName: "emenda_documentos_emenda_id_fkey"
+            columns: ["emenda_id"]
             isOneToOne: false
-            referencedRelation: "emenda_pagamento_parcelas"
-            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_documentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_documentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_encerramentos_sem_execucao: {
+        Row: {
+          competencia_id: string
+          emenda_id: string
+          id: string
+          justificativa: string
+          lancamento_id: string
+          link_sei: string
+          numero_sei: string
+          registrado_em: string
+          registrado_por: string
+        }
+        ComputedFields: never
+        Insert: {
+          competencia_id: string
+          emenda_id: string
+          id?: string
+          justificativa: string
+          lancamento_id: string
+          link_sei: string
+          numero_sei: string
+          registrado_em?: string
+          registrado_por?: string
+        }
+        Update: {
+          competencia_id?: string
+          emenda_id?: string
+          id?: string
+          justificativa?: string
+          lancamento_id?: string
+          link_sei?: string
+          numero_sei?: string
+          registrado_em?: string
+          registrado_por?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_encerramentos_sem_exec_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_encerramentos_sem_exec_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_encerramentos_sem_execucao_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_encerramentos_sem_execucao_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_encerramentos_sem_execucao_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_envios_sefaz: {
+        Row: {
+          confirmado_em: string
+          confirmado_por: string
+          destino: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmado_em?: string
+          confirmado_por?: string
+          destino?: string
+          emenda_id: string
+          id?: string
+          lancamento_id: string
+        }
+        Update: {
+          confirmado_em?: string
+          confirmado_por?: string
+          destino?: string
+          emenda_id?: string
+          id?: string
+          lancamento_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_envios_sefaz_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_envios_sefaz_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_envios_sefaz_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_envios_sefaz_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_envios_sefaz_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_envios_sefaz_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_envios_sefaz_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_etapas_documentais: {
+        Row: {
+          conferido_em: string
+          conferido_por: string
+          coord_orcamentos_confirmada: boolean
+          dotacao: string | null
+          emenda_id: string
+          etapa: string
+          fonte: string | null
+          id: string
+          lancamento_id: string
+          link_sei: string | null
+          numero_sei: string | null
+          valor_solicitado: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          conferido_em?: string
+          conferido_por?: string
+          coord_orcamentos_confirmada?: boolean
+          dotacao?: string | null
+          emenda_id: string
+          etapa: string
+          fonte?: string | null
+          id?: string
+          lancamento_id: string
+          link_sei?: string | null
+          numero_sei?: string | null
+          valor_solicitado?: number | null
+        }
+        Update: {
+          conferido_em?: string
+          conferido_por?: string
+          coord_orcamentos_confirmada?: boolean
+          dotacao?: string | null
+          emenda_id?: string
+          etapa?: string
+          fonte?: string | null
+          id?: string
+          lancamento_id?: string
+          link_sei?: string | null
+          numero_sei?: string | null
+          valor_solicitado?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_etapas_documentais_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_etapas_documentais_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_etapas_documentais_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_etapas_documentais_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_etapas_documentais_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_etapas_documentais_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_etapas_documentais_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_fluxo_assinaturas: {
+        Row: {
+          cargo: string
+          confirmado_em: string
+          confirmado_por: string
+          documento_id: string
+          emenda_id: string
+          id: string
+          nome: string
+          papel: string
+          signatario_config_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cargo: string
+          confirmado_em?: string
+          confirmado_por?: string
+          documento_id: string
+          emenda_id: string
+          id?: string
+          nome: string
+          papel: string
+          signatario_config_id?: string | null
+        }
+        Update: {
+          cargo?: string
+          confirmado_em?: string
+          confirmado_por?: string
+          documento_id?: string
+          emenda_id?: string
+          id?: string
+          nome?: string
+          papel?: string
+          signatario_config_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_fluxo_assinaturas_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_fluxo_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_assinaturas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_assinaturas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_assinaturas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_assinaturas_signatario_config_id_fkey"
+            columns: ["signatario_config_id"]
+            isOneToOne: false
+            referencedRelation: "assinaturas_config"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_fluxo_documentos: {
+        Row: {
+          anulacao_id: string | null
+          atualizado_em: string
+          competencia_id: string | null
+          contexto: string
+          criado_em: string
+          dados: NonNullable<Json>
+          emenda_id: string
+          enviado_em: string | null
+          enviado_por: string | null
+          id: string
+          lancamento_id: string
+          liberacao_id: string | null
+          pagamento_id: string | null
+          reaberto_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anulacao_id?: string | null
+          atualizado_em?: string
+          competencia_id?: string | null
+          contexto: string
+          criado_em?: string
+          dados?: NonNullable<Json>
+          emenda_id: string
+          enviado_em?: string | null
+          enviado_por?: string | null
+          id?: string
+          lancamento_id: string
+          liberacao_id?: string | null
+          pagamento_id?: string | null
+          reaberto_em?: string | null
+        }
+        Update: {
+          anulacao_id?: string | null
+          atualizado_em?: string
+          competencia_id?: string | null
+          contexto?: string
+          criado_em?: string
+          dados?: NonNullable<Json>
+          emenda_id?: string
+          enviado_em?: string | null
+          enviado_por?: string | null
+          id?: string
+          lancamento_id?: string
+          liberacao_id?: string | null
+          pagamento_id?: string | null
+          reaberto_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_fluxo_documentos_anulacao_id_fkey"
+            columns: ["anulacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_anulacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_liberacao_id_fkey"
+            columns: ["liberacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_liberacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fluxo_documentos_pagamento_id_fkey"
+            columns: ["pagamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_blocos_pagamento"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_fontes: {
+        Row: {
+          ativa: boolean
+          created_at: string
+          created_by: string
+          documento_sei_link: string | null
+          documento_sei_numero: string | null
+          dotacao: string
+          emenda_id: string
+          exercicio: number
+          fonte: string
+          id: string
+          observacoes: string
+          updated_at: string
+          valor_referencia: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          created_at?: string
+          created_by?: string
+          documento_sei_link?: string | null
+          documento_sei_numero?: string | null
+          dotacao: string
+          emenda_id: string
+          exercicio: number
+          fonte: string
+          id?: string
+          observacoes?: string
+          updated_at?: string
+          valor_referencia?: number | null
+        }
+        Update: {
+          ativa?: boolean
+          created_at?: string
+          created_by?: string
+          documento_sei_link?: string | null
+          documento_sei_numero?: string | null
+          dotacao?: string
+          emenda_id?: string
+          exercicio?: number
+          fonte?: string
+          id?: string
+          observacoes?: string
+          updated_at?: string
+          valor_referencia?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_fontes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_fontes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_fontes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_historico: {
+        Row: {
+          acao: string
+          anterior: Json | null
+          emenda_id: string
+          id: string
+          novo: Json | null
+          ocorrido_em: string
+          registro_id: string
+          tabela: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          anterior?: Json | null
+          emenda_id: string
+          id?: string
+          novo?: Json | null
+          ocorrido_em?: string
+          registro_id: string
+          tabela: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          anterior?: Json | null
+          emenda_id?: string
+          id?: string
+          novo?: Json | null
+          ocorrido_em?: string
+          registro_id?: string
+          tabela?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_historico_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_historico_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_historico_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_l4_reaberturas: {
+        Row: {
+          conciliacao_id: string
+          data_documento: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+          link_sei: string
+          motivo: string
+          numero_sei: string
+          registrado_em: string
+          registrado_por: string
+          snapshot_anterior: NonNullable<Json>
+          solicitacao_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conciliacao_id: string
+          data_documento: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+          link_sei: string
+          motivo: string
+          numero_sei: string
+          registrado_em?: string
+          registrado_por: string
+          snapshot_anterior: NonNullable<Json>
+          solicitacao_id: string
+        }
+        Update: {
+          conciliacao_id?: string
+          data_documento?: string
+          emenda_id?: string
+          id?: string
+          lancamento_id?: string
+          link_sei?: string
+          motivo?: string
+          numero_sei?: string
+          registrado_em?: string
+          registrado_por?: string
+          snapshot_anterior?: NonNullable<Json>
+          solicitacao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_l4_reaberturas_conciliacao_id_fkey"
+            columns: ["conciliacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_conciliacoes_ne"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_conciliacao_id_fkey"
+            columns: ["conciliacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["conciliacao_vigente_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_conciliacao_id_fkey"
+            columns: ["conciliacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_l4_conciliacoes_vigentes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_l4_reaberturas_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["solicitacao_id"]
+          },
+        ]
+      }
+      emenda_lancamento_meses: {
+        Row: {
+          competencia_id: string
+          created_at: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+          liberacoes_minimas: number
+          ordem: number
+          parcela_convenio: number
+        }
+        ComputedFields: never
+        Insert: {
+          competencia_id: string
+          created_at?: string
+          emenda_id: string
+          id?: string
+          lancamento_id: string
+          liberacoes_minimas?: number
+          ordem: number
+          parcela_convenio: number
+        }
+        Update: {
+          competencia_id?: string
+          created_at?: string
+          emenda_id?: string
+          id?: string
+          lancamento_id?: string
+          liberacoes_minimas?: number
+          ordem?: number
+          parcela_convenio?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_lancamento_meses_competencia_id_emenda_id_fkey"
+            columns: ["competencia_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_competencias"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_lancamentos: {
+        Row: {
+          chave_idempotencia: string
+          competencia_inicial: string
+          created_at: string
+          created_by: string
+          emenda_id: string
+          excluido_em: string | null
+          excluido_por: string | null
+          id: string
+          parcela_inicial: number
+          periodicidade: string
+          solicitacao_id: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          chave_idempotencia: string
+          competencia_inicial: string
+          created_at?: string
+          created_by?: string
+          emenda_id: string
+          excluido_em?: string | null
+          excluido_por?: string | null
+          id?: string
+          parcela_inicial: number
+          periodicidade: string
+          solicitacao_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          chave_idempotencia?: string
+          competencia_inicial?: string
+          created_at?: string
+          created_by?: string
+          emenda_id?: string
+          excluido_em?: string | null
+          excluido_por?: string | null
+          id?: string
+          parcela_inicial?: number
+          periodicidade?: string
+          solicitacao_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: true
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["solicitacao_id"]
+          },
+        ]
+      }
+      emenda_liberacoes: {
+        Row: {
+          competencia_id: string
+          data_liberacao: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+          link_sei: string
+          numero_sei: string
+          registrado_em: string
+          registrado_por: string
+          tipo: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          competencia_id: string
+          data_liberacao: string
+          emenda_id: string
+          id?: string
+          lancamento_id: string
+          link_sei: string
+          numero_sei: string
+          registrado_em?: string
+          registrado_por?: string
+          tipo: string
+          valor: number
+        }
+        Update: {
+          competencia_id?: string
+          data_liberacao?: string
+          emenda_id?: string
+          id?: string
+          lancamento_id?: string
+          link_sei?: string
+          numero_sei?: string
+          registrado_em?: string
+          registrado_por?: string
+          tipo?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_liberacoes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_liberacoes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_liberacoes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_liberacoes_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_liberacoes_lancamento_id_competencia_id_fkey"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+        ]
+      }
+      emenda_ne_competencias: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          competencia_id: string
+          emenda_id: string
+          id: string
+          lancamento_id: string
+          motivo_revisao: string | null
+          registrado_em: string
+          registrado_por: string
+          solicitacao_id: string
+          status: string
+          valor_alocado: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          competencia_id: string
+          emenda_id: string
+          id?: string
+          lancamento_id: string
+          motivo_revisao?: string | null
+          registrado_em?: string
+          registrado_por?: string
+          solicitacao_id: string
+          status?: string
+          valor_alocado: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          competencia_id?: string
+          emenda_id?: string
+          id?: string
+          lancamento_id?: string
+          motivo_revisao?: string | null
+          registrado_em?: string
+          registrado_por?: string
+          solicitacao_id?: string
+          status?: string
+          valor_alocado?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_ne_comp_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_mes_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_mes_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_ne_fk"
+            columns: ["solicitacao_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id", "emenda_id"]
           },
         ]
       }
@@ -2329,6 +3947,7 @@ export type Database = {
           tipo: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           chave_idempotencia: string
           comprovante_id: string
@@ -2378,85 +3997,73 @@ export type Database = {
             referencedRelation: "emenda_pagamento_parcelas"
             referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
+          {
+            foreignKeyName: "emenda_pag_ajuste_parc_fk"
+            columns: ["parcela_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_parcelas_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
         ]
       }
-      emenda_pagamento_retificacoes: {
+      emenda_pagamento_comprovantes: {
         Row: {
-          ajuste_id: string | null
           chave_idempotencia: string
-          comprovante_id: string | null
+          data_documento: string
+          data_pagamento: string
           emenda_id: string
           id: string
-          motivo: string
-          nova_data_documento: string
-          novo_link_sei: string
-          novo_numero_sei: string
+          link_sei: string
+          numero_sei: string
           parcela_id: string
-          programacao_id: string | null
           registrado_em: string
           registrado_por: string
           subempenho_id: string
+          valor_pago: number
         }
+        ComputedFields: never
         Insert: {
-          ajuste_id?: string | null
           chave_idempotencia: string
-          comprovante_id?: string | null
+          data_documento: string
+          data_pagamento: string
           emenda_id: string
           id?: string
-          motivo: string
-          nova_data_documento: string
-          novo_link_sei: string
-          novo_numero_sei: string
+          link_sei: string
+          numero_sei: string
           parcela_id: string
-          programacao_id?: string | null
           registrado_em?: string
           registrado_por?: string
           subempenho_id: string
+          valor_pago: number
         }
         Update: {
-          ajuste_id?: string | null
           chave_idempotencia?: string
-          comprovante_id?: string | null
+          data_documento?: string
+          data_pagamento?: string
           emenda_id?: string
           id?: string
-          motivo?: string
-          nova_data_documento?: string
-          novo_link_sei?: string
-          novo_numero_sei?: string
+          link_sei?: string
+          numero_sei?: string
           parcela_id?: string
-          programacao_id?: string | null
           registrado_em?: string
           registrado_por?: string
           subempenho_id?: string
+          valor_pago?: number
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_pag_ret_parc_fk"
+            foreignKeyName: "emenda_pag_comp_parcela_fk"
             columns: ["parcela_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
             referencedRelation: "emenda_pagamento_parcelas"
             referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
           {
-            foreignKeyName: "emenda_pag_ret_prog_fk"
-            columns: ["programacao_id", "emenda_id", "parcela_id"]
+            foreignKeyName: "emenda_pag_comp_parcela_fk"
+            columns: ["parcela_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
-            referencedRelation: "emenda_pagamento_programacoes"
-            referencedColumns: ["id", "emenda_id", "parcela_id"]
-          },
-          {
-            foreignKeyName: "emenda_pag_ret_comp_fk"
-            columns: ["comprovante_id", "emenda_id", "parcela_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_pagamento_comprovantes"
-            referencedColumns: ["id", "emenda_id", "parcela_id"]
-          },
-          {
-            foreignKeyName: "emenda_pag_ret_ajuste_fk"
-            columns: ["ajuste_id", "emenda_id", "parcela_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_pagamento_ajustes"
-            referencedColumns: ["id", "emenda_id", "parcela_id"]
+            referencedRelation: "emenda_pagamento_parcelas_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
         ]
       }
@@ -2476,6 +4083,7 @@ export type Database = {
           subempenho_id: string
           valor_pago_liquido_snapshot: number
         }
+        ComputedFields: never
         Insert: {
           chave_idempotencia: string
           data_evento: string
@@ -2511,1147 +4119,233 @@ export type Database = {
             foreignKeyName: "emenda_pag_conc_sub_fk"
             columns: ["subempenho_id", "emenda_id"]
             isOneToOne: false
-            referencedRelation: "emenda_subempenhos"
-            referencedColumns: ["id", "emenda_id"]
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
           },
-        ]
-      }
-      emenda_blocos_pagamento: {
-        Row: {
-          competencia_id: string
-          data_pagamento: string
-          data_programacao: string | null
-          emenda_id: string
-          id: string
-          identificacao: string
-          lancamento_id: string
-          liberacao_id: string
-          link_sei: string
-          numero_sei: string
-          programacao_link_sei: string | null
-          programacao_numero_sei: string | null
-          registrado_em: string
-          registrado_por: string
-          subempenho_id: string | null
-          valor_programado: number | null
-          valor: number
-        }
-        Insert: {
-          competencia_id: string
-          data_pagamento: string
-          data_programacao?: string | null
-          emenda_id: string
-          id?: string
-          identificacao: string
-          lancamento_id: string
-          liberacao_id: string
-          link_sei: string
-          numero_sei: string
-          programacao_link_sei?: string | null
-          programacao_numero_sei?: string | null
-          registrado_em?: string
-          registrado_por?: string
-          subempenho_id?: string | null
-          valor_programado?: number | null
-          valor: number
-        }
-        Update: {
-          competencia_id?: string
-          data_pagamento?: string
-          data_programacao?: string | null
-          emenda_id?: string
-          id?: string
-          identificacao?: string
-          lancamento_id?: string
-          liberacao_id?: string
-          link_sei?: string
-          numero_sei?: string
-          programacao_link_sei?: string | null
-          programacao_numero_sei?: string | null
-          registrado_em?: string
-          registrado_por?: string
-          subempenho_id?: string | null
-          valor_programado?: number | null
-          valor?: number
-        }
-        Relationships: [
           {
-            foreignKeyName: "emenda_blocos_pagamento_emenda_id_fkey"
-            columns: ["emenda_id"]
+            foreignKeyName: "emenda_pag_conc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
             isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
           },
           {
-            foreignKeyName: "emenda_blocos_pagamento_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_blocos_pagamento_lancamento_id_competencia_id_fkey"
-            columns: ["lancamento_id", "competencia_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamento_meses"
-            referencedColumns: ["lancamento_id", "competencia_id"]
-          },
-          {
-            foreignKeyName: "emenda_blocos_pagamento_liberacao_id_fkey"
-            columns: ["liberacao_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_liberacoes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_pagamentos_subempenho_fk"
-            columns: ["subempenho_id", "emenda_id", "lancamento_id", "competencia_id"]
+            foreignKeyName: "emenda_pag_conc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
             isOneToOne: false
             referencedRelation: "emenda_subempenhos"
-            referencedColumns: ["id", "emenda_id", "lancamento_id", "competencia_id"]
-          },
-        ]
-      }
-      emenda_competencias: {
-        Row: {
-          competencia: string
-          created_at: string
-          created_by: string
-          emenda_id: string
-          id: string
-        }
-        Insert: {
-          competencia: string
-          created_at?: string
-          created_by?: string
-          emenda_id: string
-          id?: string
-        }
-        Update: {
-          competencia?: string
-          created_at?: string
-          created_by?: string
-          emenda_id?: string
-          id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_competencias_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_competencias_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_competencias_filhas: {
-        Row: {
-          competencia_id: string
-          created_at: string
-          created_by: string
-          emenda_id: string
-          id: string
-          ordem: number
-          parcela_convenio: number | null
-          solicitacao_id: string
-          status: string
-        }
-        Insert: {
-          competencia_id: string
-          created_at?: string
-          created_by?: string
-          emenda_id: string
-          id?: string
-          ordem: number
-          parcela_convenio?: number | null
-          solicitacao_id: string
-          status?: string
-        }
-        Update: {
-          competencia_id?: string
-          created_at?: string
-          created_by?: string
-          emenda_id?: string
-          id?: string
-          ordem?: number
-          parcela_convenio?: number | null
-          solicitacao_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_competencias_filhas_competencia_id_emenda_id_fkey"
-            columns: ["competencia_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_competencias"
-            referencedColumns: ["id", "emenda_id"]
-          },
-          {
-            foreignKeyName: "emenda_competencias_filhas_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_competencias_filhas_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_competencias_filhas_solicitacao_id_emenda_id_fkey"
-            columns: ["solicitacao_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_solicitacoes"
             referencedColumns: ["id", "emenda_id"]
           },
         ]
       }
-      emenda_comprovantes: {
-        Row: {
-          competencia_id: string
-          descricao: string | null
-          emenda_id: string
-          id: string
-          lancamento_id: string
-          link_sei: string
-          numero_sei: string
-          registrado_em: string
-          registrado_por: string
-          tipo: string
-        }
-        Insert: {
-          competencia_id: string
-          descricao?: string | null
-          emenda_id: string
-          id?: string
-          lancamento_id: string
-          link_sei: string
-          numero_sei: string
-          registrado_em?: string
-          registrado_por?: string
-          tipo: string
-        }
-        Update: {
-          competencia_id?: string
-          descricao?: string | null
-          emenda_id?: string
-          id?: string
-          lancamento_id?: string
-          link_sei?: string
-          numero_sei?: string
-          registrado_em?: string
-          registrado_por?: string
-          tipo?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_comprovantes_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_comprovantes_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_comprovantes_lancamento_id_competencia_id_fkey"
-            columns: ["lancamento_id", "competencia_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamento_meses"
-            referencedColumns: ["lancamento_id", "competencia_id"]
-          },
-        ]
-      }
-      emenda_l4_reaberturas: {
-        Row: { id: string; emenda_id: string; lancamento_id: string; solicitacao_id: string; conciliacao_id: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; snapshot_anterior: Json; registrado_por: string; registrado_em: string }
-        Insert: never
-        Update: never
-        Relationships: []
-      }
-      emenda_conciliacoes_ne: {
-        Row: {
-          competencia_total: number
-          conferido_em: string
-          conferido_por: string
-          emenda_id: string
-          id: string
-          lancamento_id: string
-          link_sei: string
-          numero_sei: string
-          solicitacao_id: string
-          total_anulado: number
-          total_liberado: number
-          total_pago: number
-          valor_ne: number
-          modelo_financeiro: string | null
-          total_comprometido: number | null
-          total_pago_liquido: number | null
-          total_distribuido: number | null
-          competencias_sem_execucao: number | null
-        }
-        Insert: {
-          competencia_total: number
-          conferido_em?: string
-          conferido_por?: string
-          emenda_id: string
-          id?: string
-          lancamento_id: string
-          link_sei: string
-          numero_sei: string
-          solicitacao_id: string
-          total_anulado: number
-          total_liberado: number
-          total_pago: number
-          valor_ne: number
-          modelo_financeiro?: string | null
-          total_comprometido?: number | null
-          total_pago_liquido?: number | null
-          total_distribuido?: number | null
-          competencias_sem_execucao?: number | null
-        }
-        Update: {
-          competencia_total?: number
-          conferido_em?: string
-          conferido_por?: string
-          emenda_id?: string
-          id?: string
-          lancamento_id?: string
-          link_sei?: string
-          numero_sei?: string
-          solicitacao_id?: string
-          total_anulado?: number
-          total_liberado?: number
-          total_pago?: number
-          valor_ne?: number
-          modelo_financeiro?: string | null
-          total_comprometido?: number | null
-          total_pago_liquido?: number | null
-          total_distribuido?: number | null
-          competencias_sem_execucao?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
-            columns: ["lancamento_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamentos"
-            referencedColumns: ["id", "emenda_id"]
-          },
-          {
-            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
-            columns: ["solicitacao_id"]
-            isOneToOne: true
-            referencedRelation: "emenda_solicitacoes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_documentos: {
-        Row: {
-          categoria: string
-          created_at: string
-          created_by: string
-          data_documento: string | null
-          descricao: string
-          emenda_id: string
-          id: string
-          link_sei: string
-          numero_sei: string
-          origem: string | null
-          situacao: string
-          tipo: string
-          updated_at: string
-        }
-        Insert: {
-          categoria: string
-          created_at?: string
-          created_by?: string
-          data_documento?: string | null
-          descricao?: string
-          emenda_id: string
-          id?: string
-          link_sei: string
-          numero_sei: string
-          origem?: string | null
-          situacao?: string
-          tipo: string
-          updated_at?: string
-        }
-        Update: {
-          categoria?: string
-          created_at?: string
-          created_by?: string
-          data_documento?: string | null
-          descricao?: string
-          emenda_id?: string
-          id?: string
-          link_sei?: string
-          numero_sei?: string
-          origem?: string | null
-          situacao?: string
-          tipo?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_documentos_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_documentos_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_encerramentos_sem_execucao: {
-        Row: {
-          competencia_id: string
-          emenda_id: string
-          id: string
-          justificativa: string
-          lancamento_id: string
-          link_sei: string
-          numero_sei: string
-          registrado_em: string
-          registrado_por: string
-        }
-        Insert: {
-          competencia_id: string
-          emenda_id: string
-          id?: string
-          justificativa: string
-          lancamento_id: string
-          link_sei: string
-          numero_sei: string
-          registrado_em?: string
-          registrado_por?: string
-        }
-        Update: {
-          competencia_id?: string
-          emenda_id?: string
-          id?: string
-          justificativa?: string
-          lancamento_id?: string
-          link_sei?: string
-          numero_sei?: string
-          registrado_em?: string
-          registrado_por?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_encerramentos_sem_exec_lancamento_id_competencia_id_fkey"
-            columns: ["lancamento_id", "competencia_id"]
-            isOneToOne: true
-            referencedRelation: "emenda_lancamento_meses"
-            referencedColumns: ["lancamento_id", "competencia_id"]
-          },
-          {
-            foreignKeyName: "emenda_encerramentos_sem_execucao_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_encerramentos_sem_execucao_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_envios_sefaz: {
-        Row: {
-          confirmado_em: string
-          confirmado_por: string
-          destino: string
-          emenda_id: string
-          id: string
-          lancamento_id: string
-        }
-        Insert: {
-          confirmado_em?: string
-          confirmado_por?: string
-          destino?: string
-          emenda_id: string
-          id?: string
-          lancamento_id: string
-        }
-        Update: {
-          confirmado_em?: string
-          confirmado_por?: string
-          destino?: string
-          emenda_id?: string
-          id?: string
-          lancamento_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_envios_sefaz_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_envios_sefaz_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_envios_sefaz_lancamento_id_emenda_id_fkey"
-            columns: ["lancamento_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamentos"
-            referencedColumns: ["id", "emenda_id"]
-          },
-        ]
-      }
-      emenda_etapas_documentais: {
-        Row: {
-          conferido_em: string
-          conferido_por: string
-          coord_orcamentos_confirmada: boolean
-          dotacao: string | null
-          emenda_id: string
-          etapa: string
-          fonte: string | null
-          id: string
-          lancamento_id: string
-          link_sei: string | null
-          numero_sei: string | null
-          valor_solicitado: number | null
-        }
-        Insert: {
-          conferido_em?: string
-          conferido_por?: string
-          coord_orcamentos_confirmada?: boolean
-          dotacao?: string | null
-          emenda_id: string
-          etapa: string
-          fonte?: string | null
-          id?: string
-          lancamento_id: string
-          link_sei?: string | null
-          numero_sei?: string | null
-          valor_solicitado?: number | null
-        }
-        Update: {
-          conferido_em?: string
-          conferido_por?: string
-          coord_orcamentos_confirmada?: boolean
-          dotacao?: string | null
-          emenda_id?: string
-          etapa?: string
-          fonte?: string | null
-          id?: string
-          lancamento_id?: string
-          link_sei?: string | null
-          numero_sei?: string | null
-          valor_solicitado?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_etapas_documentais_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_etapas_documentais_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_etapas_documentais_lancamento_id_emenda_id_fkey"
-            columns: ["lancamento_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamentos"
-            referencedColumns: ["id", "emenda_id"]
-          },
-        ]
-      }
-      emenda_fluxo_assinaturas: {
-        Row: {
-          cargo: string
-          confirmado_em: string
-          confirmado_por: string
-          documento_id: string
-          emenda_id: string
-          id: string
-          nome: string
-          papel: string
-          signatario_config_id: string | null
-        }
-        Insert: {
-          cargo: string
-          confirmado_em?: string
-          confirmado_por?: string
-          documento_id: string
-          emenda_id: string
-          id?: string
-          nome: string
-          papel: string
-          signatario_config_id?: string | null
-        }
-        Update: {
-          cargo?: string
-          confirmado_em?: string
-          confirmado_por?: string
-          documento_id?: string
-          emenda_id?: string
-          id?: string
-          nome?: string
-          papel?: string
-          signatario_config_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_fluxo_assinaturas_documento_id_fkey"
-            columns: ["documento_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_fluxo_documentos"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_assinaturas_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_assinaturas_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_assinaturas_signatario_config_id_fkey"
-            columns: ["signatario_config_id"]
-            isOneToOne: false
-            referencedRelation: "assinaturas_config"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_fluxo_documentos: {
-        Row: {
-          anulacao_id: string | null
-          atualizado_em: string
-          competencia_id: string | null
-          contexto: string
-          criado_em: string
-          dados: Json
-          emenda_id: string
-          enviado_em: string | null
-          enviado_por: string | null
-          id: string
-          lancamento_id: string
-          liberacao_id: string | null
-          pagamento_id: string | null
-          reaberto_em: string | null
-        }
-        Insert: {
-          anulacao_id?: string | null
-          atualizado_em?: string
-          competencia_id?: string | null
-          contexto: string
-          criado_em?: string
-          dados?: Json
-          emenda_id: string
-          enviado_em?: string | null
-          enviado_por?: string | null
-          id?: string
-          lancamento_id: string
-          liberacao_id?: string | null
-          pagamento_id?: string | null
-          reaberto_em?: string | null
-        }
-        Update: {
-          anulacao_id?: string | null
-          atualizado_em?: string
-          competencia_id?: string | null
-          contexto?: string
-          criado_em?: string
-          dados?: Json
-          emenda_id?: string
-          enviado_em?: string | null
-          enviado_por?: string | null
-          id?: string
-          lancamento_id?: string
-          liberacao_id?: string | null
-          pagamento_id?: string | null
-          reaberto_em?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_fluxo_documentos_anulacao_id_fkey"
-            columns: ["anulacao_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_anulacoes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_documentos_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_documentos_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_documentos_lancamento_id_fkey"
-            columns: ["lancamento_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamentos"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_documentos_liberacao_id_fkey"
-            columns: ["liberacao_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_liberacoes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fluxo_documentos_pagamento_id_fkey"
-            columns: ["pagamento_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_blocos_pagamento"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_fontes: {
-        Row: {
-          ativa: boolean
-          created_at: string
-          created_by: string
-          documento_sei_link: string | null
-          documento_sei_numero: string | null
-          dotacao: string
-          emenda_id: string
-          exercicio: number
-          fonte: string
-          id: string
-          observacoes: string
-          updated_at: string
-          valor_referencia: number | null
-        }
-        Insert: {
-          ativa?: boolean
-          created_at?: string
-          created_by?: string
-          documento_sei_link?: string | null
-          documento_sei_numero?: string | null
-          dotacao: string
-          emenda_id: string
-          exercicio: number
-          fonte: string
-          id?: string
-          observacoes?: string
-          updated_at?: string
-          valor_referencia?: number | null
-        }
-        Update: {
-          ativa?: boolean
-          created_at?: string
-          created_by?: string
-          documento_sei_link?: string | null
-          documento_sei_numero?: string | null
-          dotacao?: string
-          emenda_id?: string
-          exercicio?: number
-          fonte?: string
-          id?: string
-          observacoes?: string
-          updated_at?: string
-          valor_referencia?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_fontes_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_fontes_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_historico: {
-        Row: {
-          acao: string
-          anterior: Json | null
-          emenda_id: string
-          id: string
-          novo: Json | null
-          ocorrido_em: string
-          registro_id: string
-          tabela: string
-          usuario_id: string | null
-        }
-        Insert: {
-          acao: string
-          anterior?: Json | null
-          emenda_id: string
-          id?: string
-          novo?: Json | null
-          ocorrido_em?: string
-          registro_id: string
-          tabela: string
-          usuario_id?: string | null
-        }
-        Update: {
-          acao?: string
-          anterior?: Json | null
-          emenda_id?: string
-          id?: string
-          novo?: Json | null
-          ocorrido_em?: string
-          registro_id?: string
-          tabela?: string
-          usuario_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_historico_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_historico_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emenda_lancamento_meses: {
-        Row: {
-          competencia_id: string
-          created_at: string
-          emenda_id: string
-          id: string
-          lancamento_id: string
-          liberacoes_minimas: number
-          ordem: number
-          parcela_convenio: number
-        }
-        Insert: {
-          competencia_id: string
-          created_at?: string
-          emenda_id: string
-          id?: string
-          lancamento_id: string
-          liberacoes_minimas?: number
-          ordem: number
-          parcela_convenio: number
-        }
-        Update: {
-          competencia_id?: string
-          created_at?: string
-          emenda_id?: string
-          id?: string
-          lancamento_id?: string
-          liberacoes_minimas?: number
-          ordem?: number
-          parcela_convenio?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_lancamento_meses_competencia_id_emenda_id_fkey"
-            columns: ["competencia_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_competencias"
-            referencedColumns: ["id", "emenda_id"]
-          },
-          {
-            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
-            columns: ["lancamento_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamentos"
-            referencedColumns: ["id", "emenda_id"]
-          },
-        ]
-      }
-      emenda_lancamentos: {
+      emenda_pagamento_parcelas: {
         Row: {
           chave_idempotencia: string
-          competencia_inicial: string
-          created_at: string
-          created_by: string
           emenda_id: string
-          excluido_em: string | null
-          excluido_por: string | null
           id: string
-          parcela_inicial: number
-          periodicidade: string
-          solicitacao_id: string | null
-          status: string
-          updated_at: string
+          registrado_em: string
+          registrado_por: string
+          sequencia: number
+          subempenho_id: string
         }
+        ComputedFields: never
         Insert: {
           chave_idempotencia: string
-          competencia_inicial: string
-          created_at?: string
-          created_by?: string
           emenda_id: string
-          excluido_em?: string | null
-          excluido_por?: string | null
           id?: string
-          parcela_inicial: number
-          periodicidade: string
-          solicitacao_id?: string | null
-          status?: string
-          updated_at?: string
+          registrado_em?: string
+          registrado_por?: string
+          sequencia: number
+          subempenho_id: string
         }
         Update: {
           chave_idempotencia?: string
-          competencia_inicial?: string
-          created_at?: string
-          created_by?: string
           emenda_id?: string
-          excluido_em?: string | null
-          excluido_por?: string | null
           id?: string
-          parcela_inicial?: number
-          periodicidade?: string
-          solicitacao_id?: string | null
-          status?: string
-          updated_at?: string
+          registrado_em?: string
+          registrado_por?: string
+          sequencia?: number
+          subempenho_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
-            columns: ["emenda_id"]
+            foreignKeyName: "emenda_pag_parc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
             isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
           },
           {
-            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
-            columns: ["emenda_id"]
+            foreignKeyName: "emenda_pag_parc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
             isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
           },
           {
-            foreignKeyName: "emenda_lancamentos_solicitacao_id_fkey"
-            columns: ["solicitacao_id"]
-            isOneToOne: true
-            referencedRelation: "emenda_solicitacoes"
-            referencedColumns: ["id"]
+            foreignKeyName: "emenda_pag_parc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
           },
         ]
       }
-      emenda_liberacoes: {
+      emenda_pagamento_programacoes: {
         Row: {
-          competencia_id: string
-          data_liberacao: string
+          chave_idempotencia: string
+          data_documento: string
+          data_prevista: string
           emenda_id: string
           id: string
-          lancamento_id: string
+          justificativa: string | null
           link_sei: string
           numero_sei: string
+          parcela_id: string
           registrado_em: string
           registrado_por: string
+          sequencia: number
+          subempenho_id: string
           tipo: string
-          valor: number
+          valor_programado: number
         }
+        ComputedFields: never
         Insert: {
-          competencia_id: string
-          data_liberacao: string
+          chave_idempotencia: string
+          data_documento: string
+          data_prevista: string
           emenda_id: string
           id?: string
-          lancamento_id: string
+          justificativa?: string | null
           link_sei: string
           numero_sei: string
+          parcela_id: string
           registrado_em?: string
           registrado_por?: string
+          sequencia: number
+          subempenho_id: string
           tipo: string
-          valor: number
+          valor_programado: number
         }
         Update: {
-          competencia_id?: string
-          data_liberacao?: string
+          chave_idempotencia?: string
+          data_documento?: string
+          data_prevista?: string
           emenda_id?: string
           id?: string
-          lancamento_id?: string
+          justificativa?: string | null
           link_sei?: string
           numero_sei?: string
+          parcela_id?: string
           registrado_em?: string
           registrado_por?: string
+          sequencia?: number
+          subempenho_id?: string
           tipo?: string
-          valor?: number
+          valor_programado?: number
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_liberacoes_emenda_id_fkey"
-            columns: ["emenda_id"]
+            foreignKeyName: "emenda_pag_prog_parcela_fk"
+            columns: ["parcela_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
+            referencedRelation: "emenda_pagamento_parcelas"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
           {
-            foreignKeyName: "emenda_liberacoes_emenda_id_fkey"
-            columns: ["emenda_id"]
+            foreignKeyName: "emenda_pag_prog_parcela_fk"
+            columns: ["parcela_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
-            referencedRelation: "emendas_resumo"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "emenda_liberacoes_lancamento_id_competencia_id_fkey"
-            columns: ["lancamento_id", "competencia_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_lancamento_meses"
-            referencedColumns: ["lancamento_id", "competencia_id"]
+            referencedRelation: "emenda_pagamento_parcelas_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
         ]
       }
-      emenda_ne_competencias: {
+      emenda_pagamento_retificacoes: {
         Row: {
-          atualizado_em: string
-          atualizado_por: string | null
-          competencia_id: string
+          ajuste_id: string | null
+          chave_idempotencia: string
+          comprovante_id: string | null
           emenda_id: string
           id: string
-          lancamento_id: string
-          motivo_revisao: string | null
+          motivo: string
+          nova_data_documento: string
+          novo_link_sei: string
+          novo_numero_sei: string
+          parcela_id: string
+          programacao_id: string | null
           registrado_em: string
           registrado_por: string
-          solicitacao_id: string
-          status: string
-          valor_alocado: number
+          subempenho_id: string
         }
+        ComputedFields: never
         Insert: {
-          atualizado_em?: string
-          atualizado_por?: string | null
-          competencia_id: string
+          ajuste_id?: string | null
+          chave_idempotencia: string
+          comprovante_id?: string | null
           emenda_id: string
           id?: string
-          lancamento_id: string
-          motivo_revisao?: string | null
+          motivo: string
+          nova_data_documento: string
+          novo_link_sei: string
+          novo_numero_sei: string
+          parcela_id: string
+          programacao_id?: string | null
           registrado_em?: string
           registrado_por?: string
-          solicitacao_id: string
-          status?: string
-          valor_alocado: number
+          subempenho_id: string
         }
         Update: {
-          atualizado_em?: string
-          atualizado_por?: string | null
-          competencia_id?: string
+          ajuste_id?: string | null
+          chave_idempotencia?: string
+          comprovante_id?: string | null
           emenda_id?: string
           id?: string
-          lancamento_id?: string
-          motivo_revisao?: string | null
+          motivo?: string
+          nova_data_documento?: string
+          novo_link_sei?: string
+          novo_numero_sei?: string
+          parcela_id?: string
+          programacao_id?: string | null
           registrado_em?: string
           registrado_por?: string
-          solicitacao_id?: string
-          status?: string
-          valor_alocado?: number
+          subempenho_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_ne_comp_emenda_fk"
-            columns: ["emenda_id"]
+            foreignKeyName: "emenda_pag_ret_ajuste_fk"
+            columns: ["ajuste_id", "emenda_id", "parcela_id"]
             isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
+            referencedRelation: "emenda_pagamento_ajustes"
+            referencedColumns: ["id", "emenda_id", "parcela_id"]
           },
           {
-            foreignKeyName: "emenda_ne_comp_lancamento_fk"
-            columns: ["lancamento_id", "emenda_id"]
+            foreignKeyName: "emenda_pag_ret_comp_fk"
+            columns: ["comprovante_id", "emenda_id", "parcela_id"]
             isOneToOne: false
-            referencedRelation: "emenda_lancamentos"
-            referencedColumns: ["id", "emenda_id"]
+            referencedRelation: "emenda_pagamento_comprovantes"
+            referencedColumns: ["id", "emenda_id", "parcela_id"]
           },
           {
-            foreignKeyName: "emenda_ne_comp_ne_fk"
-            columns: ["solicitacao_id", "emenda_id"]
+            foreignKeyName: "emenda_pag_ret_parc_fk"
+            columns: ["parcela_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
-            referencedRelation: "emenda_solicitacoes"
-            referencedColumns: ["id", "emenda_id"]
+            referencedRelation: "emenda_pagamento_parcelas"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
           {
-            foreignKeyName: "emenda_ne_comp_mes_fk"
-            columns: ["lancamento_id", "competencia_id"]
+            foreignKeyName: "emenda_pag_ret_parc_fk"
+            columns: ["parcela_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
-            referencedRelation: "emenda_lancamento_meses"
-            referencedColumns: ["lancamento_id", "competencia_id"]
+            referencedRelation: "emenda_pagamento_parcelas_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_pag_ret_prog_fk"
+            columns: ["programacao_id", "emenda_id", "parcela_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_programacoes"
+            referencedColumns: ["id", "emenda_id", "parcela_id"]
           },
         ]
       }
@@ -3665,6 +4359,7 @@ export type Database = {
           ocorrido_em: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           comentario: string
           desfecho: string
@@ -3688,6 +4383,13 @@ export type Database = {
             foreignKeyName: "emenda_pareceres_financeiros_emenda_id_fkey"
             columns: ["emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_pareceres_financeiros_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
             referencedRelation: "emendas"
             referencedColumns: ["id"]
           },
@@ -3702,8 +4404,29 @@ export type Database = {
             foreignKeyName: "emenda_pareceres_financeiros_lancamento_id_emenda_id_fkey"
             columns: ["lancamento_id", "emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_pareceres_financeiros_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
             referencedRelation: "emenda_lancamentos"
             referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_pareceres_financeiros_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_pareceres_financeiros_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
           },
         ]
       }
@@ -3731,6 +4454,7 @@ export type Database = {
           valor_ne: number | null
           valor_solicitado: number
         }
+        ComputedFields: never
         Insert: {
           chave_idempotencia: string
           competencia_origem_id: string
@@ -3789,6 +4513,13 @@ export type Database = {
             foreignKeyName: "emenda_solicitacoes_emenda_id_fkey"
             columns: ["emenda_id"]
             isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_solicitacoes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
             referencedRelation: "emendas"
             referencedColumns: ["id"]
           },
@@ -3801,157 +4532,42 @@ export type Database = {
           },
         ]
       }
-      emenda_subempenho_cancelamentos: {
-        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; valor_anterior: number; valor_substituto: number | null; substituicao_chave: string | null; snapshot_anterior: Json; registrado_por: string; registrado_em: string }
-        Insert: never
-        Update: never
-        Relationships: []
-      }
-      emenda_subempenho_revisoes: {
-        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; versao: number; documento_anterior_id: string; documento_novo_id: string; motivo: string; referencia_sei: string; referencia_link: string; snapshot_anterior: Json; registrado_por: string; registrado_em: string; conclusao_anterior_id: string | null }
-        Insert: never
-        Update: never
-        Relationships: []
-      }
-      emenda_subempenho_retificacoes: {
-        Row: { id: string; emenda_id: string; subempenho_id: string; documento_id: string; versao: number; anterior_id: string | null; link_anterior: string; link_novo: string; motivo: string; numero_sei_conferido: string; data_documento_conferida: string; registrado_por: string; registrado_em: string }
-        Insert: { id: string; emenda_id: string; subempenho_id: string; documento_id: string; versao: number; anterior_id?: string | null; link_anterior: string; link_novo: string; motivo: string; numero_sei_conferido: string; data_documento_conferida: string; registrado_por: string; registrado_em?: string }
-        Update: never
-        Relationships: []
-      }
-      emenda_subempenho_rascunhos: {
-        Row: { subempenho_id: string; emenda_id: string; tipo: string; campos: Json; versao: number; atualizado_por: string; atualizado_em: string }
-        Insert: { subempenho_id: string; emenda_id: string; tipo: string; campos: Json; versao: number; atualizado_por: string; atualizado_em?: string }
-        Update: { campos?: Json; versao?: number; atualizado_por?: string; atualizado_em?: string }
-        Relationships: []
-      }
-      emenda_subempenho_documentos: {
-        Row: {
-          atualizado_em: string
-          data_documento: string
-          emenda_id: string
-          id: string
-          link_sei: string
-          numero_sei: string
-          registrado_em: string
-          registrado_por: string
-          subempenho_id: string
-          tipo: string
-          valor_documentado: number | null
-          politica_id: string | null
-        }
-        Insert: {
-          atualizado_em?: string
-          data_documento: string
-          emenda_id: string
-          id?: string
-          link_sei: string
-          numero_sei: string
-          registrado_em?: string
-          registrado_por?: string
-          subempenho_id: string
-          tipo: string
-          valor_documentado?: number | null
-          politica_id?: string | null
-        }
-        Update: {
-          atualizado_em?: string
-          data_documento?: string
-          emenda_id?: string
-          id?: string
-          link_sei?: string
-          numero_sei?: string
-          registrado_em?: string
-          registrado_por?: string
-          subempenho_id?: string
-          tipo?: string
-          valor_documentado?: number | null
-          politica_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_sub_doc_sub_fk"
-            columns: ["subempenho_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_subempenhos"
-            referencedColumns: ["id", "emenda_id"]
-          },
-          {
-            foreignKeyName: "emenda_sub_documento_politica_fk"
-            columns: ["politica_id", "emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emenda_subempenho_matrizes"
-            referencedColumns: ["id", "emenda_id"]
-          },
-        ]
-      }
       emenda_sub_matriz_institucional: {
-        Row: { id: string; versao: number; ativa: boolean; regras: Json; referencia_sei: string; referencia_link_sei: string; justificativa: string; homologada_por: string; homologada_em: string }
-        Insert: { id?: string; versao: number; ativa?: boolean; regras: Json; referencia_sei: string; referencia_link_sei: string; justificativa: string; homologada_por: string; homologada_em?: string }
-        Update: { ativa?: boolean }
-        Relationships: []
-      }
-      emenda_subempenho_matrizes: {
         Row: {
           ativa: boolean
-          destino_encaminhamento: string | null
-          emenda_id: string
-          exige_encaminhamento: boolean
-          grupos_obrigatorios: string[]
-          grupos_opcionais: string[]
           homologada_em: string
           homologada_por: string
           id: string
-          politica_institucional_id: string | null
           justificativa: string
           referencia_link_sei: string
           referencia_sei: string
-          tipo: string
+          regras: NonNullable<Json>
           versao: number
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
-          destino_encaminhamento: string | null
-          emenda_id: string
-          exige_encaminhamento: boolean
-          grupos_obrigatorios: string[]
-          grupos_opcionais?: string[]
           homologada_em?: string
-          homologada_por?: string
+          homologada_por: string
           id?: string
-          politica_institucional_id?: string | null
           justificativa: string
           referencia_link_sei: string
           referencia_sei: string
-          tipo: string
+          regras: NonNullable<Json>
           versao: number
         }
         Update: {
           ativa?: boolean
-          destino_encaminhamento?: string | null
-          emenda_id?: string
-          exige_encaminhamento?: boolean
-          grupos_obrigatorios?: string[]
-          grupos_opcionais?: string[]
           homologada_em?: string
           homologada_por?: string
           id?: string
-          politica_institucional_id?: string | null
           justificativa?: string
           referencia_link_sei?: string
           referencia_sei?: string
-          tipo?: string
+          regras?: NonNullable<Json>
           versao?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "emenda_sub_matriz_emenda_id_fkey"
-            columns: ["emenda_id"]
-            isOneToOne: false
-            referencedRelation: "emendas"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       emenda_subempenho_assinaturas: {
         Row: {
@@ -3968,6 +4584,7 @@ export type Database = {
           signatario_nome: string
           subempenho_id: string
         }
+        ComputedFields: never
         Insert: {
           cargo_signatario: string
           data_assinatura: string
@@ -4004,6 +4621,215 @@ export type Database = {
             referencedRelation: "emenda_subempenho_documentos"
             referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
+          {
+            foreignKeyName: "emenda_sub_ass_doc_fk"
+            columns: ["documento_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+        ]
+      }
+      emenda_subempenho_cancelamentos: {
+        Row: {
+          data_documento: string
+          emenda_id: string
+          id: string
+          link_sei: string
+          motivo: string
+          numero_sei: string
+          registrado_em: string
+          registrado_por: string
+          snapshot_anterior: NonNullable<Json>
+          subempenho_id: string
+          substituicao_chave: string | null
+          tipo: string
+          valor_anterior: number
+          valor_substituto: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          data_documento: string
+          emenda_id: string
+          id: string
+          link_sei: string
+          motivo: string
+          numero_sei: string
+          registrado_em?: string
+          registrado_por: string
+          snapshot_anterior: NonNullable<Json>
+          subempenho_id: string
+          substituicao_chave?: string | null
+          tipo: string
+          valor_anterior: number
+          valor_substituto?: number | null
+        }
+        Update: {
+          data_documento?: string
+          emenda_id?: string
+          id?: string
+          link_sei?: string
+          motivo?: string
+          numero_sei?: string
+          registrado_em?: string
+          registrado_por?: string
+          snapshot_anterior?: NonNullable<Json>
+          subempenho_id?: string
+          substituicao_chave?: string | null
+          tipo?: string
+          valor_anterior?: number
+          valor_substituto?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_subempenho_cancelament_emenda_id_substituicao_chave_fkey"
+            columns: ["emenda_id", "substituicao_chave"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["emenda_id", "chave_idempotencia"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_cancelamentos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_cancelamentos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_cancelamentos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_subempenho_conclusoes: {
+        Row: {
+          concluido_em: string
+          concluido_por: string
+          documento_id: string
+          emenda_id: string
+          id: string
+          status_resultante: string
+          subempenho_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          concluido_em?: string
+          concluido_por?: string
+          documento_id: string
+          emenda_id: string
+          id?: string
+          status_resultante: string
+          subempenho_id: string
+        }
+        Update: {
+          concluido_em?: string
+          concluido_por?: string
+          documento_id?: string
+          emenda_id?: string
+          id?: string
+          status_resultante?: string
+          subempenho_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_sub_concl_doc_fk"
+            columns: ["documento_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_concl_doc_fk"
+            columns: ["documento_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+        ]
+      }
+      emenda_subempenho_documentos: {
+        Row: {
+          atualizado_em: string
+          data_documento: string
+          emenda_id: string
+          id: string
+          link_sei: string
+          numero_sei: string
+          politica_id: string | null
+          registrado_em: string
+          registrado_por: string
+          subempenho_id: string
+          tipo: string
+          valor_documentado: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          data_documento: string
+          emenda_id: string
+          id?: string
+          link_sei: string
+          numero_sei: string
+          politica_id?: string | null
+          registrado_em?: string
+          registrado_por?: string
+          subempenho_id: string
+          tipo: string
+          valor_documentado?: number | null
+        }
+        Update: {
+          atualizado_em?: string
+          data_documento?: string
+          emenda_id?: string
+          id?: string
+          link_sei?: string
+          numero_sei?: string
+          politica_id?: string | null
+          registrado_em?: string
+          registrado_por?: string
+          subempenho_id?: string
+          tipo?: string
+          valor_documentado?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_sub_doc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_doc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_doc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_documento_politica_fk"
+            columns: ["politica_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_matrizes"
+            referencedColumns: ["id", "emenda_id"]
+          },
         ]
       }
       emenda_subempenho_encaminhamentos: {
@@ -4019,6 +4845,7 @@ export type Database = {
           numero_sei: string
           subempenho_id: string
         }
+        ComputedFields: never
         Insert: {
           confirmado_em?: string
           confirmado_por?: string
@@ -4051,42 +4878,314 @@ export type Database = {
             referencedRelation: "emenda_subempenho_documentos"
             referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
+          {
+            foreignKeyName: "emenda_sub_env_doc_fk"
+            columns: ["documento_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
         ]
       }
-      emenda_subempenho_conclusoes: {
+      emenda_subempenho_matrizes: {
         Row: {
-          concluido_em: string
-          concluido_por: string
-          documento_id: string
+          ativa: boolean
+          destino_encaminhamento: string | null
           emenda_id: string
+          exige_encaminhamento: boolean
+          grupos_obrigatorios: string[]
+          grupos_opcionais: string[]
+          homologada_em: string
+          homologada_por: string
           id: string
-          status_resultante: string
-          subempenho_id: string
+          justificativa: string
+          politica_institucional_id: string | null
+          referencia_link_sei: string
+          referencia_sei: string
+          tipo: string
+          versao: number
         }
+        ComputedFields: never
         Insert: {
-          concluido_em?: string
-          concluido_por?: string
-          documento_id: string
+          ativa?: boolean
+          destino_encaminhamento?: string | null
           emenda_id: string
+          exige_encaminhamento: boolean
+          grupos_obrigatorios: string[]
+          grupos_opcionais?: string[]
+          homologada_em?: string
+          homologada_por?: string
           id?: string
-          status_resultante: string
-          subempenho_id: string
+          justificativa: string
+          politica_institucional_id?: string | null
+          referencia_link_sei: string
+          referencia_sei: string
+          tipo: string
+          versao: number
         }
         Update: {
-          concluido_em?: string
-          concluido_por?: string
-          documento_id?: string
+          ativa?: boolean
+          destino_encaminhamento?: string | null
           emenda_id?: string
+          exige_encaminhamento?: boolean
+          grupos_obrigatorios?: string[]
+          grupos_opcionais?: string[]
+          homologada_em?: string
+          homologada_por?: string
           id?: string
-          status_resultante?: string
-          subempenho_id?: string
+          justificativa?: string
+          politica_institucional_id?: string | null
+          referencia_link_sei?: string
+          referencia_sei?: string
+          tipo?: string
+          versao?: number
         }
         Relationships: [
           {
-            foreignKeyName: "emenda_sub_concl_doc_fk"
+            foreignKeyName: "emenda_subempenho_matrizes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_matrizes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_matrizes_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_matrizes_politica_institucional_id_fkey"
+            columns: ["politica_institucional_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_sub_matriz_institucional"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_subempenho_rascunhos: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string
+          campos: NonNullable<Json>
+          emenda_id: string
+          subempenho_id: string
+          tipo: string
+          versao: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por: string
+          campos: NonNullable<Json>
+          emenda_id: string
+          subempenho_id: string
+          tipo: string
+          versao: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string
+          campos?: NonNullable<Json>
+          emenda_id?: string
+          subempenho_id?: string
+          tipo?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_subempenho_rascunhos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_rascunhos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_rascunhos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_subempenho_retificacoes: {
+        Row: {
+          anterior_id: string | null
+          data_documento_conferida: string
+          documento_id: string
+          emenda_id: string
+          id: string
+          link_anterior: string
+          link_novo: string
+          motivo: string
+          numero_sei_conferido: string
+          registrado_em: string
+          registrado_por: string
+          subempenho_id: string
+          versao: number
+        }
+        ComputedFields: never
+        Insert: {
+          anterior_id?: string | null
+          data_documento_conferida: string
+          documento_id: string
+          emenda_id: string
+          id: string
+          link_anterior: string
+          link_novo: string
+          motivo: string
+          numero_sei_conferido: string
+          registrado_em?: string
+          registrado_por: string
+          subempenho_id: string
+          versao: number
+        }
+        Update: {
+          anterior_id?: string | null
+          data_documento_conferida?: string
+          documento_id?: string
+          emenda_id?: string
+          id?: string
+          link_anterior?: string
+          link_novo?: string
+          motivo?: string
+          numero_sei_conferido?: string
+          registrado_em?: string
+          registrado_por?: string
+          subempenho_id?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_l1_doc_fk"
             columns: ["documento_id", "emenda_id", "subempenho_id"]
             isOneToOne: false
             referencedRelation: "emenda_subempenho_documentos"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_l1_doc_fk"
+            columns: ["documento_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_retificacoes_anterior_id_fkey"
+            columns: ["anterior_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_retificacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_subempenho_revisoes: {
+        Row: {
+          conclusao_anterior_id: string | null
+          documento_anterior_id: string
+          documento_novo_id: string
+          emenda_id: string
+          id: string
+          motivo: string
+          referencia_link: string
+          referencia_sei: string
+          registrado_em: string
+          registrado_por: string
+          snapshot_anterior: NonNullable<Json>
+          subempenho_id: string
+          tipo: string
+          versao: number
+        }
+        ComputedFields: never
+        Insert: {
+          conclusao_anterior_id?: string | null
+          documento_anterior_id: string
+          documento_novo_id: string
+          emenda_id: string
+          id: string
+          motivo: string
+          referencia_link: string
+          referencia_sei: string
+          registrado_em?: string
+          registrado_por: string
+          snapshot_anterior: NonNullable<Json>
+          subempenho_id: string
+          tipo: string
+          versao: number
+        }
+        Update: {
+          conclusao_anterior_id?: string | null
+          documento_anterior_id?: string
+          documento_novo_id?: string
+          emenda_id?: string
+          id?: string
+          motivo?: string
+          referencia_link?: string
+          referencia_sei?: string
+          registrado_em?: string
+          registrado_por?: string
+          snapshot_anterior?: NonNullable<Json>
+          subempenho_id?: string
+          tipo?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_subempenho_revisoes_conclusao_anterior_id_fkey"
+            columns: ["conclusao_anterior_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_conclusoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_revisoes_conclusao_anterior_id_fkey"
+            columns: ["conclusao_anterior_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
+            referencedColumns: ["conclusao_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_revisoes_documento_anterior_id_emenda_id_fkey"
+            columns: ["documento_anterior_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_revisoes_documento_anterior_id_emenda_id_fkey"
+            columns: ["documento_anterior_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_revisoes_documento_novo_id_emenda_id_sub_fkey"
+            columns: ["documento_novo_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos"
+            referencedColumns: ["id", "emenda_id", "subempenho_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_revisoes_documento_novo_id_emenda_id_sub_fkey"
+            columns: ["documento_novo_id", "emenda_id", "subempenho_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_documentos_painel"
             referencedColumns: ["id", "emenda_id", "subempenho_id"]
           },
         ]
@@ -4108,6 +5207,7 @@ export type Database = {
           valor_solicitado: number
           valor_subempenhado: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           chave_idempotencia: string
@@ -4142,11 +5242,46 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "emenda_sub_competencia_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_competencia_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
             foreignKeyName: "emenda_sub_emenda_fk"
             columns: ["emenda_id"]
             isOneToOne: false
             referencedRelation: "emendas"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
           },
           {
             foreignKeyName: "emenda_sub_lancamento_emenda_fk"
@@ -4156,11 +5291,18 @@ export type Database = {
             referencedColumns: ["id", "emenda_id"]
           },
           {
-            foreignKeyName: "emenda_sub_competencia_fk"
-            columns: ["lancamento_id", "competencia_id"]
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
             isOneToOne: false
-            referencedRelation: "emenda_lancamento_meses"
-            referencedColumns: ["lancamento_id", "competencia_id"]
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
           },
           {
             foreignKeyName: "emenda_sub_ne_fk"
@@ -4207,6 +5349,7 @@ export type Database = {
           valor_autorizado_inicial: number
           valor_rendimento: number
         }
+        ComputedFields: never
         Insert: {
           autoria_parlamentar: string
           competencia_inicial?: string | null
@@ -4314,6 +5457,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           convenio_id?: string | null
@@ -4369,6 +5513,7 @@ export type Database = {
           marco: string
           ocorrido_em: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           lancamento_id: string
@@ -4401,6 +5546,7 @@ export type Database = {
           valor_efetivo_original: number | null
           valor_manual_original: number | null
         }
+        ComputedFields: never
         Insert: {
           escolha_pendente_original?: boolean | null
           lancamento_id: string
@@ -4502,6 +5648,7 @@ export type Database = {
           valor_liquidado: number | null
           valor_solicitado: number | null
         }
+        ComputedFields: never
         Insert: {
           aviso_enc_sefaz?: boolean
           certidoes_ok?: boolean
@@ -4574,7 +5721,7 @@ export type Database = {
           termo_aditivo?: string | null
           termo_aditivo_id?: string | null
           updated_at?: string
-          valor_anulado?: number | null
+          valor_anulado?: never
           valor_atestado?: number | null
           valor_atestado_automatico?: number | null
           valor_atestado_manual?: number | null
@@ -4654,7 +5801,7 @@ export type Database = {
           termo_aditivo?: string | null
           termo_aditivo_id?: string | null
           updated_at?: string
-          valor_anulado?: number | null
+          valor_anulado?: never
           valor_atestado?: number | null
           valor_atestado_automatico?: number | null
           valor_atestado_manual?: number | null
@@ -4705,6 +5852,7 @@ export type Database = {
           usuario_email: string | null
           usuario_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           created_at?: string
@@ -4739,6 +5887,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           data_hora?: string
           id?: string
@@ -4779,6 +5928,7 @@ export type Database = {
           titulo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4828,6 +5978,7 @@ export type Database = {
           mensagem: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           assunto?: string | null
           data_envio?: string
@@ -4879,6 +6030,7 @@ export type Database = {
           updated_at: string
           valor_reservado: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_por?: string | null
           autorizacao_excecao_link?: string | null
@@ -4954,6 +6106,7 @@ export type Database = {
           saldo_bancario: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_por?: string | null
           compromissos_preexistentes?: number | null
@@ -4998,6 +6151,7 @@ export type Database = {
           storage_path: string
           tamanho: number | null
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           competencia_id: string
@@ -5065,6 +6219,7 @@ export type Database = {
           slot_key: string
           tipo_documento: string
         }
+        ComputedFields: never
         Insert: {
           cargos?: string[]
           created_at?: string
@@ -5110,13 +6265,13 @@ export type Database = {
           desconto_saldo: number | null
           encerrada_em: string | null
           encerrada_por: string | null
-          etapas_concluidas: Json
+          etapas_concluidas: NonNullable<Json>
           etapas_reconferir: number[]
           exercicio_referencia: number
           fonte_recurso_atual: string | null
           fonte_saldo_afc: string | null
           id: string
-          investsus_auditoria: Json
+          investsus_auditoria: NonNullable<Json>
           investsus_carga_em: string | null
           investsus_confirmacao_em: string | null
           investsus_ocorrencia: string | null
@@ -5124,7 +6279,7 @@ export type Database = {
           justificativa_conciliacao: string | null
           justificativa_credito: string | null
           link_processo_sei: string | null
-          municipal_config: Json
+          municipal_config: NonNullable<Json>
           observacao: string | null
           portaria_gm_data_ato: string | null
           portaria_gm_data_publicacao: string | null
@@ -5149,6 +6304,7 @@ export type Database = {
           valor_homologado: number | null
           valor_transferido: number | null
         }
+        ComputedFields: never
         Insert: {
           acerto_contas?: number | null
           acerto_identificacao?: string | null
@@ -5167,13 +6323,13 @@ export type Database = {
           desconto_saldo?: number | null
           encerrada_em?: string | null
           encerrada_por?: string | null
-          etapas_concluidas?: Json
+          etapas_concluidas?: NonNullable<Json>
           etapas_reconferir?: number[]
           exercicio_referencia: number
           fonte_recurso_atual?: string | null
           fonte_saldo_afc?: string | null
           id?: string
-          investsus_auditoria?: Json
+          investsus_auditoria?: NonNullable<Json>
           investsus_carga_em?: string | null
           investsus_confirmacao_em?: string | null
           investsus_ocorrencia?: string | null
@@ -5181,7 +6337,7 @@ export type Database = {
           justificativa_conciliacao?: string | null
           justificativa_credito?: string | null
           link_processo_sei?: string | null
-          municipal_config?: Json
+          municipal_config?: NonNullable<Json>
           observacao?: string | null
           portaria_gm_data_ato?: string | null
           portaria_gm_data_publicacao?: string | null
@@ -5224,13 +6380,13 @@ export type Database = {
           desconto_saldo?: number | null
           encerrada_em?: string | null
           encerrada_por?: string | null
-          etapas_concluidas?: Json
+          etapas_concluidas?: NonNullable<Json>
           etapas_reconferir?: number[]
           exercicio_referencia?: number
           fonte_recurso_atual?: string | null
           fonte_saldo_afc?: string | null
           id?: string
-          investsus_auditoria?: Json
+          investsus_auditoria?: NonNullable<Json>
           investsus_carga_em?: string | null
           investsus_confirmacao_em?: string | null
           investsus_ocorrencia?: string | null
@@ -5238,7 +6394,7 @@ export type Database = {
           justificativa_conciliacao?: string | null
           justificativa_credito?: string | null
           link_processo_sei?: string | null
-          municipal_config?: Json
+          municipal_config?: NonNullable<Json>
           observacao?: string | null
           portaria_gm_data_ato?: string | null
           portaria_gm_data_publicacao?: string | null
@@ -5276,6 +6432,7 @@ export type Database = {
           servidor_nome: string | null
           slot: string
         }
+        ComputedFields: never
         Insert: {
           assinado_em?: string
           assinado_por?: string | null
@@ -5310,7 +6467,7 @@ export type Database = {
         Row: {
           competencia_id: string
           created_at: string
-          dados: Json
+          dados: NonNullable<Json>
           data_documento: string | null
           id: string
           link_sei: string | null
@@ -5324,10 +6481,11 @@ export type Database = {
           updated_by: string | null
           updated_by_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           data_documento?: string | null
           id?: string
           link_sei?: string | null
@@ -5344,7 +6502,7 @@ export type Database = {
         Update: {
           competencia_id?: string
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           data_documento?: string | null
           id?: string
           link_sei?: string | null
@@ -5365,6 +6523,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "piso_competencias"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "piso_documentos_obrigacao_id_fkey"
+            columns: ["obrigacao_id"]
+            isOneToOne: false
+            referencedRelation: "piso_ne_compartilhadas"
+            referencedColumns: ["origem_id"]
           },
           {
             foreignKeyName: "piso_documentos_obrigacao_id_fkey"
@@ -5400,6 +6565,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           acao?: string
           destino?: string | null
@@ -5436,6 +6602,7 @@ export type Database = {
           data: string
           descricao: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data: string
@@ -5464,6 +6631,7 @@ export type Database = {
           processo_sei_numero: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assunto?: string
           competencia_id: string
@@ -5540,6 +6708,7 @@ export type Database = {
           valor_pago: number | null
           valor_solicitado: number | null
         }
+        ComputedFields: never
         Insert: {
           alocacao_manual?: boolean
           cr_dotacao?: string | null
@@ -5598,6 +6767,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "piso_obrigacoes_ne_origem_id_fkey"
+            columns: ["ne_origem_id"]
+            isOneToOne: false
+            referencedRelation: "piso_ne_compartilhadas"
+            referencedColumns: ["origem_id"]
+          },
+          {
+            foreignKeyName: "piso_obrigacoes_ne_origem_id_fkey"
+            columns: ["ne_origem_id"]
+            isOneToOne: false
+            referencedRelation: "piso_obrigacoes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "piso_obrigacoes_participante_id_fkey"
             columns: ["participante_id"]
             isOneToOne: false
@@ -5614,7 +6797,7 @@ export type Database = {
           competencia_id: string
           cpf_mascarado: string | null
           created_at: string
-          dados: Json
+          dados: NonNullable<Json>
           descricao: string | null
           id: string
           instituicao_nome: string | null
@@ -5623,6 +6806,7 @@ export type Database = {
           regra: string
           severidade: string
         }
+        ComputedFields: never
         Insert: {
           arquivo_id?: string | null
           categoria?: string
@@ -5630,7 +6814,7 @@ export type Database = {
           competencia_id: string
           cpf_mascarado?: string | null
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           descricao?: string | null
           id?: string
           instituicao_nome?: string | null
@@ -5646,7 +6830,7 @@ export type Database = {
           competencia_id?: string
           cpf_mascarado?: string | null
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           descricao?: string | null
           id?: string
           instituicao_nome?: string | null
@@ -5687,6 +6871,7 @@ export type Database = {
           nome_estabelecimento: string | null
           participante_id: string
         }
+        ComputedFields: never
         Insert: {
           cnes: string
           created_at?: string
@@ -5728,6 +6913,7 @@ export type Database = {
           valor_recurso_atual: number | null
           valor_saldo_afc: number | null
         }
+        ComputedFields: never
         Insert: {
           auditoria_resumo?: Json | null
           competencia_id: string
@@ -5789,6 +6975,7 @@ export type Database = {
           updated_at: string
           valor: number | null
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           created_at?: string
@@ -5823,6 +7010,13 @@ export type Database = {
             foreignKeyName: "piso_subempenhos_obrigacao_id_fkey"
             columns: ["obrigacao_id"]
             isOneToOne: false
+            referencedRelation: "piso_ne_compartilhadas"
+            referencedColumns: ["origem_id"]
+          },
+          {
+            foreignKeyName: "piso_subempenhos_obrigacao_id_fkey"
+            columns: ["obrigacao_id"]
+            isOneToOne: false
             referencedRelation: "piso_obrigacoes"
             referencedColumns: ["id"]
           },
@@ -5843,6 +7037,7 @@ export type Database = {
           marco: string
           prestacao_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -5912,6 +7107,7 @@ export type Database = {
           valor_aprovado: number | null
           valor_glosado: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_baixa_contabil?: string | null
@@ -6021,6 +7217,7 @@ export type Database = {
           prestacao_id: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           autor_nome?: string | null
           created_at?: string
@@ -6059,6 +7256,7 @@ export type Database = {
           nome_estabelecimento: string | null
           prestador_id: string
         }
+        ComputedFields: never
         Insert: {
           cnes: string
           created_at?: string
@@ -6090,6 +7288,7 @@ export type Database = {
           id: string
           prestador_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -6122,6 +7321,7 @@ export type Database = {
           status: Database["public"]["Enums"]["status_prestador"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cnpj?: string | null
           created_at?: string
@@ -6152,6 +7352,7 @@ export type Database = {
           setor: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cargo?: string | null
           created_at?: string
@@ -6179,7 +7380,7 @@ export type Database = {
           created_by: string | null
           encerrada_em: string | null
           encerrada_por: string | null
-          etapas_concluidas: Json
+          etapas_concluidas: NonNullable<Json>
           etapas_reconferir: number[]
           id: string
           justificativa_divergencia: string | null
@@ -6204,13 +7405,14 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           competencia: string
           created_at?: string
           created_by?: string | null
           encerrada_em?: string | null
           encerrada_por?: string | null
-          etapas_concluidas?: Json
+          etapas_concluidas?: NonNullable<Json>
           etapas_reconferir?: number[]
           id?: string
           justificativa_divergencia?: string | null
@@ -6241,7 +7443,7 @@ export type Database = {
           created_by?: string | null
           encerrada_em?: string | null
           encerrada_por?: string | null
-          etapas_concluidas?: Json
+          etapas_concluidas?: NonNullable<Json>
           etapas_reconferir?: number[]
           id?: string
           justificativa_divergencia?: string | null
@@ -6295,6 +7497,7 @@ export type Database = {
           slot: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assinado_em?: string
           assinante_nome: string
@@ -6356,6 +7559,7 @@ export type Database = {
           ordem: number
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           codigo: string
@@ -6391,7 +7595,7 @@ export type Database = {
           competencia_id: string
           created_at: string
           created_by: string | null
-          dados: Json
+          dados: NonNullable<Json>
           data_documento: string | null
           id: string
           link_documento: string | null
@@ -6405,11 +7609,12 @@ export type Database = {
           updated_by: string | null
           updated_by_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           created_at?: string
           created_by?: string | null
-          dados?: Json
+          dados?: NonNullable<Json>
           data_documento?: string | null
           id?: string
           link_documento?: string | null
@@ -6427,7 +7632,7 @@ export type Database = {
           competencia_id?: string
           created_at?: string
           created_by?: string | null
-          dados?: Json
+          dados?: NonNullable<Json>
           data_documento?: string | null
           id?: string
           link_documento?: string | null
@@ -6483,6 +7688,7 @@ export type Database = {
           updated_at: string
           valor_alocado: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -6532,6 +7738,7 @@ export type Database = {
           numero_sei: string
           valor_anulado: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -6574,6 +7781,7 @@ export type Database = {
           observacao: string | null
           origem_vinculo: string
         }
+        ComputedFields: never
         Insert: {
           competencia: string
           created_at?: string
@@ -6620,6 +7828,7 @@ export type Database = {
           slot: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assinado_em?: string
           assinado_por?: string | null
@@ -6697,6 +7906,7 @@ export type Database = {
           valor_solicitado: number | null
           valor_total: number | null
         }
+        ComputedFields: never
         Insert: {
           ano: number
           cr_dotacao?: string | null
@@ -6801,6 +8011,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           codigo: string
@@ -6849,6 +8060,7 @@ export type Database = {
           processo_sei_numero: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assunto?: string
           competencia_id: string
@@ -6912,6 +8124,7 @@ export type Database = {
           updated_at: string
           valor_pago: number | null
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           comprovante_sei_link?: string | null
@@ -6979,6 +8192,7 @@ export type Database = {
           valor_municipal: number | null
           valor_pago: number
         }
+        ComputedFields: never
         Insert: {
           competencia_id: string
           config_origem_id?: string | null
@@ -7061,6 +8275,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           cr_dotacao?: string | null
@@ -7123,6 +8338,7 @@ export type Database = {
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ano: number
           ativo?: boolean
@@ -7178,6 +8394,7 @@ export type Database = {
           subempenho_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assinado_em?: string
           assinante_nome: string
@@ -7252,6 +8469,7 @@ export type Database = {
           updated_at: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           alocacao_id: string
           created_at?: string
@@ -7333,6 +8551,7 @@ export type Database = {
           justificativa: string | null
           lancamento_id: string
         }
+        ComputedFields: never
         Insert: {
           autor_id?: string | null
           autor_nome?: string | null
@@ -7368,6 +8587,7 @@ export type Database = {
           updated_at: string
           valor: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           descricao?: string | null
@@ -7392,6 +8612,7 @@ export type Database = {
           parametro_nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_limite_mensal?: number | null
@@ -7429,6 +8650,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string | null
         }
+        ComputedFields: never
         Insert: {
           convenio_id: string
           created_at?: string
@@ -7478,6 +8700,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -7494,69 +8717,601 @@ export type Database = {
       }
     }
     Views: {
-      emenda_l3b_recuperacao_painel: {
-        Row: { subempenho_id: string; emenda_id: string; lancamento_id: string; historico: boolean; legado: boolean; conciliado: boolean; quantidade_parcelas: number; valor_programado: number; valor_pago_bruto: number; valor_pago_liquido: number; valor_devolvido: number; valor_estornado: number; parcelas_pendentes: number; apto: boolean }
+      emenda_f_competencias_painel: {
+        Row: {
+          competencia: string | null
+          competencia_id: string | null
+          compromissos_novos: number | null
+          declarada_sem_execucao: boolean | null
+          documentos_legados: number | null
+          documentos_legados_pendentes: number | null
+          documentos_novos_pendentes: number | null
+          emenda_id: string | null
+          encerramento_link_sei: string | null
+          encerramento_numero_sei: string | null
+          lancamento_id: string | null
+          liberado_legado: number | null
+          pago_legado: number | null
+          pago_liquido_novo: number | null
+          parcela_convenio: number | null
+          situacao_competencia: string | null
+          subempenhos_ativos: number | null
+          subempenhos_confirmados: number | null
+          subempenhos_nao_conciliados: number | null
+          subempenhos_pendentes: number | null
+          valor_distribuido: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_lancamento_meses_competencia_id_emenda_id_fkey"
+            columns: ["competencia_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_competencias"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamento_meses_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_f_emenda_painel: {
+        Row: {
+          competencias_pendentes: number | null
+          compromissos_financeiros: number | null
+          emenda_id: string | null
+          lancamentos_sem_ne: number | null
+          nes_conciliadas: number | null
+          nes_pendentes: number | null
+          nes_total: number | null
+          numero_emenda: string | null
+          pago_liquido: number | null
+          saldo_pagamentos_pendente: number | null
+          saldo_por_anular: number | null
+          subempenhos_nao_conciliados: number | null
+          totalmente_conciliada: boolean | null
+          valor_total_anulado: number | null
+          valor_total_ne: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      emenda_f_ne_painel: {
+        Row: {
+          anulacao_documental_pendente: boolean | null
+          competencias_executadas: number | null
+          competencias_pendentes: number | null
+          competencias_sem_execucao: number | null
+          compromissos_novos: number | null
+          conciliacao_link_sei: string | null
+          conciliacao_numero_sei: string | null
+          conciliacao_vigente_id: string | null
+          conciliada: boolean | null
+          distribuido_competencias: number | null
+          documentos_pendentes: number | null
+          emenda_id: string | null
+          exercicio_ne: number | null
+          fase_i_ativa: boolean | null
+          lancamento_id: string | null
+          liberacoes_legadas: number | null
+          modelo_financeiro: string | null
+          ne_documental_pendente: boolean | null
+          ne_liquida: number | null
+          numero_ne: string | null
+          pago_legado: number | null
+          pago_liquido_novo: number | null
+          pronta_conciliar: boolean | null
+          saldo_a_anular_fechamento: number | null
+          saldo_de_pagamentos_pendentes: number | null
+          saldo_disponivel_anular: number | null
+          solicitacao_id: string | null
+          status_ne: string | null
+          subempenhos_confirmados_valor: number | null
+          subempenhos_nao_conciliados: number | null
+          subempenhos_pendentes: number | null
+          total_anulado: number | null
+          total_competencias: number | null
+          valor_ne_emitida: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emenda_h_legado_conferencia: {
+        Row: {
+          competencia_id: string | null
+          contexto: string | null
+          elegivel_conversao_automatica: boolean | null
+          emenda_id: string | null
+          lancamento_id: string | null
+          link_sei: string | null
+          numero_sei: string | null
+          orientacao: string | null
+          origem: string | null
+          origem_id: string | null
+          situacao_evidencia: string | null
+          tem_ato_financeiro: boolean | null
+          tem_relacao_original: boolean | null
+          valor_referencia: number | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       emenda_l3_cancelamentos_painel: {
-        Row: { id: string; emenda_id: string; subempenho_id: string; tipo: string; motivo: string; numero_sei: string; link_sei: string; data_documento: string; valor_anterior: number; valor_substituto: number | null; substituicao_chave: string | null; snapshot_anterior: Json; registrado_por: string; registrado_em: string; substituto_id: string | null; substituto_sequencia: number | null }
-        Relationships: []
-      }
-      emenda_subempenho_documentos_painel: {
         Row: {
-          revisao_documental: number | null
-          revisao_de_concluida: boolean | null
-          reconferencia_pendente: boolean | null
-          assinaturas_conferidas: number | null
-          concluido_em: string | null
-          conclusao_id: string | null
-          confirmado_em: string | null
           data_documento: string | null
-          data_encaminhamento: string | null
-          destino_encaminhamento: string | null
           emenda_id: string | null
-          encaminhamento_id: string | null
-          encaminhamento_link_sei: string | null
-          encaminhamento_numero_sei: string | null
-          exige_encaminhamento: boolean | null
-          grupos_obrigatorios: string[] | null
-          grupos_pendentes: string[] | null
           id: string | null
           link_sei: string | null
-          matriz_versao: number | null
+          motivo: string | null
           numero_sei: string | null
-          politica_id: string | null
-          referencia_sei: string | null
           registrado_em: string | null
-          status_documental: string | null
-          status_resultante: string | null
+          registrado_por: string | null
+          snapshot_anterior: Json | null
           subempenho_id: string | null
+          substituicao_chave: string | null
+          substituto_id: string | null
+          substituto_sequencia: number | null
           tipo: string | null
-          valor_documentado: number | null
+          valor_anterior: number | null
+          valor_substituto: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_subempenho_cancelament_emenda_id_substituicao_chave_fkey"
+            columns: ["emenda_id", "substituicao_chave"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["emenda_id", "chave_idempotencia"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_cancelamentos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_cancelamentos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_subempenho_cancelamentos_subempenho_id_emenda_id_fkey"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+        ]
       }
-      emenda_subempenho_resumo: {
+      emenda_l3b_recuperacao_painel: {
         Row: {
+          apto: boolean | null
+          conciliado: boolean | null
+          emenda_id: string | null
+          historico: boolean | null
+          lancamento_id: string | null
+          legado: boolean | null
+          parcelas_pendentes: number | null
+          quantidade_parcelas: number | null
+          subempenho_id: string | null
+          valor_devolvido: number | null
+          valor_estornado: number | null
+          valor_pago_bruto: number | null
+          valor_pago_liquido: number | null
+          valor_programado: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_l4_conciliacoes_vigentes: {
+        Row: {
+          competencia_total: number | null
+          competencias_sem_execucao: number | null
+          conferido_em: string | null
+          conferido_por: string | null
+          emenda_id: string | null
+          id: string | null
+          lancamento_id: string | null
+          link_sei: string | null
+          modelo_financeiro: string | null
+          numero_sei: string | null
+          solicitacao_id: string | null
+          total_anulado: number | null
+          total_comprometido: number | null
+          total_distribuido: number | null
+          total_liberado: number | null
+          total_pago: number | null
+          total_pago_liquido: number | null
+          valor_ne: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          competencia_total?: number | null
+          competencias_sem_execucao?: number | null
+          conferido_em?: string | null
+          conferido_por?: string | null
+          emenda_id?: string | null
+          id?: string | null
+          lancamento_id?: string | null
+          link_sei?: string | null
+          modelo_financeiro?: string | null
+          numero_sei?: string | null
+          solicitacao_id?: string | null
+          total_anulado?: number | null
+          total_comprometido?: number | null
+          total_distribuido?: number | null
+          total_liberado?: number | null
+          total_pago?: number | null
+          total_pago_liquido?: number | null
+          valor_ne?: number | null
+        }
+        Update: {
+          competencia_total?: number | null
+          competencias_sem_execucao?: number | null
+          conferido_em?: string | null
+          conferido_por?: string | null
+          emenda_id?: string | null
+          id?: string | null
+          lancamento_id?: string | null
+          link_sei?: string | null
+          modelo_financeiro?: string | null
+          numero_sei?: string | null
+          solicitacao_id?: string | null
+          total_anulado?: number | null
+          total_comprometido?: number | null
+          total_distribuido?: number | null
+          total_liberado?: number | null
+          total_pago?: number | null
+          total_pago_liquido?: number | null
+          valor_ne?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_lancamento_id_emenda_id_fkey"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["solicitacao_id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_conciliacoes_ne_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["solicitacao_id"]
+          },
+        ]
+      }
+      emenda_ne_competencias_painel: {
+        Row: {
+          atualizado_em: string | null
+          competencia: string | null
+          competencia_id: string | null
+          comprometido_competencia: number | null
+          emenda_id: string | null
+          exercicio_ne: number | null
+          id: string | null
+          lancamento_id: string | null
+          motivo_revisao: string | null
+          numero_ne: string | null
+          ordem: number | null
+          parcela_convenio: number | null
+          registrado_em: string | null
+          saldo_competencia: number | null
+          solicitacao_id: string | null
+          solicitado_pendente: number | null
+          status: string | null
+          subempenhado_confirmado: number | null
+          valor_alocado: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_ne_comp_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_lancamento_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_mes_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_mes_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_ne_comp_ne_fk"
+            columns: ["solicitacao_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id", "emenda_id"]
+          },
+        ]
+      }
+      emenda_ne_painel: {
+        Row: {
+          competencias_distribuidas: number | null
+          competencias_previstas: number | null
+          compromissos_novos: number | null
           emenda_id: string | null
           exercicio_ne: number | null
           lancamento_id: string | null
+          liberacoes_legadas: number | null
           modelo_financeiro: string | null
+          ne_liquida: number | null
           numero_ne: string | null
-          quantidade_subempenhos: number | null
+          pagamentos_vinculados: number | null
+          periodicidade: string | null
+          saldo_a_distribuir: number | null
           saldo_ne_a_comprometer: number | null
           solicitacao_id: string | null
-          status_lancamento: string | null
+          status_ne: string | null
           total_anulado: number | null
-          total_comprometido_novo: number | null
-          total_liberado_legado: number | null
-          total_pago_vinculado: number | null
           total_solicitado_pendente: number | null
-          total_subempenhado_confirmado: number | null
+          total_subempenhado: number | null
+          valor_distribuido: number | null
           valor_ne_emitida: number | null
-          valor_solicitado_ne: number | null
+          valor_solicitado: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       emenda_pagamento_parcelas_painel: {
         Row: {
@@ -7596,7 +9351,44 @@ export type Database = {
           valor_subempenhado: number | null
           versao_programacao: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_pag_parc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_pag_parc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_pag_parc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_competencia_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_competencia_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+        ]
       }
       emenda_pagamento_subempenhos_painel: {
         Row: {
@@ -7625,161 +9417,188 @@ export type Database = {
           valor_solicitado: number | null
           valor_subempenhado: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_sub_competencia_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_competencias_painel"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_competencia_fk"
+            columns: ["lancamento_id", "competencia_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamento_meses"
+            referencedColumns: ["lancamento_id", "competencia_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_emenda_fk"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_lancamentos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_ne_painel"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_lancamento_emenda_fk"
+            columns: ["lancamento_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_resumo"
+            referencedColumns: ["lancamento_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_ne_fk"
+            columns: ["solicitacao_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_solicitacoes"
+            referencedColumns: ["id", "emenda_id"]
+          },
+        ]
       }
-      emenda_f_competencias_painel: {
+      emenda_subempenho_documentos_painel: {
         Row: {
-          competencia: string | null
-          competencia_id: string | null
-          compromissos_novos: number | null
-          declarada_sem_execucao: boolean | null
-          documentos_legados: number | null
-          documentos_legados_pendentes: number | null
-          documentos_novos_pendentes: number | null
+          assinaturas_conferidas: number | null
+          concluido_em: string | null
+          conclusao_id: string | null
+          confirmado_em: string | null
+          data_documento: string | null
+          data_encaminhamento: string | null
+          destino_encaminhamento: string | null
           emenda_id: string | null
-          encerramento_link_sei: string | null
-          encerramento_numero_sei: string | null
-          lancamento_id: string | null
-          liberado_legado: number | null
-          pago_legado: number | null
-          pago_liquido_novo: number | null
-          parcela_convenio: number | null
-          situacao_competencia: string | null
-          subempenhos_ativos: number | null
-          subempenhos_confirmados: number | null
-          subempenhos_nao_conciliados: number | null
-          subempenhos_pendentes: number | null
-          valor_distribuido: number | null
-        }
-        Relationships: []
-      }
-      emenda_f_ne_painel: {
-        Row: {
-          conciliacao_vigente_id: string | null
-          anulacao_documental_pendente: boolean | null
-          competencias_executadas: number | null
-          competencias_pendentes: number | null
-          competencias_sem_execucao: number | null
-          compromissos_novos: number | null
-          conciliacao_link_sei: string | null
-          conciliacao_numero_sei: string | null
-          conciliada: boolean | null
-          distribuido_competencias: number | null
-          documentos_pendentes: number | null
-          emenda_id: string | null
-          exercicio_ne: number | null
-          lancamento_id: string | null
-          liberacoes_legadas: number | null
-          modelo_financeiro: string | null
-          ne_documental_pendente: boolean | null
-          ne_liquida: number | null
-          numero_ne: string | null
-          pago_legado: number | null
-          pago_liquido_novo: number | null
-          pronta_conciliar: boolean | null
-          saldo_a_anular_fechamento: number | null
-          saldo_de_pagamentos_pendentes: number | null
-          saldo_disponivel_anular: number | null
-          solicitacao_id: string | null
-          status_ne: string | null
-          subempenhos_confirmados_valor: number | null
-          subempenhos_nao_conciliados: number | null
-          subempenhos_pendentes: number | null
-          total_anulado: number | null
-          total_competencias: number | null
-          valor_ne_emitida: number | null
-        }
-        Relationships: []
-      }
-      emenda_f_emenda_painel: {
-        Row: {
-          competencias_pendentes: number | null
-          compromissos_financeiros: number | null
-          emenda_id: string | null
-          nes_conciliadas: number | null
-          nes_pendentes: number | null
-          lancamentos_sem_ne: number | null
-          nes_total: number | null
-          numero_emenda: string | null
-          pago_liquido: number | null
-          saldo_pagamentos_pendente: number | null
-          saldo_por_anular: number | null
-          subempenhos_nao_conciliados: number | null
-          totalmente_conciliada: boolean | null
-          valor_total_anulado: number | null
-          valor_total_ne: number | null
-        }
-        Relationships: []
-      }
-      emenda_h_legado_conferencia: {
-        Row: {
-          emenda_id: string | null
-          lancamento_id: string | null
-          competencia_id: string | null
-          origem_id: string | null
-          origem: string | null
-          contexto: string | null
-          valor_referencia: number | null
-          numero_sei: string | null
-          link_sei: string | null
-          tem_ato_financeiro: boolean | null
-          tem_relacao_original: boolean | null
-          situacao_evidencia: string | null
-          orientacao: string | null
-          elegivel_conversao_automatica: boolean | null
-        }
-        Relationships: []
-      }
-      emenda_ne_competencias_painel: {
-        Row: {
-          atualizado_em: string | null
-          competencia: string | null
-          competencia_id: string | null
-          comprometido_competencia: number | null
-          emenda_id: string | null
-          exercicio_ne: number | null
+          encaminhamento_id: string | null
+          encaminhamento_link_sei: string | null
+          encaminhamento_numero_sei: string | null
+          exige_encaminhamento: boolean | null
+          grupos_obrigatorios: string[] | null
+          grupos_pendentes: string[] | null
           id: string | null
-          lancamento_id: string | null
-          motivo_revisao: string | null
-          numero_ne: string | null
-          ordem: number | null
-          parcela_convenio: number | null
+          link_sei: string | null
+          matriz_versao: number | null
+          numero_sei: string | null
+          politica_id: string | null
+          reconferencia_pendente: boolean | null
+          referencia_sei: string | null
           registrado_em: string | null
-          saldo_competencia: number | null
-          solicitacao_id: string | null
-          solicitado_pendente: number | null
-          status: string | null
-          subempenhado_confirmado: number | null
-          valor_alocado: number | null
+          revisao_de_concluida: boolean | null
+          revisao_documental: number | null
+          status_documental: string | null
+          status_resultante: string | null
+          subempenho_id: string | null
+          tipo: string | null
+          valor_documentado: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_sub_doc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_l3b_recuperacao_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_doc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_pagamento_subempenhos_painel"
+            referencedColumns: ["subempenho_id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_doc_sub_fk"
+            columns: ["subempenho_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenhos"
+            referencedColumns: ["id", "emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_sub_documento_politica_fk"
+            columns: ["politica_id", "emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_subempenho_matrizes"
+            referencedColumns: ["id", "emenda_id"]
+          },
+        ]
       }
-      emenda_ne_painel: {
+      emenda_subempenho_resumo: {
         Row: {
-          competencias_distribuidas: number | null
-          competencias_previstas: number | null
-          compromissos_novos: number | null
           emenda_id: string | null
           exercicio_ne: number | null
           lancamento_id: string | null
-          liberacoes_legadas: number | null
           modelo_financeiro: string | null
-          ne_liquida: number | null
           numero_ne: string | null
-          pagamentos_vinculados: number | null
-          periodicidade: string | null
-          saldo_a_distribuir: number | null
+          quantidade_subempenhos: number | null
           saldo_ne_a_comprometer: number | null
           solicitacao_id: string | null
-          status_ne: string | null
+          status_lancamento: string | null
           total_anulado: number | null
+          total_comprometido_novo: number | null
+          total_liberado_legado: number | null
+          total_pago_vinculado: number | null
           total_solicitado_pendente: number | null
-          total_subempenhado: number | null
-          valor_distribuido: number | null
+          total_subempenhado_confirmado: number | null
           valor_ne_emitida: number | null
-          valor_solicitado: number | null
+          valor_solicitado_ne: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emenda_f_emenda_painel"
+            referencedColumns: ["emenda_id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emenda_lancamentos_emenda_id_fkey"
+            columns: ["emenda_id"]
+            isOneToOne: false
+            referencedRelation: "emendas_resumo"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       emendas_resumo: {
         Row: {
@@ -7796,6 +9615,7 @@ export type Database = {
           valor_rendimento: number | null
           valor_reservado: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "emendas_prestador_id_fkey"
@@ -7806,10 +9626,35 @@ export type Database = {
           },
         ]
       }
+      piso_ne_compartilhadas: {
+        Row: {
+          competencia_anulacao_id: string | null
+          competencias: string[] | null
+          numero: string | null
+          origem_id: string | null
+          prestador_id: string | null
+          qtd_vinculos: number | null
+          saldo_bruto: number | null
+          saldo_disponivel: number | null
+          total_anulado: number | null
+          total_subempenhado: number | null
+          valor_empenhado: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "piso_participantes_prestador_id_fkey"
+            columns: ["prestador_id"]
+            isOneToOne: false
+            referencedRelation: "prestadores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       aplicar_retencao_logs: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           logs_removidos: number
           notificacoes_removidas: number
@@ -8039,7 +9884,7 @@ export type Database = {
         Returns: string
       }
       ec_listar_lancamentos_disponiveis: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cnes_sugerido: string
           competencia: string
@@ -8054,7 +9899,7 @@ export type Database = {
         }[]
       }
       ec_listar_parcelas_encontro: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cnes_institucional: string
           competencia: string
@@ -8137,131 +9982,6 @@ export type Database = {
           p_lancamento: string
         }
         Returns: undefined
-      }
-      emenda_sub_matriz_padrao_homologar: {
-        Args: {
-          p_emenda: string
-          p_numero_sei: string
-          p_link_sei: string
-          p_justificativa: string
-        }
-        Returns: number
-      }
-      emenda_sub_matriz_homologar: {
-        Args: {
-          p_emenda: string
-          p_tipo: string
-          p_grupos: string[]
-          p_exige_encaminhamento: boolean
-          p_destino: string | null
-          p_numero_sei: string
-          p_link_sei: string
-          p_justificativa: string
-        }
-        Returns: string
-      }
-      emenda_subempenho_assinar: {
-        Args: {
-          p_documento: string
-          p_grupo: string
-          p_signatario: string
-          p_cargo: string
-          p_numero_sei: string
-          p_link_sei: string
-          p_data: string
-        }
-        Returns: string
-      }
-      emenda_subempenho_encaminhar: {
-        Args: {
-          p_documento: string
-          p_numero_sei: string
-          p_link_sei: string
-          p_data: string
-        }
-        Returns: string
-      }
-      emenda_subempenho_concluir_etapa: {
-        Args: { p_subempenho: string; p_tipo: string }
-        Returns: boolean
-      }
-      emenda_pag_parcela_criar: {
-        Args: { p_subempenho: string; p_chave: string }
-        Returns: string
-      }
-      emenda_pag_programar: {
-        Args: { p_parcela: string; p_valor: number; p_data_prevista: string; p_numero_sei: string; p_link_sei: string; p_data_documento: string; p_motivo: string | null; p_chave: string }
-        Returns: string
-      }
-      emenda_pag_comprovar: {
-        Args: { p_parcela: string; p_valor: number; p_data_pagamento: string; p_numero_sei: string; p_link_sei: string; p_data_documento: string; p_chave: string }
-        Returns: string
-      }
-      emenda_pag_ajustar: {
-        Args: { p_comprovante: string; p_tipo: string; p_valor: number; p_data_evento: string; p_numero_sei: string; p_link_sei: string; p_data_documento: string; p_motivo: string; p_chave: string }
-        Returns: string
-      }
-      emenda_pag_retificar: {
-        Args: { p_programacao: string | null; p_comprovante: string | null; p_ajuste: string | null; p_numero_sei: string; p_link_sei: string; p_data_documento: string; p_motivo: string; p_chave: string }
-        Returns: string
-      }
-      emenda_pag_conciliar: {
-        Args: { p_subempenho: string; p_evento: string; p_numero_sei: string; p_link_sei: string; p_data_evento: string; p_motivo: string; p_chave: string }
-        Returns: string
-      }
-      emenda_subempenho_cancelar_rascunho: {
-        Args: { p_motivo: string; p_subempenho: string }
-        Returns: boolean
-      }
-      emenda_subempenho_criar: {
-        Args: {
-          p_chave: string
-          p_competencia: string
-          p_lancamento: string
-          p_valor_solicitado: number
-        }
-        Returns: string
-      }
-      emenda_k_matriz_institucional_homologar: { Args: { p_numero_sei: string; p_link_sei: string; p_justificativa: string }; Returns: number }
-      emenda_n_execucao_v2: { Args: {p_emenda:string}; Returns: Json }
-      emenda_n_dashboard_v2: { Args: {p_emendas:string[]}; Returns: Json }
-      emenda_n_lancamento_v2: { Args: {p_emenda:string;p_lancamento:string}; Returns: Json }
-      emenda_n_cadeia_v2: { Args: {p_emenda:string;p_lancamento:string}; Returns: Json }
-      emenda_n_detalhe_v2: { Args: {p_emenda:string}; Returns: Json }
-      emenda_n_historico_paginado: { Args: {p_emenda:string;p_lancamento:string|null;p_antes_em:string|null;p_antes_id:string|null;p_limite:number}; Returns: Database["public"]["Tables"]["emenda_historico"]["Row"][] }
-      emenda_l4_reabrir_ne: { Args: { p_conciliacao: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_confirmado: boolean; p_chave: string }; Returns: string }
-      emenda_l3b_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
-      emenda_l3_cancelar_formal: { Args: { p_subempenho: string; p_motivo: string; p_numero: string; p_link: string; p_data: string; p_valor_substituto: number | null; p_confirmado: boolean; p_chave: string }; Returns: string }
-      emenda_l_revisar_concluida: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
-      emenda_l_substituir_documento: { Args: { p_documento: string; p_numero: string; p_link: string; p_data: string; p_motivo: string; p_referencia_sei: string; p_referencia_link: string; p_confirmado: boolean; p_chave: string }; Returns: string }
-      emenda_l_concluir_documento: { Args: { p_documento: string }; Returns: boolean }
-      emenda_l_retificar_link: { Args: { p_documento: string; p_versao_esperada: number; p_link_novo: string; p_motivo: string; p_numero_sei: string; p_data_documento: string; p_mesmo_documento: boolean; p_chave: string }; Returns: string }
-      emenda_k_rascunho_salvar: { Args: { p_subempenho: string; p_tipo: string; p_versao: number; p_campos: Json }; Returns: number }
-      emenda_k_documentar_rascunho: { Args: { p_subempenho: string; p_tipo: string; p_versao: number }; Returns: string }
-      emenda_k_confirmar_envio: { Args: { p_documento: string; p_numero_sei: string; p_link_sei: string; p_data: string }; Returns: boolean }
-      emenda_subempenho_documentar: {
-        Args: {
-          p_data: string
-          p_link: string
-          p_numero: string
-          p_subempenho: string
-          p_tipo: string
-          p_valor_aviso?: number | null
-        }
-        Returns: string
-      }
-      emenda_ne_competencia_cancelar: {
-        Args: { p_distribuicao: string; p_motivo: string }
-        Returns: boolean
-      }
-      emenda_ne_competencia_definir: {
-        Args: {
-          p_competencia: string
-          p_justificativa?: string | null
-          p_lancamento: string
-          p_valor: number
-        }
-        Returns: string
       }
       emenda_abrir_competencia: {
         Args: { p_competencia: string; p_emenda: string }
@@ -8417,6 +10137,334 @@ export type Database = {
         Args: { p_lancamento: string }
         Returns: boolean
       }
+      emenda_k_confirmar_envio: {
+        Args: {
+          p_data: string
+          p_documento: string
+          p_link_sei: string
+          p_numero_sei: string
+        }
+        Returns: boolean
+      }
+      emenda_k_documentar_rascunho: {
+        Args: { p_subempenho: string; p_tipo: string; p_versao: number }
+        Returns: string
+      }
+      emenda_k_matriz_institucional_homologar: {
+        Args: {
+          p_justificativa: string
+          p_link_sei: string
+          p_numero_sei: string
+        }
+        Returns: number
+      }
+      emenda_k_rascunho_salvar: {
+        Args: {
+          p_campos: Json
+          p_subempenho: string
+          p_tipo: string
+          p_versao: number
+        }
+        Returns: number
+      }
+      emenda_k_resolver_matriz: {
+        Args: { p_emenda: string; p_tipo: string }
+        Returns: {
+          ativa: boolean
+          destino_encaminhamento: string | null
+          emenda_id: string
+          exige_encaminhamento: boolean
+          grupos_obrigatorios: string[]
+          grupos_opcionais: string[]
+          homologada_em: string
+          homologada_por: string
+          id: string
+          justificativa: string
+          politica_institucional_id: string | null
+          referencia_link_sei: string
+          referencia_sei: string
+          tipo: string
+          versao: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "emenda_subempenho_matrizes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      emenda_l_concluir_documento: {
+        Args: { p_documento: string }
+        Returns: boolean
+      }
+      emenda_l_concluir_interno: {
+        Args: {
+          p_documento_esperado: string
+          p_subempenho: string
+          p_tipo: string
+        }
+        Returns: boolean
+      }
+      emenda_l_retificar_link: {
+        Args: {
+          p_chave: string
+          p_data_documento: string
+          p_documento: string
+          p_link_novo: string
+          p_mesmo_documento: boolean
+          p_motivo: string
+          p_numero_sei: string
+          p_versao_esperada: number
+        }
+        Returns: string
+      }
+      emenda_l_revisar_concluida: {
+        Args: {
+          p_chave: string
+          p_confirmado: boolean
+          p_data: string
+          p_documento: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+          p_referencia_link: string
+          p_referencia_sei: string
+        }
+        Returns: string
+      }
+      emenda_l_revisar_interno: {
+        Args: {
+          p_chave: string
+          p_concluida: boolean
+          p_confirmado: boolean
+          p_data: string
+          p_documento: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+          p_referencia_link: string
+          p_referencia_sei: string
+        }
+        Returns: string
+      }
+      emenda_l_substituir_documento: {
+        Args: {
+          p_chave: string
+          p_confirmado: boolean
+          p_data: string
+          p_documento: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+          p_referencia_link: string
+          p_referencia_sei: string
+        }
+        Returns: string
+      }
+      emenda_l2b_pendente: { Args: { p_lancamento: string }; Returns: string }
+      emenda_l3_cancelar_formal: {
+        Args: {
+          p_chave: string
+          p_confirmado: boolean
+          p_data: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+          p_subempenho: string
+          p_valor_substituto: number
+        }
+        Returns: string
+      }
+      emenda_l3_tem_pagamentos: { Args: { p_sub: string }; Returns: boolean }
+      emenda_l3_validar_cancelamento: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["emenda_subempenhos"]["Row"],
+            Database["public"]["Tables"]["emenda_subempenhos"]["ComputedFields"]
+          >
+          n: Omit<
+            Database["public"]["Tables"]["emenda_subempenhos"]["Row"],
+            Database["public"]["Tables"]["emenda_subempenhos"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      emenda_l3b_cancelar_formal: {
+        Args: {
+          p_chave: string
+          p_confirmado: boolean
+          p_data: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+          p_subempenho: string
+          p_valor_substituto: number
+        }
+        Returns: string
+      }
+      emenda_l3b_cancelar_interno: {
+        Args: {
+          p_chave: string
+          p_confirmado: boolean
+          p_data: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+          p_recuperacao: boolean
+          p_subempenho: string
+          p_valor_substituto: number
+        }
+        Returns: string
+      }
+      emenda_l3b_fotografia: { Args: { p_sub: string }; Returns: Json }
+      emenda_l3b_regularizado: { Args: { p_sub: string }; Returns: boolean }
+      emenda_l4_reabrir_ne: {
+        Args: {
+          p_chave: string
+          p_conciliacao: string
+          p_confirmado: boolean
+          p_data: string
+          p_link: string
+          p_motivo: string
+          p_numero: string
+        }
+        Returns: string
+      }
+      emenda_n_cadeia_v2: {
+        Args: { p_emenda: string; p_lancamento: string }
+        Returns: Json
+      }
+      emenda_n_dashboard_v2: { Args: { p_emendas: string[] }; Returns: Json }
+      emenda_n_detalhe_v2: { Args: { p_emenda: string }; Returns: Json }
+      emenda_n_execucao_v2: { Args: { p_emenda: string }; Returns: Json }
+      emenda_n_historico_paginado: {
+        Args: {
+          p_antes_em: string
+          p_antes_id: string
+          p_emenda: string
+          p_lancamento: string
+          p_limite: number
+        }
+        Returns: {
+          acao: string
+          anterior: Json | null
+          emenda_id: string
+          id: string
+          novo: Json | null
+          ocorrido_em: string
+          registro_id: string
+          tabela: string
+          usuario_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "emenda_historico"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      emenda_n_lancamento_v2: {
+        Args: { p_emenda: string; p_lancamento: string }
+        Returns: Json
+      }
+      emenda_ne_competencia_cancelar: {
+        Args: { p_distribuicao: string; p_motivo: string }
+        Returns: boolean
+      }
+      emenda_ne_competencia_definir: {
+        Args: {
+          p_competencia: string
+          p_justificativa?: string
+          p_lancamento: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      emenda_pag_ajustar: {
+        Args: {
+          p_chave: string
+          p_comprovante: string
+          p_data_documento: string
+          p_data_evento: string
+          p_link_sei: string
+          p_motivo: string
+          p_numero_sei: string
+          p_tipo: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      emenda_pag_comprovar: {
+        Args: {
+          p_chave: string
+          p_data_documento: string
+          p_data_pagamento: string
+          p_link_sei: string
+          p_numero_sei: string
+          p_parcela: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      emenda_pag_conciliado: {
+        Args: { p_subempenho: string }
+        Returns: boolean
+      }
+      emenda_pag_conciliar: {
+        Args: {
+          p_chave: string
+          p_data_evento: string
+          p_evento: string
+          p_link_sei: string
+          p_motivo: string
+          p_numero_sei: string
+          p_subempenho: string
+        }
+        Returns: string
+      }
+      emenda_pag_exigir_aberto: { Args: { p_sub: string }; Returns: undefined }
+      emenda_pag_pago_liquido_parcela: {
+        Args: { p_parcela: string }
+        Returns: number
+      }
+      emenda_pag_pago_liquido_sub: {
+        Args: { p_subempenho: string }
+        Returns: number
+      }
+      emenda_pag_parcela_criar: {
+        Args: { p_chave: string; p_subempenho: string }
+        Returns: string
+      }
+      emenda_pag_programar: {
+        Args: {
+          p_chave: string
+          p_data_documento: string
+          p_data_prevista: string
+          p_link_sei: string
+          p_motivo: string
+          p_numero_sei: string
+          p_parcela: string
+          p_valor: number
+        }
+        Returns: string
+      }
+      emenda_pag_retificar: {
+        Args: {
+          p_ajuste: string
+          p_chave: string
+          p_comprovante: string
+          p_data_documento: string
+          p_link_sei: string
+          p_motivo: string
+          p_numero_sei: string
+          p_programacao: string
+        }
+        Returns: string
+      }
+      emenda_pag_total_programado: {
+        Args: { p_ignorar_parcela?: string; p_subempenho: string }
+        Returns: number
+      }
       emenda_parecer_financeiro: {
         Args: { p_comentario: string; p_desfecho: string; p_lancamento: string }
         Returns: string
@@ -8521,6 +10569,77 @@ export type Database = {
         Args: { p_lancamento: string; p_papel: string; p_signatario: string }
         Returns: string
       }
+      emenda_sub_matriz_homologar: {
+        Args: {
+          p_destino: string
+          p_emenda: string
+          p_exige_encaminhamento: boolean
+          p_grupos: string[]
+          p_justificativa: string
+          p_link_sei: string
+          p_numero_sei: string
+          p_tipo: string
+        }
+        Returns: string
+      }
+      emenda_sub_matriz_padrao_homologar: {
+        Args: {
+          p_emenda: string
+          p_justificativa: string
+          p_link_sei: string
+          p_numero_sei: string
+        }
+        Returns: number
+      }
+      emenda_subempenho_assinar: {
+        Args: {
+          p_cargo: string
+          p_data: string
+          p_documento: string
+          p_grupo: string
+          p_link_sei: string
+          p_numero_sei: string
+          p_signatario: string
+        }
+        Returns: string
+      }
+      emenda_subempenho_cancelar_rascunho: {
+        Args: { p_motivo: string; p_subempenho: string }
+        Returns: boolean
+      }
+      emenda_subempenho_concluir_etapa: {
+        Args: { p_subempenho: string; p_tipo: string }
+        Returns: boolean
+      }
+      emenda_subempenho_criar: {
+        Args: {
+          p_chave: string
+          p_competencia: string
+          p_lancamento: string
+          p_valor_solicitado: number
+        }
+        Returns: string
+      }
+      emenda_subempenho_documentar: {
+        Args: {
+          p_data: string
+          p_link: string
+          p_numero: string
+          p_subempenho: string
+          p_tipo: string
+          p_valor_aviso?: number
+        }
+        Returns: string
+      }
+      emenda_subempenho_encaminhar: {
+        Args: {
+          p_data: string
+          p_documento: string
+          p_link_sei: string
+          p_numero_sei: string
+        }
+        Returns: string
+      }
       has_any_role: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
@@ -8544,6 +10663,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      piso_anulacao_envio_confirmado: {
+        Args: { p_documento: string }
+        Returns: boolean
+      }
+      piso_anulacao_quatro_assinaturas_ok: {
+        Args: { p_documento: string }
+        Returns: boolean
+      }
       piso_aplicar_memoria_13_cnes: {
         Args: {
           p_arquivo: string
@@ -8552,6 +10679,10 @@ export type Database = {
           p_linhas: Json
         }
         Returns: number
+      }
+      piso_chave_competencia_ne: {
+        Args: { p_competencia: string; p_exercicio: number; p_tipo: string }
+        Returns: string
       }
       piso_etapa_doc: { Args: { p_tipo: string }; Returns: number }
       piso_excluir_subempenho: {
@@ -8562,9 +10693,18 @@ export type Database = {
         Args: { p_comp: string; p_etapa: number }
         Returns: undefined
       }
+      piso_programacao_pagamento_pronta: {
+        Args: { p_competencia: string }
+        Returns: boolean
+      }
+      piso_saldo_anulavel_ne: { Args: { p_obrigacao: string }; Returns: number }
       piso_sincronizar_obrigacoes_conciliadas: {
         Args: { p_comp: string }
         Returns: undefined
+      }
+      piso_vincular_ne_compartilhada: {
+        Args: { p_origem: string; p_participante: string }
+        Returns: string
       }
       piso13_confirmar_calculo_cnes: {
         Args: { p_competencia: string }
@@ -8713,7 +10853,10 @@ export type Database = {
         Args: { p_comp: string }
         Returns: Json
       }
-      pvh_verificar_prazos_prestacao: { Args: never; Returns: number }
+      pvh_verificar_prazos_prestacao: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       registrar_assinatura_lote: {
         Args: {
           p_assinado_em: string
@@ -8728,7 +10871,10 @@ export type Database = {
         }
         Returns: Json
       }
-      verificar_prazos_prestacao: { Args: never; Returns: number }
+      verificar_prazos_prestacao: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "acp" | "aco"
