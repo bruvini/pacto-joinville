@@ -1,10 +1,11 @@
 name: Emendas Fase N — contratos de leitura
 on:
+  workflow_dispatch:
   pull_request:
-    paths: ['scripts/emendas-fase-n*.sql','.github/workflows/emendas-fase-n-sql.yml']
+    paths: ['scripts/emendas-fase-n*.sql','.github/workflows/emendas-fase-n-sql.yml','docs/EMENDAS_FASE_O_HOMOLOGACAO_INTEGRADA.md']
   push:
     branches: [main]
-    paths: ['scripts/emendas-fase-n*.sql','.github/workflows/emendas-fase-n-sql.yml']
+    paths: ['scripts/emendas-fase-n*.sql','.github/workflows/emendas-fase-n-sql.yml','docs/EMENDAS_FASE_O_HOMOLOGACAO_INTEGRADA.md']
 permissions:
   contents: read
 jobs:
