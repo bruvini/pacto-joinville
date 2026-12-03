@@ -1,0 +1,28 @@
+-- Banco descartável, não executar em produção.
+DO $$ BEGIN IF current_database()<>'pvh_programacao_fixture' THEN RAISE EXCEPTION 'Banco incorreto'; END IF; END $$;
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE TYPE public.app_role AS ENUM ('admin','acp','aco');
+CREATE TABLE public.fixture_roles (uid uuid PRIMARY KEY, papel public.app_role);
+CREATE FUNCTION public.has_any_role(uuid,public.app_role[]) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.fixture_roles WHERE uid=$1 AND papel=ANY($2)) $$;
+GRANT USAGE ON SCHEMA auth TO authenticated,anon,service_role;
+CREATE TABLE public.pvh_competencias(id uuid PRIMARY KEY,status text NOT NULL DEFAULT 'ativa',etapas_concluidas jsonb DEFAULT '{}',etapas_reconferir integer[] DEFAULT '{}',recurso_fms_data date,recurso_fms_valor numeric(16,2),recurso_fms_referencia text,recurso_fms_link text);
+CREATE TABLE public.pvh_participantes(id uuid PRIMARY KEY,competencia_id uuid REFERENCES public.pvh_competencias,valor_estadual numeric(16,2),valor_municipal numeric(16,2),valor_pago numeric(16,2) DEFAULT 0);
+CREATE TABLE public.pvh_pagamentos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),competencia_id uuid REFERENCES public.pvh_competencias,participante_id uuid REFERENCES public.pvh_participantes,programacao_sei_numero text,programacao_sei_link text,data_programacao date,comprovante_sei_numero text,comprovante_sei_link text,data_pagamento date,valor_pago numeric(16,2) CHECK (valor_pago>0));
+ALTER TABLE public.pvh_pagamentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pvh_participantes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pvh_competencias ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE ON public.pvh_pagamentos TO authenticated;
+GRANT SELECT,UPDATE ON public.pvh_participantes,public.pvh_competencias TO authenticated;
+CREATE POLICY fixture_pag_select ON public.pvh_pagamentos FOR SELECT TO authenticated USING(public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[]));
+CREATE POLICY fixture_pag_insert ON public.pvh_pagamentos FOR INSERT TO authenticated WITH CHECK(public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[]));
+CREATE POLICY fixture_pag_update ON public.pvh_pagamentos FOR UPDATE TO authenticated USING(public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[])) WITH CHECK(public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[]));
+CREATE POLICY fixture_part_select ON public.pvh_participantes FOR SELECT TO authenticated USING(public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[]));
+CREATE POLICY fixture_comp_select ON public.pvh_competencias FOR SELECT TO authenticated USING(public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[]));
+CREATE POLICY fixture_comp_update ON public.pvh_competencias FOR UPDATE TO authenticated USING(status<>'encerrada' AND public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[])) WITH CHECK(status<>'encerrada' AND public.has_any_role(auth.uid(),ARRAY['admin','acp','aco']::public.app_role[]));
+INSERT INTO public.fixture_roles VALUES ('00000000-0000-0000-0000-000000000001','acp'),('00000000-0000-0000-0000-000000000002','aco'),('00000000-0000-0000-0000-000000000003','admin');
+INSERT INTO public.pvh_competencias(id) VALUES('10000000-0000-0000-0000-000000000001');
+INSERT INTO public.pvh_participantes(id,competencia_id,valor_estadual,valor_municipal) VALUES('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',100,100);

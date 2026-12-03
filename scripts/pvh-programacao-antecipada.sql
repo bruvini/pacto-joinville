@@ -54,6 +54,9 @@ BEGIN
     END IF;
   END IF;
   IF NOT validar THEN RETURN NEW; END IF;
+  IF current_user IN ('anon','authenticated') THEN
+    RAISE EXCEPTION 'Conclua a Etapa 5 pela operação de conferência do PVH.' USING ERRCODE='42501';
+  END IF;
   IF (NEW.etapas_concluidas->>'2' IS DISTINCT FROM 'true'
     OR NEW.etapas_concluidas->>'3' IS DISTINCT FROM 'true'
     OR NEW.etapas_concluidas->>'4' IS DISTINCT FROM 'true'
