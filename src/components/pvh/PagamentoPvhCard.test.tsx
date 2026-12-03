@@ -33,6 +33,6 @@ it("programação antecipada mantém campos efetivos desabilitados", () => {
   const inputs = html.match(/<input\b[^>]*>/g) ?? [];
   const datas = inputs.filter(i=>i.includes('type="date"'));
   expect(datas).toHaveLength(2);
-  expect(datas[0]).not.toContain("disabled");
-  expect(datas[1]).toContain("disabled");
+  expect(datas[0]).not.toMatch(/\sdisabled(?:=""|\s|\/?>)/);
+  expect(datas[1]).toMatch(/\sdisabled(?:=""|\s|\/?>)/);
 });

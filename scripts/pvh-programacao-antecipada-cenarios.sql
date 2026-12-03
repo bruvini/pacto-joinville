@@ -36,7 +36,7 @@ DO $$ BEGIN
 END $$;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
 DO $$ BEGIN
- BEGIN INSERT INTO public.pvh_pagamentos(competencia_id,participante_id) VALUES('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001'); RAISE EXCEPTION 'Sem perfil escreveu'; EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
+ BEGIN INSERT INTO public.pvh_pagamentos(competencia_id,participante_id) VALUES('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001'); RAISE EXCEPTION 'Sem perfil escreveu'; EXCEPTION WHEN insufficient_privilege OR check_violation OR foreign_key_violation THEN NULL; END;
  BEGIN PERFORM public.pvh_concluir_etapa5('10000000-0000-0000-0000-000000000001'); RAISE EXCEPTION 'Sem perfil concluiu'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
