@@ -255,7 +255,7 @@ export function gerarRelatorioExecutivoPiso(
   ${secaoAtosMunicipaisDetalhadaPiso(fontesRelatorio)}
   <p class="note">${esc(parecerMunicipal)}</p>
   <h2>4. Crédito recebido no FMS</h2><table><tr><td>Data</td><td>${data(comp.credito_fms_data)}</td><td>Valor efetivamente creditado</td><td>${dinheiro(comp.credito_fms_valor)}</td></tr><tr><td>Informação SEI</td><td>${esc(comp.credito_fms_referencia)}<br>Número SEI: ${esc(numeroSeiCreditoPiso(comp))}</td><td>Link SEI</td><td>${linkCredito}</td></tr><tr><td>Transferido / diferença</td><td>${dinheiro(comp.valor_transferido)} / ${comp.credito_fms_valor==null || comp.valor_transferido==null ? "Não informado" : brl(Number(comp.credito_fms_valor)-Number(comp.valor_transferido))}</td><td>Justificativa</td><td>${esc(comp.justificativa_credito)}</td></tr></table>
-  <h2>4A. Conciliação Financeira da Assistência Complementar (controle complementar)</h2><p>A ausência de conciliação bancária não equivale a disponibilidade comprovada nem impede o encerramento operacional.</p>
+  <h2>4A. Conciliação Financeira da Assistência Complementar (controle complementar)</h2><p>${comp.portaria_conferencia?.bloqueio_financeiro ? "Competência excepcional: ausência de autorização financeira impede execução e encerramento." : "A ausência de conciliação bancária não equivale a disponibilidade comprovada nem impede o encerramento operacional."}</p>
   <p class="note">Situação: <b>${esc(situacaoAfc)}</b>. Fonte no âmbito do FMS: ${esc(contaFms?.identificacao)}.
   Data do extrato: ${data(contaFms?.data_saldo)}. Número SEI: ${esc(contaFms?.documento_sei)}.
   ${linkValido(contaFms?.documento_link)

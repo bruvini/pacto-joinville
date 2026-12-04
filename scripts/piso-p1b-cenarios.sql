@@ -21,8 +21,12 @@ DO $$ BEGIN
  BEGIN INSERT INTO public.piso_subempenhos VALUES('50000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',1); RAISE EXCEPTION 'Subempenho aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN INSERT INTO public.piso_afc_conciliacoes VALUES('50000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','excecao_autorizada'); RAISE EXCEPTION 'Exceção AFC aceita'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN DELETE FROM public.piso_arquivos; RAISE EXCEPTION 'PDF removido'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN DELETE FROM public.piso_obrigacoes; RAISE EXCEPTION 'Empenho histórico removido'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN DELETE FROM public.piso_competencias; RAISE EXCEPTION 'Competência removida'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN UPDATE public.piso_competencias SET status='encerrada'; RAISE EXCEPTION 'Encerramento aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
+INSERT INTO public.piso_arquivos VALUES ('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','portaria_gm',repeat('b',64),'application/pdf','retificacao.pdf','2026-12-05');
+DO $ BEGIN IF NOT EXISTS(SELECT 1 FROM public.piso_competencias WHERE 2=ANY(etapas_reconferir)) THEN RAISE EXCEPTION 'Novo PDF sem reconferência'; END IF; BEGIN UPDATE public.piso_competencias SET etapas_reconferir='{}'; RAISE EXCEPTION 'PDF antigo aceito'; EXCEPTION WHEN check_violation THEN NULL; END; END $;
 UPDATE public.piso_competencias SET portaria_gm_numero='retificação';
 DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.piso_competencias WHERE portaria_conferencia->>'situacao'='pendente' AND portaria_conferencia->>'bloqueio_financeiro'='true' AND 2=ANY(etapas_reconferir)) THEN RAISE EXCEPTION 'Reconferência perdida'; END IF;

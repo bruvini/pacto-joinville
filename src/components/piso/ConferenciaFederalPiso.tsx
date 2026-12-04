@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ausenciaConferidaPiso, camposFederais, pdfsPortariaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
+import { ausenciaConferidaPiso, conferenciaVigentePiso, camposFederais, pdfsPortariaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 export function ConferenciaFederalPiso({c, arquivos, canEdit, saveComp}: {
   c:any; arquivos:any[]; canEdit:boolean; saveComp:(campo:string,valor:any)=>Promise<boolean>;
 }) {
@@ -10,7 +10,7 @@ export function ConferenciaFederalPiso({c, arquivos, canEdit, saveComp}: {
   const pdf=pdfsPortariaPiso(arquivos)[0];
   const vigente=ausenciaConferidaPiso(c,arquivos);
   const atual=c.portaria_conferencia?.situacao;
-  const rotulo=vigente?"Município não relacionado — conferência registrada":atual==="localizado"?"Município localizado no anexo":"Conferência pendente";
+  const rotulo=vigente?"Município não relacionado — conferência registrada":atual==="localizado" && conferenciaVigentePiso(c,arquivos)?"Município localizado no anexo":"Conferência pendente";
   return <section className="space-y-2 rounded-lg border p-3">
     <h4 className="text-sm font-semibold">Situação de Joinville na publicação</h4>
     <p className="text-xs text-muted-foreground">{rotulo}</p>

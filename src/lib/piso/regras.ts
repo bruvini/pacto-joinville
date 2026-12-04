@@ -1,4 +1,4 @@
-import { ausenciaConferidaPiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
+import { ausenciaConferidaPiso, conferenciaVigentePiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
 import { memorandoEncaminhadoParaDestinatarios, unidadesDestinatariasMemorando } from "./encaminhamento-memorando";
 import { assinaturasAnulacaoCompletas, envioAnulacaoConfirmado } from "./anulacao-envio";
 import type { ConciliacaoAfcFms } from "./conciliacao-afc";
@@ -239,7 +239,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
         p.push("Informe um link oficial do DOU: publicação ou visualizador da Imprensa Nacional.");
       if (c.valor_apurado_investsus == null) p.push("Informe o valor apurado no InvestSUS.");
       if (ausenciaConferidaPiso(c, ctx.arquivos)) break;
-      if (c.portaria_conferencia?.situacao === "nao_relacionado" || c.portaria_conferencia?.situacao === "pendente") p.push("Reconferir a situação do município no PDF vigente.");
+      if (c.portaria_conferencia && !conferenciaVigentePiso(c,ctx.arquivos)) p.push("Reconferir a situação do município no PDF vigente.");
       if (c.valor_homologado == null) p.push("Informe o valor homologado.");
       if (
         c.valor_homologado != null &&
