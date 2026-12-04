@@ -395,6 +395,7 @@ BEGIN
    NEW.portaria_conferencia:=anterior || jsonb_build_object('situacao','pendente','invalidado_em',now());
    IF OLD.etapas_concluidas->>'2'='true' AND NOT (2=ANY(COALESCE(NEW.etapas_reconferir,'{}'::integer[]))) THEN NEW.etapas_reconferir:=array_append(COALESCE(NEW.etapas_reconferir,'{}'::integer[]),2); END IF;
  END IF;
+ bloqueio:=bloqueio OR COALESCE(NEW.portaria_conferencia->>'bloqueio_financeiro'='true',false);
  IF bloqueio AND NEW.id IS DISTINCT FROM OLD.id THEN RAISE EXCEPTION 'Identidade da competência excepcional protegida.' USING ERRCODE='23514'; END IF;
  IF bloqueio THEN
    cobertura:=public.piso_p4_cobertura(NEW);
@@ -434,7 +435,7 @@ CREATE OR REPLACE FUNCTION public.piso_derivar_valor_obrigacao()
 AS $function$
 DECLARE devido numeric; homologado numeric; total numeric; situacao text; comp uuid;
   pendentes integer; quantidade integer; outras integer; subs numeric; total_sub numeric; qtd_sub integer; pend_sub integer;
-  c public.piso_competencias%ROWTYPE; cobertura jsonb; limite numeric;
+  v_comp public.piso_competencias%ROWTYPE; cobertura jsonb; limite numeric;
   reconciliado boolean; mudou boolean; manutencao boolean := current_user IN ('postgres','supabase_admin');
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('piso_aloc:'||NEW.participante_id::text,0));
@@ -461,9 +462,9 @@ BEGIN
       RAISE EXCEPTION 'A NE não pode ser inferior ao subempenhado ou pago.' USING ERRCODE='23514';
     END IF;
   END IF;
-  SELECT * INTO c FROM public.piso_competencias WHERE id=comp FOR NO KEY UPDATE;
-  IF c.portaria_conferencia->>'bloqueio_financeiro'='true' THEN
-    cobertura:=public.piso_p4_cobertura(c);
+  SELECT * INTO v_comp FROM public.piso_competencias WHERE id=comp FOR NO KEY UPDATE;
+  IF v_comp.portaria_conferencia->>'bloqueio_financeiro'='true' THEN
+    cobertura:=public.piso_p4_cobertura(v_comp);
     limite:=(cobertura->'distribuicao'->NEW.participante_id::text->>'autorizado')::numeric;
     IF limite IS NULL OR cobertura->>'municipal_vigente' IS DISTINCT FROM 'true' OR cobertura->>'etapa4_vigente' IS DISTINCT FROM 'true' THEN
       NEW.valor_a_liquidar:=CASE WHEN TG_OP='UPDATE' THEN OLD.valor_a_liquidar ELSE NULL END;
@@ -526,7 +527,7 @@ CREATE OR REPLACE FUNCTION public.piso_validar_subempenho()
  SET search_path TO ''
 AS $function$
 DECLARE o record; soma numeric; total_instituicao numeric; total_homologado numeric; homologado numeric; pendentes integer; devido numeric; pid uuid; oid uuid; cid uuid; situacao text; origem record;
-  c public.piso_competencias%ROWTYPE; cobertura jsonb; excepcional boolean; limite numeric;
+  v_comp public.piso_competencias%ROWTYPE; cobertura jsonb; excepcional boolean; limite numeric;
 BEGIN
   pid:=CASE WHEN TG_OP='DELETE' THEN OLD.participante_id ELSE NEW.participante_id END;
   oid:=CASE WHEN TG_OP='DELETE' THEN OLD.obrigacao_id ELSE NEW.obrigacao_id END;
@@ -578,10 +579,10 @@ BEGIN
     RAISE EXCEPTION 'O subempenho não pode ser inferior ao pagamento já registrado.' USING ERRCODE='23514';
   END IF;
   IF NEW.valor IS NULL THEN RETURN NEW; END IF;
-  SELECT * INTO c FROM public.piso_competencias WHERE id=cid FOR NO KEY UPDATE;
-  excepcional:=c.portaria_conferencia->>'bloqueio_financeiro'='true';
+  SELECT * INTO v_comp FROM public.piso_competencias WHERE id=cid FOR NO KEY UPDATE;
+  excepcional:=v_comp.portaria_conferencia->>'bloqueio_financeiro'='true';
   IF excepcional THEN
-    cobertura:=public.piso_p4_cobertura(c);
+    cobertura:=public.piso_p4_cobertura(v_comp);
     limite:=(cobertura->'distribuicao'->pid::text->>'autorizado')::numeric;
     IF limite IS NULL OR limite<=0 OR cobertura->>'municipal_vigente' IS DISTINCT FROM 'true' OR cobertura->>'etapa4_vigente' IS DISTINCT FROM 'true' OR o.valor_empenhado IS NULL THEN RAISE EXCEPTION 'Confira a cobertura autorizada e a NE.' USING ERRCODE='23514'; END IF;
     devido:=limite;
