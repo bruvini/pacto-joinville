@@ -104,8 +104,8 @@ BEGIN
  IF TG_TABLE_NAME='piso_participantes' THEN
    IF TG_OP='UPDATE' AND NEW.competencia_id IS NOT DISTINCT FROM OLD.competencia_id THEN RETURN NEW; END IF;
    -- Não permitir movimentação/exclusão que remova obrigações do escopo protegido.
-   PERFORM 1 FROM public.piso_competencias c WHERE c.id=OLD.competencia_id OR (TG_OP='UPDATE' AND c.id=NEW.competencia_id) ORDER BY c.id FOR NO KEY UPDATE;
-   IF EXISTS(SELECT 1 FROM public.piso_competencias c WHERE (c.id=OLD.competencia_id OR (TG_OP='UPDATE' AND c.id=NEW.competencia_id)) AND c.portaria_conferencia->>'bloqueio_financeiro'='true') THEN RAISE EXCEPTION 'Preserve o vínculo institucional da competência excepcional.' USING ERRCODE='23514'; END IF;
+   PERFORM 1 FROM public.piso_competencias pc WHERE pc.id=OLD.competencia_id OR (TG_OP='UPDATE' AND pc.id=NEW.competencia_id) ORDER BY pc.id FOR NO KEY UPDATE;
+   IF EXISTS(SELECT 1 FROM public.piso_competencias pc WHERE (pc.id=OLD.competencia_id OR (TG_OP='UPDATE' AND pc.id=NEW.competencia_id)) AND pc.portaria_conferencia->>'bloqueio_financeiro'='true') THEN RAISE EXCEPTION 'Preserve o vínculo institucional da competência excepcional.' USING ERRCODE='23514'; END IF;
    IF TG_OP='DELETE' THEN RETURN OLD; END IF;
    RETURN NEW;
  ELSIF TG_TABLE_NAME='piso_obrigacoes' THEN
