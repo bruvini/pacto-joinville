@@ -34,6 +34,8 @@ export type ProcessoResumoPiso = {
   valor_transferido: number | null;
   credito_fms_valor: number | null;
   justificativa_credito?: string | null;
+  portaria_conferencia?: unknown;
+  manifestacao_financeira_afc?: unknown;
   total_publicado_municipal?: number | null;
   investsus_auditoria?: { origem?: string | null; alertas?: unknown[] | null } | null;
   investsus_resumo?: { origem_calculo?: string | null; soma_valores_anexo?: number | string | null } | null;
@@ -42,7 +44,7 @@ export type ProcessoResumoPiso = {
 
 export type CodigoAtencaoPiso =
   | "reconferencia" | "sem_homologacao" | "transferencia_pendente"
-  | "credito_pendente" | "credito_divergente"
+  | "credito_pendente" | "credito_divergente" | "analise_financeira_excepcional"
   | "obrigacao_pendente" | "pagamento_pendente" | "pagamento_divergente"
   | "retorno_pendente" | "documentacao_historica" | "divergencia_portaria" | "nenhum";
 
@@ -129,6 +131,7 @@ export function resumoListagemPiso(c: ProcessoResumoPiso): ResumoListagemPiso {
   }
 
   const reconferir = c.etapas_reconferir?.length ?? 0;
+  const excepcional = (c.portaria_conferencia as any)?.bloqueio_financeiro === true;
   // Os filtros consideram todos os sinais do processo; a coluna apresenta
   // apenas o principal para permanecer legível.
   const sinais: CodigoAtencaoPiso[] = [];
@@ -139,8 +142,9 @@ export function resumoListagemPiso(c: ProcessoResumoPiso): ResumoListagemPiso {
       sinais.push("divergencia_portaria");
     if (grupo === 1 && aguardamRetorno > 0 && !historicoDocumental)
       sinais.push("retorno_pendente");
-    if (grupo >= 2 && c.valor_homologado == null) sinais.push("sem_homologacao");
-    if (grupo >= 3 && c.valor_transferido == null) sinais.push("transferencia_pendente");
+    if (excepcional) sinais.push("analise_financeira_excepcional");
+    if (!excepcional && grupo >= 2 && c.valor_homologado == null) sinais.push("sem_homologacao");
+    if (!excepcional && grupo >= 3 && c.valor_transferido == null) sinais.push("transferencia_pendente");
     if (grupo >= 4 && c.valor_transferido != null && c.credito_fms_valor == null)
       sinais.push("credito_pendente");
     if (grupo >= 4 && c.credito_fms_valor != null && c.valor_transferido != null &&
@@ -167,6 +171,9 @@ export function resumoListagemPiso(c: ProcessoResumoPiso): ResumoListagemPiso {
   } else if (grupo === 1 && aguardamRetorno > 0) {
     codigoAtencao = "retorno_pendente";
     atencao = `${aguardamRetorno} instituição${aguardamRetorno === 1 ? "" : "ões"} sem retorno`;
+  } else if (excepcional) {
+    codigoAtencao = "analise_financeira_excepcional";
+    atencao = "Situação federal excepcional — análise financeira";
   } else if (grupo >= 2 && c.valor_homologado == null) {
     codigoAtencao = "sem_homologacao";
     atencao = "Homologação não registrada";

@@ -31,7 +31,8 @@ export const transferenciaFederalEsperada = (
   homologado: number | null | undefined,
   desconto: number | null | undefined,
   acerto: number | null | undefined,
-) => Math.max(Number(homologado ?? 0) - Number(desconto ?? 0), 0) + Number(acerto ?? 0);
+) => [homologado, desconto, acerto].some(v => v == null || !Number.isFinite(Number(v)))
+  ? null : (Math.max(centavos(homologado) - centavos(desconto), 0) + centavos(acerto))/100;
 
 import { urlDouValida } from "./dou";
 export { urlDouValida } from "./dou";
@@ -255,6 +256,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       if (
         c.valor_homologado != null &&
         c.valor_transferido != null &&
+        c.desconto_saldo != null && c.acerto_contas != null &&
         !dentroTolerancia(
           transferenciaFederalEsperada(
             c.valor_homologado,

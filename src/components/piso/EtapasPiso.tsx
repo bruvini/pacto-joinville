@@ -1,3 +1,5 @@
+import { SituacaoFinanceiraExcepcionalPiso } from "./SituacaoFinanceiraExcepcionalPiso";
+import { ausenciaConferidaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { notificarPortariaProcessada } from "@/components/piso/notificarPortariaProcessada";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -54,7 +56,6 @@ import {
   elegiveis,
   encaminhado,
   soma,
-  transferenciaFederalEsperada,
   urlDouValida,
   type CtxPiso,
 } from "@/lib/piso/regras";
@@ -985,6 +986,8 @@ export function EtapaPiso({
         portariaFederal: c.portaria_gm_numero,
         portariaFederalData: c.portaria_gm_data_ato,
         consultaInvestsus: cfg.consulta_investsus,
+        ausenciaFederalConferida: ausenciaConferidaPiso(c,arquivos),
+        situacaoFederalExcepcional: travaExcepcionalPiso(c),
         valorHomologado: c.valor_homologado,
         valorTransferido: c.valor_transferido,
         descontoSaldo: c.desconto_saldo,
@@ -1024,7 +1027,7 @@ export function EtapaPiso({
             <div className="rounded-lg border bg-background p-3 text-sm">
               <span className="text-xs text-muted-foreground">
                 {c.tipo_parcela === "decimo_terceiro"
-                  ? "Cálculo anual conferido por CNES" : "Total publicado"}
+                  ? "Cálculo anual conferido por CNES" : "Total apurado no InvestSUS"}
               </span>
               <b className="block text-lg">{brl(c.valor_apurado_investsus)}</b>
             </div>
@@ -1053,7 +1056,7 @@ export function EtapaPiso({
               permanecem bloqueados para evitar documentos com valores apenas simulados.
             </p>
           )}
-          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || c.portaria_conferencia?.bloqueio_financeiro} />
+          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || (travaExcepcionalPiso(c) && !dadosModelo.ausenciaFederalConferida)} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="minuta"
@@ -1139,7 +1142,7 @@ export function EtapaPiso({
               </div>
             ))}
           </div>
-          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || c.portaria_conferencia?.bloqueio_financeiro} />
+          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || (travaExcepcionalPiso(c) && !dadosModelo.ausenciaFederalConferida)} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="memorando"
@@ -1189,7 +1192,7 @@ export function EtapaPiso({
       </div>
     );
   } else if (n === 4)
-    corpo = (
+    corpo = travaExcepcionalPiso(c) ? <SituacaoFinanceiraExcepcionalPiso ctx={ctx} canEdit={canEdit} onChange={onChange} /> : (
       <section className="space-y-4 rounded-lg border p-4">
         <div>
           <h3 className="text-sm font-semibold">Confirmação do recurso no FMS</h3>
@@ -1209,7 +1212,7 @@ export function EtapaPiso({
             value={c.credito_fms_valor}
             disabled={dis}
             invalid={
-              c.credito_fms_valor != null &&
+              c.credito_fms_valor != null && c.valor_transferido != null &&
               !dentroTolerancia(c.credito_fms_valor, c.valor_transferido)
             }
             onSave={(v) => saveComp("credito_fms_valor", v)}
@@ -1241,7 +1244,7 @@ export function EtapaPiso({
             </div>
           )}
         </div>
-        {c.credito_fms_valor != null &&
+        {c.credito_fms_valor != null && c.valor_transferido != null &&
           !dentroTolerancia(c.credito_fms_valor, c.valor_transferido) && (
             <CampoBlur
               multiline

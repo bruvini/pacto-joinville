@@ -602,3 +602,5 @@ describe("planilha de carga", () => {
     expect(pendenciasEtapa(1, { ...base, comp, parts, arquivos, cnes })).toEqual([]);
   });
 });
+
+it("transferência calculada não converte parcelas desconhecidas em zero",()=>{expect(transferenciaFederalEsperada(null,0,0)).toBeNull();expect(transferenciaFederalEsperada(100,null,0)).toBeNull();expect(transferenciaFederalEsperada(100,0,null)).toBeNull();expect(transferenciaFederalEsperada(0,0,0)).toBe(0);});
