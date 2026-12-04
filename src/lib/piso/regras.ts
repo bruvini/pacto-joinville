@@ -1,11 +1,12 @@
-import { ausenciaConferidaPiso, conferenciaVigentePiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
+import { coberturaAfcP4, execucaoAfcDisponivel, valorAlvoP4, requerAnulacaoContextoPiso, type EstadoExecucaoP4 } from "./execucao-afc";
+import { precisaDisponibilidadePiso, situacaoDisponibilidadePiso, ausenciaConferidaPiso, conferenciaVigentePiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
 import { memorandoEncaminhadoParaDestinatarios, unidadesDestinatariasMemorando } from "./encaminhamento-memorando";
 import { assinaturasAnulacaoCompletas, envioAnulacaoConfirmado } from "./anulacao-envio";
 import type { ConciliacaoAfcFms } from "./conciliacao-afc";
 import { linkValido } from "@/lib/sei";
 import { INVESTSUS_AUDIT_RULES_VERSION } from "./investsus";
 import { emailValido } from "./notificacao-email";
-import { requerAnulacaoPiso, saldosAnulacaoPiso, programacaoPagamentoProntaPiso } from "./anulacao";
+import { saldosAnulacaoPiso, programacaoPagamentoProntaPiso } from "./anulacao";
 import { modoSubempenhoExplicito, valorLiquidadoNe, obrigacaoRequerPagamento, totalSubempenhado, type SubempenhoAloc } from "./alocacao";
 
 /** Regras puras do módulo Piso da Enfermagem (validações de etapa e conciliação). */
@@ -69,6 +70,7 @@ export interface CtxPiso {
   notificacoesEmail?: any[];
   conciliacaoAfc?: (ConciliacaoAfcFms & { piso_afc_contas_fms?: any }) | null;
   afcHabilitada?: boolean;
+  execucaoAfc?: EstadoExecucaoP4 | null;
   notasCompartilhadas?: Array<any>;
   reservasAfc?: Array<{ conta_id: string | null; competencia_id: string; valor_reservado: number; situacao: string }>;
 }
@@ -136,8 +138,11 @@ export const DOC_LABEL: Record<string, string> = {
 export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
   const { comp: c, parts, obrigs, docs } = ctx;
   const p: string[] = [];
-  if (travaExcepcionalPiso(c) && ([4,6,7,8,9,10].includes(n) || (n===5 && !c.etapas_concluidas?.["5"]))) p.push(BLOQUEIO_FINANCEIRO_PISO);
-  const eleg = elegiveis(parts);
+  const excepcional = travaExcepcionalPiso(c);
+  const cobertura = coberturaAfcP4(ctx);
+  if (excepcional && ([4,6,7,8,9,10].includes(n) || (n===5 && !c.etapas_concluidas?.["5"])) && !execucaoAfcDisponivel(ctx,n)) p.push(n===9||n===10 ? "Regularize a cobertura integral e a execução antes de concluir." : BLOQUEIO_FINANCEIRO_PISO);
+  const eleg = elegiveis(parts).filter(x=>!excepcional||!cobertura||![5,6,7,8,10].includes(n)||Number(cobertura.distribuicao[x.id]?.autorizado??0)>0);
+  const alvo=(pid:string)=>valorAlvoP4(ctx,pid);
   const nome = (pid: string) =>
     parts.find((x) => x.id === pid)?.prestadores?.nome_instituicao ?? "Instituição";
   switch (n) {
@@ -239,6 +244,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       if (!urlDouValida(c.portaria_gm_url_dou))
         p.push("Informe um link oficial do DOU: publicação ou visualizador da Imprensa Nacional.");
       if (c.valor_apurado_investsus == null) p.push("Informe o valor apurado no InvestSUS.");
+      if (precisaDisponibilidadePiso(c) && (!travaExcepcionalPiso(c)||!situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente))) p.push("Registre a situação da disponibilidade financeira após conferir a publicação.");
       if (ausenciaConferidaPiso(c, ctx.arquivos)) break;
       if (c.portaria_conferencia && !conferenciaVigentePiso(c,ctx.arquivos)) p.push("Reconferir a situação do município no PDF vigente.");
       if (c.valor_homologado == null) p.push("Informe o valor homologado.");
@@ -274,6 +280,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       break;
     }
     case 3:
+      if(precisaDisponibilidadePiso(c)&&!situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente))p.push("Reconferir a disponibilidade da Etapa 2 antes de concluir os atos municipais.");
       for (const t of ["minuta", "memorando", "portaria_municipal"])
         if (!docCompleto(ctx, acharDoc(docs, t))) p.push(`${DOC_LABEL[t]} incompleto(a)`);
       if (!c.municipal_config?.processo?.trim()) p.push("Informe o processo SEI das Portarias.");
@@ -336,6 +343,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       }
       break;
     case 4: {
+      if (excepcional && (c.portaria_conferencia?.situacao==="nao_relacionado" || c.valor_transferido===0)) break;
       // Confirmar o crédito documental não equivale a conciliar a disponibilidade bancária do FMS.
       if (!c.credito_fms_data) p.push("Informe a data do crédito no FMS.");
       if (c.credito_fms_valor == null) p.push("Informe o valor creditado no FMS.");
@@ -393,11 +401,11 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
         return `${nome(o.participante_id)} · NE ${numero || "não informada"}`;
       };
       for (const x of eleg) {
-        if (!modoSubempenhoExplicito(x.id, obrigs, ctx.subempenhos)) continue;
+        if (!excepcional && !modoSubempenhoExplicito(x.id, obrigs, ctx.subempenhos)) continue;
         const os = obrigs.filter(o => o.participante_id === x.id);
         const cadeias = (ctx.subempenhos ?? []).filter(s => os.some(o => o.id === s.obrigacao_id));
-        if (x.valor_devido == null || cadeias.some(s=>s.valor == null) || !iguaisCentavo(soma(cadeias.map(s=>s.valor)), x.valor_devido))
-          p.push(`${nome(x.id)}: o total dos subempenhos da instituição deve corresponder ao valor devido`);
+        if (alvo(x.id) == null || cadeias.some(s=>s.valor == null) || !iguaisCentavo(soma(cadeias.map(s=>s.valor)), alvo(x.id)))
+          p.push(`${nome(x.id)}: o total dos subempenhos da instituição deve corresponder ao valor aplicável`);
         for (const o of os) {
           const executado = totalSubempenhado(o.id, cadeias);
           if (executado > Number(o.valor_empenhado ?? 0) || Number(o.valor_pago ?? 0) > executado)
@@ -405,8 +413,9 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
         }
       }
       for (const o of obrigs) {
+        if (excepcional && cobertura && !eleg.some(x=>x.id===o.participante_id)) continue;
         const cadeias = ctx.subempenhos?.filter(s => s.obrigacao_id === o.id);
-        if (modoSubempenhoExplicito(o.participante_id, obrigs, ctx.subempenhos) && !cadeias?.length) continue;
+        if ((excepcional || modoSubempenhoExplicito(o.participante_id, obrigs, ctx.subempenhos)) && !cadeias?.length) continue;
         if (cadeias && !cadeias.length) {
           p.push(`${rotuloNe(o)}: cadastre a solicitação de subempenho`);
           continue;
@@ -449,13 +458,14 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       break;
     }
     case 7: {
-      const usadas = obrigs.filter(o => obrigacaoRequerPagamento(o, obrigs, ctx.subempenhos) || centavos(o.valor_pago) !== 0);
+      if(excepcional){for(const x of eleg){const eventos=(ctx.execucaoAfc?.eventos??[]).filter(e=>e.participante_id===x.id&&e.pago_em);if(!iguaisCentavo(soma(eventos.map(e=>e.valor)),alvo(x.id)))p.push(`${nome(x.id)}: pagamentos por evento ainda não correspondem à cobertura autorizada`);}break;}
+      const usadas = obrigs.filter(o => excepcional ? totalSubempenhado(o.id,ctx.subempenhos??[])>0 || centavos(o.valor_pago)!==0 : obrigacaoRequerPagamento(o, obrigs, ctx.subempenhos) || centavos(o.valor_pago) !== 0);
       for (const x of eleg) {
-        if (!modoSubempenhoExplicito(x.id, obrigs, ctx.subempenhos)) continue;
+        if (!excepcional && !modoSubempenhoExplicito(x.id, obrigs, ctx.subempenhos)) continue;
         const os = obrigs.filter(o => o.participante_id === x.id);
-        const efetivos = os.map(o => valorLiquidadoNe(o, obrigs, ctx.subempenhos));
-        if (x.valor_devido == null || efetivos.some(v => v == null) ||
-            !iguaisCentavo(soma(efetivos), x.valor_devido)) {
+        const efetivos = os.map(o => excepcional ? totalSubempenhado(o.id,ctx.subempenhos??[]) : valorLiquidadoNe(o, obrigs, ctx.subempenhos));
+        if (alvo(x.id) == null || efetivos.some(v => v == null) ||
+            !iguaisCentavo(soma(efetivos), alvo(x.id))) {
           p.push(`${nome(x.id)}: total subempenhado deve corresponder ao devido da instituição`);
         }
         // A soma paga fica garantida pela igualdade em centavos de cada NE
@@ -479,8 +489,8 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
         if (!o.data_pagamento) campos.push("data do pagamento");
         if (o.valor_pago == null) campos.push("valor pago");
         if (campos.length) p.push(`${rotulo}: complete o Comprovante de pagamento (${campos.join(", ")})`);
-        const explicito = modoSubempenhoExplicito(o.participante_id, obrigs, ctx.subempenhos);
-        const valorDevido = explicito ? valorLiquidadoNe(o, obrigs, ctx.subempenhos)
+        const explicito = excepcional || modoSubempenhoExplicito(o.participante_id, obrigs, ctx.subempenhos);
+        const valorDevido = excepcional ? totalSubempenhado(o.id,ctx.subempenhos??[]) : explicito ? valorLiquidadoNe(o, obrigs, ctx.subempenhos)
           : parts.find(x => x.id === o.participante_id)?.valor_devido;
         if (valorDevido == null) p.push(`${rotulo}: valor subempenhado/devido não definido`);
         else if (o.valor_pago != null && !(explicito ? iguaisCentavo(o.valor_pago, valorDevido) : dentroTolerancia(o.valor_pago, valorDevido)))
@@ -491,7 +501,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
     case 10: {
       const saldos = saldosAnulacaoPiso(obrigs);
       if (!saldos.length) break;
-      if (!programacaoPagamentoProntaPiso(docs, obrigs)) {
+      if (!(excepcional ? Boolean(ctx.execucaoAfc?.eventos?.length) : programacaoPagamentoProntaPiso(docs, obrigs))) {
         p.push("Registre ao menos uma Programação de pagamento completa antes de solicitar anulação.");
         break;
       }
@@ -514,7 +524,8 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       break;
     }
     case 8:
-      if (!programacaoPagamentoProntaPiso(docs, obrigs))
+      if(excepcional){for(const x of eleg){const eventos=(ctx.execucaoAfc?.eventos??[]).filter(e=>e.participante_id===x.id&&e.comunicado_em);if(!iguaisCentavo(soma(eventos.map(e=>e.valor)),alvo(x.id)))p.push(`${nome(x.id)}: comunicações por evento ainda não correspondem à cobertura autorizada`);}break;}
+      if (!(excepcional ? Boolean(ctx.execucaoAfc?.eventos?.length) : programacaoPagamentoProntaPiso(docs, obrigs)))
         p.push("Registre ao menos uma Programação de pagamento completa antes de comunicar por e-mail.");
       for (const participante of eleg) {
         const contatos = (ctx.emailsPrestador ?? []).filter(
@@ -568,7 +579,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
           p.push(`NE ${ne.numero}: vincule a nota compartilhada nesta competência para tratar o saldo final.`);
       }
       // A conciliação bancária é complementar, sem substituir a evidência de pagamento.
-      if (requerAnulacaoPiso(obrigs) && (pendenciasEtapa(10, ctx).length || !c.etapas_concluidas?.["10"]))
+      if (requerAnulacaoContextoPiso(ctx) && (pendenciasEtapa(10, ctx).length || !c.etapas_concluidas?.["10"]))
         p.push("Regularize e conclua a anulação de empenho antes do encerramento.");
       for (let k = c.tipo_parcela === "decimo_terceiro" ? 2 : 1; k <= 8; k++)
         if (pendenciasEtapa(k, ctx).length) {

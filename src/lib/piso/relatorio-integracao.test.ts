@@ -60,7 +60,7 @@ describe("Relatório Executivo Piso — integração do documento imprimível", 
     expect(html).toContain("Bruno");
     expect(html).toContain("Renata");
     expect(html).toContain("Encaminhamento confirmado");
-    expect(html).toContain("4B. Fundamentação da conciliação");
+    expect(html).not.toContain("4B. Fundamentação da conciliação");
     expect(html).toContain("15. Histórico cronológico");
     expect(html).toContain("132 registros disponíveis");
     expect(html).toContain("text-align");
@@ -84,8 +84,11 @@ describe("Relatório Executivo Piso — integração do documento imprimível", 
       },
       reservasAfc: [],
     }, win);
+    expect(html).toContain("4B. Fundamentação da conciliação");
     expect(html).toContain("Reserva desta competência (confirmada ou em reconferência)");
     expect(html).toMatch(/R\$\s*100,00/);
     expect(html).toContain("Reservas em reconferência permanecem comprometidas");
   });
 });
+
+it("relatório excepcional usa disponibilidade e eventos sem inventar saldo bancário",()=>{let html="";const win={document:{write:(s:string)=>{html+=s},close:()=>{}}} as unknown as Window;gerarRelatorioExecutivoPiso({id:"c",competencia:"11/2026",tipo_parcela:"mensal",status:"em_andamento",etapas_concluidas:{},etapas_reconferir:[2],valor_apurado_investsus:10099.68,portaria_conferencia:{bloqueio_financeiro:true,situacao:"nao_relacionado"},municipal_config:{},manifestacao_financeira_afc:{modo:"acompanhamento_documental",situacao:"saldo_confirmado",referencia:"Informação SEI 123"}},[{id:"p",prestadores:{nome_instituicao:"BOJ"}}],[],[],[],"Fiscal",{execucaoAfc:{integrada:true,vigente:false,disponibilidade_vigente:false,motivos_reconferencia:["apuracao_alterada"],eventos:[{participante_id:"p",valor:8000,programacao_data:"2026-12-04",programacao_sei:"129",pago_em:"2026-12-04",data_pagamento:"2026-12-04",comprovante_sei:"130",comunicado_em:"2026-12-04",comunicacao_sei:"131",comunicacao_data:"2026-12-04"}]}},win);expect(html).toContain("Apuração ou evidência InvestSUS alterada");expect(html).toContain("Situação vigente: <b>Não conferido");expect(html).not.toContain("Saldo bancário do extrato");expect(html).not.toContain("4B. Fundamentação da conciliação");expect(html).toContain("SEI 129");expect(html).toContain("SEI 130");expect(html).toContain("SEI 131");});

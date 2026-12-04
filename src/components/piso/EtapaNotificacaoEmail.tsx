@@ -1,3 +1,6 @@
+import { EventosPagamentoPiso } from "./EventosPagamentoPiso";
+import { coberturaAfcP4 } from "@/lib/piso/execucao-afc";
+import { travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, Copy, Mail, RotateCcw, Send, Settings2 } from "lucide-react";
@@ -26,7 +29,7 @@ type NotificacaoUpdate =
 const nomeInst = (participante: any) =>
   participante?.prestadores?.nome_instituicao ?? "Instituição";
 
-export function EtapaNotificacaoEmail({
+function EtapaNotificacaoEmailRegular({
   ctx,
   competenciaId,
   canEdit,
@@ -39,13 +42,14 @@ export function EtapaNotificacaoEmail({
   usuarioNome?: string | null;
   onChange: () => void;
 }) {
+  const excepcional=travaExcepcionalPiso(ctx.comp), cobertura=coberturaAfcP4(ctx);
   const [busy, setBusy] = useState<string | null>(null);
   const [destinatariosLocais, setDestinatariosLocais] = useState<Record<string, string[]>>({});
   const modeloEmail = montarNotificacaoPiso(
     ctx.comp.competencia,
-    usuarioNome || "Usuário logado",
+    usuarioNome || "Usuário logado", excepcional,
   );
-  const participantes = ctx.parts.filter((participante) => !participante.sem_elegiveis);
+  const participantes = ctx.parts.filter((participante) => !participante.sem_elegiveis && (!excepcional || Number(cobertura?.distribuicao[participante.id]?.autorizado??0)>0));
   const notificacaoDe = (participanteId: string) =>
     (ctx.notificacoesEmail ?? []).find(
       (item) => item.participante_id === participanteId,
@@ -72,7 +76,7 @@ export function EtapaNotificacaoEmail({
     const atual = notificacaoDe(participante.id);
     const modelo = montarNotificacaoPiso(
       ctx.comp.competencia,
-      usuarioNome || "Usuário logado",
+      usuarioNome || "Usuário logado", excepcional,
     );
     const payload: NotificacaoInsert = {
       competencia_id: competenciaId,
@@ -527,3 +531,5 @@ export function EtapaNotificacaoEmail({
     </div>
   );
 }
+
+export function EtapaNotificacaoEmail(props:Parameters<typeof EtapaNotificacaoEmailRegular>[0]) {return travaExcepcionalPiso(props.ctx.comp)?<EventosPagamentoPiso ctx={props.ctx} canEdit={props.canEdit} modo="comunicacao" onChange={props.onChange}/>:<EtapaNotificacaoEmailRegular {...props}/>;}

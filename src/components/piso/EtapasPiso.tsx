@@ -1,6 +1,8 @@
+import { execucaoAfcDisponivel } from "@/lib/piso/execucao-afc";
+import { ResumoCoberturaAfcPiso, AvisoEmpenhoRegularPiso } from "./ResumoCoberturaAfcPiso";
 import { CreditoRegularFmsPiso } from "./CreditoRegularFmsPiso";
 import { SituacaoFinanceiraExcepcionalPiso } from "./SituacaoFinanceiraExcepcionalPiso";
-import { ausenciaConferidaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
+import { precisaDisponibilidadePiso, situacaoDisponibilidadePiso, ausenciaConferidaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { notificarPortariaProcessada } from "@/components/piso/notificarPortariaProcessada";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -242,7 +244,7 @@ export function EtapaPiso({
       obrigacaoId={extra.obrigacaoId ?? null}
       subempenhoId={extra.subempenhoId ?? null}
       pool={pool}
-      canEdit={extra.canEditOverride ?? canEdit}
+      canEdit={(extra.canEditOverride ?? canEdit) && (!travaExcepcionalPiso(c) || ![6,7,8,10].includes(n) || execucaoAfcDisponivel(ctx,n))}
       encaminhavel={extra.encaminhavel}
       destinoEncaminhamento={extra.destinoEncaminhamento}
       extraCampos={extra.extraCampos}
@@ -437,8 +439,8 @@ export function EtapaPiso({
       tipos={tipos}
       etapa={etapa}
       ctx={ctx}
-      canEdit={canEdit}
-      dis={dis}
+      canEdit={canEdit && execucaoAfcDisponivel(ctx,etapa)}
+      dis={dis || !execucaoAfcDisponivel(ctx,etapa)}
       renderDocumento={doc}
       salvarObrigacao={saveObrig}
       onChange={onChange}
@@ -936,6 +938,7 @@ export function EtapaPiso({
             saveComp={saveComp}
             totalInvestsus={Number(resumo.total_complemento ?? 0)}
           />
+          {precisaDisponibilidadePiso(c)&&<SituacaoFinanceiraExcepcionalPiso ctx={ctx} canEdit={canEdit} onChange={onChange}/>}
         </section>
       </div>
     );
@@ -988,7 +991,9 @@ export function EtapaPiso({
         portariaFederalData: c.portaria_gm_data_ato,
         consultaInvestsus: cfg.consulta_investsus,
         ausenciaFederalConferida: ausenciaConferidaPiso(c,arquivos),
-        situacaoFederalExcepcional: travaExcepcionalPiso(c),
+        situacaoFederalExcepcional: precisaDisponibilidadePiso(c),
+        federalLocalizado: c.portaria_conferencia?.situacao==="localizado",
+        disponibilidade: situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente),
         valorHomologado: c.valor_homologado,
         valorTransferido: c.valor_transferido,
         descontoSaldo: c.desconto_saldo,
@@ -1057,7 +1062,7 @@ export function EtapaPiso({
               permanecem bloqueados para evitar documentos com valores apenas simulados.
             </p>
           )}
-          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || (travaExcepcionalPiso(c) && !dadosModelo.ausenciaFederalConferida)} />
+          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || (precisaDisponibilidadePiso(c) && (!dadosModelo.disponibilidade || (!dadosModelo.ausenciaFederalConferida && !dadosModelo.federalLocalizado)))} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="minuta"
@@ -1143,7 +1148,7 @@ export function EtapaPiso({
               </div>
             ))}
           </div>
-          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || (travaExcepcionalPiso(c) && !dadosModelo.ausenciaFederalConferida)} />
+          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || (precisaDisponibilidadePiso(c) && (!dadosModelo.disponibilidade || (!dadosModelo.ausenciaFederalConferida && !dadosModelo.federalLocalizado)))} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="memorando"
@@ -1193,19 +1198,12 @@ export function EtapaPiso({
       </div>
     );
   } else if (n === 4)
-    corpo = travaExcepcionalPiso(c) ? <SituacaoFinanceiraExcepcionalPiso ctx={ctx} canEdit={canEdit} onChange={onChange} /> : <CreditoRegularFmsPiso c={c} dis={dis} saveComp={saveComp} />;
+    corpo = travaExcepcionalPiso(c) && (c.portaria_conferencia?.situacao==="nao_relacionado" || c.valor_transferido===0) ? <ResumoCoberturaAfcPiso ctx={ctx}/> : <CreditoRegularFmsPiso c={c} dis={dis} saveComp={saveComp} />;
   else if (n === 5) {
     const quadro = resumoEmpenhoPiso(c.valor_homologado, eleg, ctx.obrigs, ctx.docs.filter(d => d.tipo === "nota_empenho" && docCompleto(ctx, d)).map(d => d.obrigacao_id ?? ""), ctx.subempenhos ?? []);
     corpo = (
       <div className="space-y-4">
-        <div className="rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-          A etapa de empenho está disponível desde a abertura da competência,
-          independentemente da preparação e conciliação. Você pode antecipar
-          a Solicitação de NE; confira o valor devido assim que
-          a auditoria e a Portaria Federal forem concluídas. Quando for necessária
-          complementação, trate a solicitação de empenho junto à área financeira,
-          registrando a fonte, dotação e documentos de cada instituição.
-        </div>
+        {!travaExcepcionalPiso(c) && <AvisoEmpenhoRegularPiso/>}
         {ctx.parts.length === 0 && (
           <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
             Inclua as instituições participantes na competência para iniciar
@@ -1213,7 +1211,8 @@ export function EtapaPiso({
             conclusão ficará pendente até haver instituição cadastrada.
           </p>
         )}
-        <ConciliacaoEmpenhoPiso quadro={quadro} />
+        <ResumoCoberturaAfcPiso ctx={ctx}/>
+        {!travaExcepcionalPiso(c) && <ConciliacaoEmpenhoPiso quadro={quadro} />}
         {eleg.map((p) => {
           const obrigacoes = ctx.obrigs.filter((o) => o.participante_id === p.id);
           return (
@@ -1243,7 +1242,7 @@ export function EtapaPiso({
                   </Button>
                 )}
               </div>
-              <ValoresEmpenhoPiso quadro={quadro} participanteId={p.id} />
+              {!travaExcepcionalPiso(c) && <ValoresEmpenhoPiso quadro={quadro} participanteId={p.id} />}
               <NesDisponiveisPiso notas={ctx.notasCompartilhadas ?? []} prestador={p.prestador_id} obrigacoes={obrigacoes} chave={chaveCompetencia} canEdit={canEdit} busy={!!busy} onVincular={origem=>vincularNe(p.id,origem)} />
 
               {obrigacoes.map((o) => {
@@ -1325,7 +1324,7 @@ export function EtapaPiso({
                         2. Nota de Empenho
                       </p>
                       {solicitacaoEncaminhada ? (
-                        doc("nota_empenho", { obrigacaoId: o.id, canEditOverride:canEdit && !neSomenteLeitura, extraCampos: <CampoBlur label="Valor efetivo da Nota de Empenho" type="moeda" value={o.valor_empenhado} disabled={dis || neSomenteLeitura} onSave={v => saveObrig(o.id, "valor_empenhado", v)} /> })
+                        doc("nota_empenho", { obrigacaoId: o.id, canEditOverride:canEdit && !neSomenteLeitura && execucaoAfcDisponivel(ctx,5), extraCampos: <CampoBlur label="Valor efetivo da Nota de Empenho" type="moeda" value={o.valor_empenhado} disabled={dis || neSomenteLeitura || !execucaoAfcDisponivel(ctx,5)} onSave={v => saveObrig(o.id, "valor_empenhado", v)} /> })
                       ) : (
                         <div className="rounded-md border border-dashed bg-background p-4 text-sm text-muted-foreground">
                           {!solicitacaoCompleta
@@ -1372,13 +1371,13 @@ export function EtapaPiso({
       </div>
     );
   else if (n === 10)
-    corpo = <EtapaAnulacaoPiso ctx={ctx} pool={pool} canEdit={canEdit} onChange={onChange} />;
+    corpo = <EtapaAnulacaoPiso ctx={ctx} pool={pool} canEdit={canEdit && execucaoAfcDisponivel(ctx,10)} onChange={onChange} />;
   else if (n === 8)
     corpo = (
       <EtapaNotificacaoEmail
         ctx={ctx}
         competenciaId={cid}
-        canEdit={canEdit}
+        canEdit={canEdit && execucaoAfcDisponivel(ctx,8)}
         usuarioNome={usuarioNome}
         onChange={onChange}
       />

@@ -19,7 +19,7 @@ export function AutorizacaoSaldoAfcPiso({ctx,pode,onChange}:{ctx:CtxPiso;pode:bo
   const resultado=reabrir?await supabase.rpc("piso_p3_reconferir_saldo",{p_competencia:c.id,p_decisao:decisao.id,p_justificativa:motivo}):await supabase.rpc("piso_p3_autorizar_saldo",{p_competencia:c.id,p_manifestacao_em:m.registrado_em,p_decisao_anterior:decisao?.id??null,p_distribuicao:distribuicao!,p_confirmo:confirmo});
   if(resultado.error)throw resultado.error;
   setConfirmo(false);setMotivo("");setValores({});await livro.refetch();onChange();
-  toast.success(reabrir?"Reconferência registrada. Reserva mantida.":"Cobertura autorizada e reservada. Execução ainda bloqueada.");
+  toast.success(reabrir?"Reconferência registrada. Reserva mantida.":"Cobertura autorizada e reservada. Confira as dependências de execução.");
  }catch(e){toast.error((e as any)?.message??String(e));}finally{setBusy(false);}};
  return <div className="space-y-3 rounded-lg border p-3">
  <h4 className="font-semibold">Autorização de cobertura por saldo anterior</h4>
@@ -33,7 +33,7 @@ export function AutorizacaoSaldoAfcPiso({ctx,pode,onChange}:{ctx:CtxPiso;pode:bo
  {pode&&!vigente&&pronto&&<div className="space-y-2">
  <p className="text-xs">Distribua expressamente o valor em avaliação ({brl(Number(m.valor_proposto))}) entre as instituições elegíveis. Informe zero quando não houver cobertura.</p>
  {parts.map(p=><label className="block text-xs" key={p.id}>{p.prestadores?.nome_instituicao??p.id} · Apurado: {p.valor_devido==null?"Não informado":brl(Number(p.valor_devido))}<input className="block w-full rounded border bg-background p-2" type="number" min="0" step="0.01" value={valores[p.id]??""} onChange={e=>{setValores(old=>({...old,[p.id]:e.target.value}));setConfirmo(false);}}/></label>)}
- <label className="flex gap-2 text-xs"><input type="checkbox" checked={confirmo} onChange={e=>setConfirmo(e.target.checked)}/>Confirmo a decisão financeira formal, a fonte, o orçamento e a distribuição documentados no SEI. A cobertura será reservada, sem autorizar atos de execução nesta versão.</label>
+ <label className="flex gap-2 text-xs"><input type="checkbox" checked={confirmo} onChange={e=>setConfirmo(e.target.checked)}/>Confirmo a decisão financeira formal, a fonte, o orçamento e a distribuição documentados no SEI. A cobertura será reservada e a execução ficará condicionada às demais etapas e guardas do sistema.</label>
  <Button disabled={busy||!confirmo||!distribuicao} onClick={()=>void operar(false)}>Autorizar cobertura e reservar saldo</Button>
  </div>}
  {pode&&!vigente&&!pronto&&<p className="text-xs text-muted-foreground">Registre manifestação atual com saldo em avaliação e conclua a conferência da publicação antes de autorizar.</p>}

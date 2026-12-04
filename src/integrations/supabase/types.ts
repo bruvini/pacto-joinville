@@ -10672,6 +10672,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      piso_p4_programar: { Args: { p_subempenho:string; p_decisao:string; p_valor:number; p_sei:string; p_link:string; p_data:string }; Returns:string }
+      piso_p4_confirmar_pagamento: { Args: { p_evento:string; p_decisao:string; p_sei:string; p_link:string; p_data:string }; Returns:undefined }
+      piso_p4_comunicar: { Args: { p_evento:string; p_decisao:string; p_sei:string; p_link:string; p_data:string; p_destinatarios:string[]; p_assunto:string; p_corpo:string }; Returns:undefined }
+      piso_p4_estado: { Args: { p_competencia: string }; Returns: Json }
       piso_p3_autorizar_saldo: { Args: { p_competencia: string; p_manifestacao_em: string; p_decisao_anterior: string | null; p_distribuicao: Json; p_confirmo: boolean }; Returns: Json }
       piso_p3_reconferir_saldo: { Args: { p_competencia: string; p_decisao: string; p_justificativa: string }; Returns: undefined }
       piso_anulacao_envio_confirmado: {

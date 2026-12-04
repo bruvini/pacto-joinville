@@ -1,3 +1,5 @@
+import { programacaoContextoPiso } from "@/lib/piso/execucao-afc";
+import { requerAnulacaoContextoPiso, type EstadoExecucaoP4 } from "@/lib/piso/execucao-afc";
 import { rotuloParcelaPiso } from "@/lib/piso/parcelas";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +49,7 @@ import { brl } from "@/lib/format";
 import { consultarFonte, reunirFontes } from "@/lib/piso/carregamento";
 import { pendenciasConclusao, validarConclusao } from "@/lib/piso/conclusao";
 import { conclusaoAutomaticaPermitidaPiso, assinaturaTentativaConclusaoPiso } from "@/lib/piso/conclusaoAutomatica";
-import { programacaoPagamentoProntaPiso, requerAnulacaoPiso } from "@/lib/piso/anulacao";
+import { programacaoPagamentoProntaPiso } from "@/lib/piso/anulacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SeiButton } from "@/components/inputs/SeiLink";
 import { calcularReconferencia, reconferenciaMudou, reconferenciaAposConclusao } from "@/lib/piso/reconferencia";
@@ -231,6 +233,12 @@ function PisoCompetencia() {
           if (error) throw new Error("Conciliação AFC: " + error.message);
           return { registro: data ?? null, habilitada: true };
         })(),
+        execucaoAfc: (async () => {
+          const { data, error } = await supabase.rpc("piso_p4_estado", { p_competencia:id });
+          if (error && ["42883","PGRST202"].includes(error.code)) return null;
+          if (error) throw new Error("Execução AFC: "+error.message);
+          return data as unknown as EstadoExecucaoP4 | null;
+        })(),
         reservasAfc: (async () => {
           const { data, error } = await supabase.from("piso_afc_conciliacoes")
             .select("conta_id,competencia_id,valor_reservado,situacao")
@@ -326,6 +334,7 @@ function PisoCompetencia() {
           notificacoesEmail: extra.data.notificacoesEmail,
           conciliacaoAfc: extra.data.conciliacaoAfc.registro,
           afcHabilitada: extra.data.conciliacaoAfc.habilitada,
+          execucaoAfc: extra.data.execucaoAfc,
           reservasAfc: extra.data.reservasAfc,
         }
       : null;
@@ -478,11 +487,14 @@ function PisoCompetencia() {
           : Object.values(atual).some(Boolean)
             ? "em_andamento"
             : "aberta";
-      const { error } = await supabase
+      const { data: gravada, error } = await supabase
         .from("piso_competencias")
         .update({ etapas_concluidas: atual, etapas_reconferir: reconf, status })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("updated_at", competencia.updated_at)
+        .select("id").maybeSingle();
       if (error) throw error;
+      if (!gravada) throw new Error("Competência alterada por outro usuário; recarregue antes de confirmar.");
       return { n, concluindo };
     },
     onMutate: () => {
@@ -521,8 +533,8 @@ function PisoCompetencia() {
       comp.data.etapas_concluidas,
       calcularReconferencia(ctx),
       comp.data.tipo_parcela,
-      requerAnulacaoPiso(ctx.obrigs),
-      programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs),
+      requerAnulacaoContextoPiso(ctx),
+      programacaoContextoPiso(ctx),
     ) &&
     (!comp.data.etapas_concluidas?.[String(etapaAbertaInterna)] || calcularReconferencia(ctx).includes(etapaAbertaInterna))
       ? etapaAbertaInterna
@@ -532,7 +544,7 @@ function PisoCompetencia() {
       ? (etapaParalelaSelecionada ??
         calcularReconferencia(ctx).find(n => pendenciasConclusao(n, ctx).length === 0) ??
         etapaAtualPiso(comp.data.etapas_concluidas, comp.data.tipo_parcela,
-          requerAnulacaoPiso(ctx.obrigs)))
+          requerAnulacaoContextoPiso(ctx)))
       : null;
   const precisaConclusaoAutomatica =
     alvoConclusaoAutomatica != null &&
@@ -550,7 +562,7 @@ function PisoCompetencia() {
     if (
       !podeEditar ||
       !alvoConclusaoAutomatica ||
-      !conclusaoAutomaticaPermitidaPiso(alvoConclusaoAutomatica, ctx?.comp?.tipo_parcela) ||
+      !conclusaoAutomaticaPermitidaPiso(alvoConclusaoAutomatica, ctx?.comp?.tipo_parcela, Boolean(ctx?.comp?.portaria_conferencia?.bloqueio_financeiro && reconferenciaCalculada.includes(alvoConclusaoAutomatica))) ||
       !precisaConclusaoAutomatica ||
       pendenciasConclusaoAutomatica.length > 0 ||
       toggleEtapa.isPending ||
@@ -566,6 +578,7 @@ function PisoCompetencia() {
     toggleEtapa.mutate(alvoConclusaoAutomatica);
   }, [
     podeEditar,
+    reconferenciaCalculada.join(','),
     alvoConclusaoAutomatica,
     ctx?.comp?.tipo_parcela,
     precisaConclusaoAutomatica,
@@ -591,8 +604,8 @@ function PisoCompetencia() {
   if (!comp.data) return <p className="text-sm">Competência não encontrada.</p>;
   const c = comp.data;
   const concl = c.etapas_concluidas ?? {};
-  const exigeAnulacao = requerAnulacaoPiso(extra.data?.obrigs ?? []);
-  const programacaoPronta = !!ctx && programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs);
+  const exigeAnulacao = ctx ? requerAnulacaoContextoPiso(ctx) : false;
+  const programacaoPronta = !!ctx && programacaoContextoPiso(ctx);
   const podeAcessar = (n: number) => etapaLiberadaPiso(n, concl, reconferenciaCalculada, c.tipo_parcela, exigeAnulacao, programacaoPronta);
   const atual = etapaAtualPiso(concl, c.tipo_parcela, exigeAnulacao);
   const etapasDisponiveis = etapasApresentadasPiso(c.tipo_parcela, exigeAnulacao);
@@ -742,6 +755,7 @@ function PisoCompetencia() {
                 encaminhamentos: extra.data?.encaminhamentos ?? [],
                 notificacoesEmail: extra.data?.notificacoesEmail ?? [],
                 conciliacaoAfc: extra.data?.conciliacaoAfc.registro ?? null,
+                execucaoAfc: extra.data?.execucaoAfc ?? null,
                 reservasAfc: extra.data?.reservasAfc ?? [],
                 assinaturas: extra.data?.assinaturas ?? [],
                 matriz: extra.data?.matriz ?? [],
@@ -1137,7 +1151,7 @@ function PisoCompetencia() {
                 <div className="mr-auto text-[11px] text-muted-foreground">
                   {c.tipo_parcela === "decimo_terceiro" && etapaSel === 2
                     ? "Confira o cálculo por CNES e a Portaria Federal antes de confirmar a Etapa 1."
-                    : "A etapa é concluída automaticamente quando todos os requisitos obrigatórios estiverem completos."}
+                    : etapaReconferirSel && c.portaria_conferencia?.bloqueio_financeiro ? "Confira as evidências e os atos já registrados. A reconferência exige confirmação explícita, sem apagar documentos." : "A etapa é concluída automaticamente quando todos os requisitos obrigatórios estiverem completos."}
                 </div>
                 {c.tipo_parcela === "decimo_terceiro" &&
                   etapaSel === 2 && (!etapaFeitaSel || etapaReconferirSel) && (

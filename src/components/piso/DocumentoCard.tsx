@@ -1,3 +1,4 @@
+import { execucaoAfcDisponivel } from "@/lib/piso/execucao-afc";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Send, Undo2 } from "lucide-react";
@@ -57,6 +58,7 @@ export function DocumentoCard({
     subempenho_id: subempenhoId,
   });
   const exigeNumeroEmpenho = tipo === "nota_empenho";
+  const bloqueioEnvio = tipo === "solicitacao_ne" && !execucaoAfcDisponivel(ctx,5);
   const [f, setF] = useState({
     numero: "",
     numero_sei: "",
@@ -119,6 +121,7 @@ export function DocumentoCard({
   };
 
   const encaminhar = async (acao: "encaminhado" | "revertido") => {
+    if (!canEdit || (acao==="encaminhado" && bloqueioEnvio)) return;
     let motivo: string | null = null;
     if (acao === "revertido") {
       motivo = prompt("Motivo da reversão do encaminhamento:");
@@ -234,7 +237,7 @@ export function DocumentoCard({
                   Reverter
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => encaminhar("encaminhado")} disabled={!completo}>
+                <Button size="sm" onClick={() => encaminhar("encaminhado")} disabled={!completo || bloqueioEnvio}>
                   <Send className="h-3.5 w-3.5 mr-1" />
                   Encaminhar para {destinoEncaminhamento}
                 </Button>

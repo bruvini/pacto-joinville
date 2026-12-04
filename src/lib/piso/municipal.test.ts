@@ -125,3 +125,5 @@ it("novembro sem município no anexo: minuta excepcional e memorando padrão de 
  expect(gerarMemorandoMunicipal(d)).not.toContain("Análise de minuta");
  expect(gerarMinutaMunicipal({...d,ausenciaFederalConferida:false})).toContain("Conferência da publicação federal pendente");
 });
+
+it("distingue saldo suficiente, insuficiente e pendente sem alterar memorando",()=>{const d={...base,ausenciaFederalConferida:true,situacaoFederalExcepcional:true};expect(gerarMinutaMunicipal({...d,disponibilidade:"saldo_confirmado"})).toContain("há recursos suficientes");expect(gerarMinutaMunicipal({...d,disponibilidade:"sem_saldo"})).toContain("Não há disponibilidade financeira suficiente");expect(gerarMinutaMunicipal({...d,disponibilidade:"em_analise"})).toContain("encontra-se em apuração");expect(gerarMinutaMunicipal({...d,ausenciaFederalConferida:false,federalLocalizado:true,disponibilidade:"sem_saldo"})).toContain("Parágrafo único. Não há disponibilidade");expect(gerarMemorandoMunicipal({...d,disponibilidade:"saldo_confirmado"})).toBe(gerarMemorandoMunicipal({...d,disponibilidade:"sem_saldo"}));});

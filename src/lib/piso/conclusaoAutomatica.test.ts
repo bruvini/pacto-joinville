@@ -42,3 +42,5 @@ describe("prevenção de loop nas conclusões automáticas", () => {
     expect(b).not.toBe(a);
   });
 });
+
+it("reconferência excepcional exige ação explícita",()=>{expect(conclusaoAutomaticaPermitidaPiso(3,"mensal",true)).toBe(false);expect(conclusaoAutomaticaPermitidaPiso(3,"mensal",false)).toBe(true);});
