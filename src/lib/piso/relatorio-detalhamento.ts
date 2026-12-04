@@ -252,6 +252,7 @@ export function secaoPanoramaExecutivoPiso(
   fontes: FontesDetalhamentoPiso,
   publicadoComprovado: number | null,
   situacaoAfc: string,
+  documental=false,
 ): string {
   const c = fontes.comp;
   const exigemReconf = Array.isArray(c.etapas_reconferir) ? c.etapas_reconferir : [];
@@ -278,7 +279,7 @@ export function secaoPanoramaExecutivoPiso(
     '<div class="cards">' + evidencias + '</div>' +
     '<p class="note"><b>Leitura do fluxo:</b> a apuração InvestSUS não equivale à publicação municipal; ' +
     'a transferência prevista não prova crédito; o desconto federal não equivale à anulação de empenho. ' +
-    'A conciliação AFC está classificada como <b>' + mostrar(situacaoAfc) + '</b>.</p>' +
+    (documental?'Disponibilidade informada pela área financeira: <b>':'A conciliação AFC está classificada como <b>') + mostrar(situacaoAfc) + '</b>.</p>' +
     '<div class="resumo-paineis"><div><b>Documentos SEI</b><br>' + registradas +
     ' registro(s), dos quais ' + comSei + ' possuem número e link cadastrados.</div>' +
     '<div><b>Pagamentos com data e valor registrados</b><br>' + dinheiro(pagamentosComData.length ? valorPago : null) + ' em ' +

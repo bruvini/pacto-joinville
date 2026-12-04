@@ -1,3 +1,4 @@
+import { rotuloDisponibilidadePiso } from "./conferencia-federal";
 import { SITUACAO_PARTICIPANTE, STATUS_COMPETENCIA } from "./etapas";
 
 type LogPiso = {
@@ -142,6 +143,10 @@ function formatarValor(campo: string, valor: unknown): string {
 }
 
 export function formatarEventoPiso(log: LogPiso): EventoPisoFormatado {
+  if(log.acao?.startsWith("Piso · Evento documental: ")){
+    const detalhes=objeto(log.detalhes), marco=log.acao.slice("Piso · Evento documental: ".length);
+    return {titulo:marco+" de pagamento registrado(a)",linhas:[ "Valor: "+formatarValor("valor_pago",detalhes.valor), "SEI: "+formatarValor("numero_sei",detalhes.numero_sei), "Data: "+formatarValor("data_pagamento",detalhes.data_documento)]};
+  }
   const correspondencia = log.acao?.match(/^Piso · (criado|atualizado|removido): (.+)$/);
   if (!correspondencia) return { titulo: "Atividade registrada na competência", linhas: [] };
 
@@ -246,6 +251,19 @@ export function formatarEventoPiso(log: LogPiso): EventoPisoFormatado {
       };
   }
   if (tabela === "piso_competencias") {
+    const alteracao=objeto(detalhes.manifestacao_financeira_afc);
+    if("para" in alteracao){
+      const antes=objeto(alteracao.de), depois=objeto(alteracao.para);
+      if(depois.modo==="acompanhamento_documental"){
+        const rotulo=(v:unknown)=>rotuloDisponibilidadePiso(v==="saldo_confirmado"||v==="sem_saldo"||v==="em_analise"?v:null);
+        return {titulo:"Disponibilidade financeira registrada — Etapa 2",linhas:[rotulo(antes.situacao)+" → "+rotulo(depois.situacao), "Referência: "+formatarValor("referencia",depois.referencia),"Apuração: "+formatarValor("valor_apurado_investsus",depois.apurado)]};
+      }
+    }
+    const conferencia=objeto(detalhes.portaria_conferencia);
+    if("para" in conferencia){
+      const depois=objeto(conferencia.para);
+      return {titulo:depois.situacao==="nao_relacionado"?"Município não relacionado na publicação federal":depois.situacao==="localizado"?"Município localizado na publicação federal":"Publicação federal requer reconferência",linhas};
+    }
     const portaria = objeto(detalhes.portaria_gm_numero).para;
     const conciliacao = objeto(detalhes.conciliacao_auditoria);
     if (portaria)

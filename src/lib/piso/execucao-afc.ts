@@ -3,7 +3,7 @@ import { programacaoPagamentoProntaPiso, requerAnulacaoPiso } from "./anulacao";
 import type { CtxPiso } from "./regras";
 export type CoberturaP4={decisao_id:string;autorizado:number;reservado:number|null;credito_documentado?:boolean;apurado:number;saldo_nao_coberto:number;municipal_vigente:boolean;etapa4_vigente:boolean;distribuicao:Record<string,{autorizado:number;devido:number;subempenhado:number;pago:number}>};
 export type EventoPagamentoP4={id:string;competencia_id:string;obrigacao_id:string;subempenho_id:string;participante_id:string;decisao_id:string;valor:number;programacao_sei:string;programacao_link:string;programacao_data:string;programado_por:string;programado_em:string;comprovante_sei:string|null;comprovante_link:string|null;data_pagamento:string|null;pago_em:string|null;comunicacao_sei:string|null;comunicacao_link:string|null;comunicacao_data:string|null;comunicado_em:string|null};
-export type EstadoExecucaoP4={integrada:boolean;vigente:boolean;cobertura:CoberturaP4|null;disponibilidade_vigente?:boolean;eventos?:EventoPagamentoP4[]};
+export type EstadoExecucaoP4={integrada:boolean;vigente:boolean;cobertura:CoberturaP4|null;disponibilidade_vigente?:boolean;motivos_reconferencia?:string[];eventos?:EventoPagamentoP4[]};
 export function coberturaAfcP4(ctx:Pick<CtxPiso,"comp"|"execucaoAfc"|"conciliacaoAfc">):CoberturaP4|null{
  if(!travaExcepcionalPiso(ctx.comp)||ctx.execucaoAfc?.integrada!==true||ctx.execucaoAfc.vigente!==true)return null;
  const c=ctx.execucaoAfc.cobertura;

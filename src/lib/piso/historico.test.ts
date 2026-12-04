@@ -74,3 +74,5 @@ describe("histórico do Piso", () => {
     });
   });
 });
+
+it("explica mudança de disponibilidade e marcos documentais sem JSON técnico",()=>{const e=formatarEventoPiso({acao:"Piso · atualizado: piso_competencias",detalhes:{manifestacao_financeira_afc:{de:{situacao:"sem_saldo"},para:{modo:"acompanhamento_documental",situacao:"saldo_confirmado",referencia:"Informação SEI 123",apurado:10099.68}}}});expect(e.titulo).toContain("Etapa 2");expect(e.linhas[0]).toContain("Saldo suficiente confirmado");expect(e.linhas[1]).toContain("Informação SEI 123");expect(formatarEventoPiso({acao:"Piso · Evento documental: Pagamento",detalhes:{valor:8000,numero_sei:"130",data_documento:"2026-12-04"}}).linhas[1]).toBe("SEI: 130");});

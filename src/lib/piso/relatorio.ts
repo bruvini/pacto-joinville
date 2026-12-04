@@ -1,3 +1,4 @@
+import { situacaoDisponibilidadePiso, rotuloDisponibilidadePiso, rotuloMotivoReconferenciaPiso } from "./conferencia-federal";
 import { brl } from "@/lib/format";
 import { STATUS_COMPETENCIA } from "./etapas";
 import { rotuloParcelaPiso } from "./parcelas";
@@ -90,6 +91,11 @@ export function gerarRelatorioExecutivoPiso(
     .reduce((acc: number, r: any) => acc + Number(r.valor_reservado ?? 0), 0) : null;
   const disponivelExtrato = disponibilidadeExtratoAfc(contaFms, reservasOutras);
   const situacaoAfc = situacaoConciliacaoAfc(comp, conciliacao, contaFms, reservasOutras);
+  const excepcional=comp.portaria_conferencia?.bloqueio_financeiro===true;
+  const documental=excepcional && !conciliacao;
+  const situacaoDocumental=situacaoDisponibilidadePiso(comp,extras.execucaoAfc?.disponibilidade_vigente);
+  const motivos=(extras.execucaoAfc?.motivos_reconferencia??[]) as string[];
+  const eventos=(extras.execucaoAfc?.eventos??[]) as any[];
   const publicadoComprovado = valorPublicacaoMunicipalComprovada(comp, documentos);
   const parecerMunicipal = publicadoComprovado == null
     ? "Valor municipal não confirmado por ato documental. A apuração InvestSUS não equivale à publicação."
@@ -174,14 +180,21 @@ export function gerarRelatorioExecutivoPiso(
         <small>${linkValido(nota?.link_sei) ? `<a href="${esc(hrefSei(nota.link_sei))}">Abrir NE no SEI</a>` : "Sem link SEI"}</small></td></tr>`;
     })
     .join("");
-  const linhasPag = obrigacoes
+  const linkEvento=(numero:any,url:any)=>linkValido(url)?`<a href="${esc(hrefSei(url))}">SEI ${esc(numero)}</a>`:`SEI ${esc(numero)}`;
+  const linhasPag = excepcional && extras.execucaoAfc?.integrada ? eventos.map(e=>{
+    const p=participantes.find(x=>x.id===e.participante_id);
+    return `<tr><td>${esc(p?.prestadores?.nome_instituicao)}</td><td>${data(e.programacao_data)} · ${linkEvento(e.programacao_sei,e.programacao_link)} · ${dinheiro(e.valor)}</td><td>${e.pago_em?data(e.data_pagamento)+" · "+linkEvento(e.comprovante_sei,e.comprovante_link):"Pendente"}</td><td>${dinheiro(e.pago_em?e.valor:null)}</td><td>${e.pago_em?"Comprovante registrado":"Programação não equivale a pagamento"}</td></tr>`;
+  }).join("") : obrigacoes
     .map((o) => {
       const p = participantes.find((x) => x.id === o.participante_id);
       const programacao = documentos.find((d) => d.tipo === "programacao_pagamento" && d.obrigacao_id === o.id);
       return `<tr><td>${esc(p?.prestadores?.nome_instituicao)}</td><td>${data(programacao?.data_documento ?? o.data_programacao)}</td><td>${data(o.data_pagamento)}</td><td>${dinheiro(o.data_pagamento && o.valor_pago != null ? o.valor_pago : null)}</td><td>${esc(o.observacao)}</td></tr>`;
     })
     .join("");
-  const linhasNotificacoes = participantes
+  const linhasNotificacoes = excepcional && extras.execucaoAfc?.integrada ? eventos.filter(e=>e.comunicado_em).map(e=>{
+    const p=participantes.find(x=>x.id===e.participante_id);
+    return `<tr><td>${esc(p?.prestadores?.nome_instituicao)} · ${dinheiro(e.valor)}</td><td>${esc(e.comunicacao_destinatarios?.join("; "))}</td><td>${esc(e.comunicacao_assunto)}</td><td>${data(e.comunicacao_data)}</td><td>Registro documental em ${dataHora(e.comunicado_em)}</td><td>${linkEvento(e.comunicacao_sei,e.comunicacao_link)}</td></tr>`;
+  }).join("") : participantes
     .filter((p) => !p.sem_elegiveis)
     .map((p) => {
       const notificacao = notificacoesEmail.find((n) => n.participante_id === p.id);
@@ -237,7 +250,7 @@ export function gerarRelatorioExecutivoPiso(
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório Executivo - Piso ${esc(rotuloParcelaPiso(comp))}</title><style>
   *{box-sizing:border-box}body{font-family:"Segoe UI",Arial,sans-serif;color:#17263a;margin:12mm;font-size:10px;line-height:1.45}.head{border-bottom:3px solid #003b69;padding-bottom:10px}.head h1{margin:0;color:#003b69;font-size:19px}.head p{margin:4px 0;color:#607086}h2{break-after:avoid;border-left:4px solid #2d9ed1;padding-left:8px;color:#003b69;font-size:13px;margin:18px 0 7px}h3,h4{color:#174f78;font-size:11px;margin:12px 0 5px;break-after:avoid}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.card{border:1px solid #d9e1ea;border-radius:7px;padding:8px;min-width:0}.card small{display:block;color:#687586}.card b{font-size:13px;color:#003b69;overflow-wrap:anywhere}.lead{font-size:11px}.resumo-paineis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}.resumo-paineis>div{padding:10px;border:1px solid #d9e1ea;border-radius:6px}.bloco-documental{border:1px solid #d9e1ea;border-radius:7px;padding:10px;margin:12px 0;break-inside:auto}.bloco-documental h3{margin-top:0}.subnote{color:#4b5d6b;font-size:9px}.pendente{color:#a33b00}table{width:100%;border-collapse:collapse;break-inside:auto}thead{display:table-header-group}tr{break-inside:avoid}th{background:#003b69;color:#fff;text-align:left;padding:6px}td{border-bottom:1px solid #dfe5ec;padding:6px;vertical-align:top;overflow-wrap:anywhere}.tabela-chaves td:nth-child(odd){color:#536575;width:16%;font-weight:600}.tabela-documentos{font-size:9px;margin-bottom:12px}.ok{color:#13864b}.late{color:#a33b00}.note{border:1px solid #8bbbd3;background:#edf7fc;padding:8px;border-radius:6px}.warn{border-color:#e5b94e;background:#fff8df}ul{padding-left:18px}li{margin:6px 0}a{color:#006aa6;overflow-wrap:anywhere}.footer{margin-top:24px;color:#687586;font-size:8px}@page{size:A4 landscape;margin:11mm}@media print{body{margin:0}.head{margin-bottom:10px}a{text-decoration:underline}}</style></head><body onload="window.focus();window.print()">
   <header class="head"><h1>Relatório Executivo - Piso da Enfermagem</h1><p>Secretaria Municipal de Saúde de Joinville · Competência ${esc(rotuloParcelaPiso(comp))} · ${esc(STATUS_COMPETENCIA[comp.status] ?? comp.status)}</p></header>
-  ${secaoPanoramaExecutivoPiso(fontesRelatorio, publicadoComprovado, situacaoAfc)}
+  ${secaoPanoramaExecutivoPiso(fontesRelatorio, publicadoComprovado, documental ? rotuloDisponibilidadePiso(situacaoDocumental) : situacaoAfc, documental)}
   <h2>1. Coleta das instituições</h2><table><thead><tr><th>Instituição</th><th>Envio / prazo</th><th>Retorno / prazo</th><th>Situação</th><th>Arquivo original</th><th>Registros</th><th>Erros</th><th>Alertas</th><th>Ocorrências</th></tr></thead><tbody>${linhasInstituicoes}</tbody></table>
   <h3>1A. Auditoria das Planilhas de Carga</h3><div class="note warn">Ocorrências registradas preservando o arquivo original. O impacto sobre a continuidade depende da validação específica da etapa.</div><table><thead><tr><th>Instituição</th><th>Linha</th><th>CPF mascarado</th><th>CNES</th><th>Ocorrência</th></tr></thead><tbody>${ocorrCarga || '<tr><td colspan="5">Sem ocorrências.</td></tr>'}</tbody></table>
   <h3>1B. Envio das Planilhas de Carga ao InvestSUS</h3><table><tr><td>Data do envio</td><td>${data(comp.investsus_carga_em)}${atraso(comp.investsus_carga_em, prazoInvestsus) ? ' · <b class="late">Em atraso</b>' : ""}</td><td>Prazo fixo</td><td>${data(prazoInvestsus)}</td></tr></table>
@@ -256,9 +269,9 @@ export function gerarRelatorioExecutivoPiso(
   <h3>Portaria GM/MS</h3>${comp.portaria_conferencia?.bloqueio_financeiro ? `<p class="note">Situação federal excepcional: ${esc(comp.portaria_conferencia.situacao)}. A conferência federal isolada não autoriza execução.</p>` : ""}<table><tr><td>Número</td><td>${esc(comp.portaria_gm_numero)}</td><td>Data do ato</td><td>${data(comp.portaria_gm_data_ato)}</td></tr><tr><td>Publicação</td><td>${data(comp.portaria_gm_data_publicacao)}</td><td>Edição / seção / página</td><td>${esc(comp.portaria_gm_edicao)} / ${esc(comp.portaria_gm_secao)} / ${esc(comp.portaria_gm_pagina)}</td></tr><tr><td>PDF</td><td>${hash(arquivoPortaria)}</td><td>DOU</td><td>${linkDou}</td></tr><tr><td>Homologado</td><td>${dinheiro(comp.valor_homologado)}</td><td>Desconto</td><td>${dinheiro(comp.desconto_saldo)}</td></tr><tr><td>Acerto</td><td>${dinheiro(comp.acerto_contas)}</td><td>Transferido</td><td>${dinheiro(comp.valor_transferido)}</td></tr></table>
   ${secaoAtosMunicipaisDetalhadaPiso(fontesRelatorio)}
   <p class="note">${esc(parecerMunicipal)}</p>
-  ${comp.portaria_conferencia?.bloqueio_financeiro ? `<p class="note">Disponibilidade financeira (Etapa 2): ${esc(extras.execucaoAfc?.disponibilidade_vigente ? ({saldo_confirmado:"Saldo suficiente confirmado",sem_saldo:"Indisponível ou insuficiente",em_analise:"Aguardando informação"} as Record<string,string>)[comp.manifestacao_financeira_afc?.situacao] ?? "A conferir" : "A conferir")}. Referência: ${esc(comp.manifestacao_financeira_afc?.referencia ?? "Não informada")}. Apuração com disponibilidade confirmada: ${dinheiro(coberturaP4?.autorizado)}. O PACTO não administra saldo bancário nem autoriza despesa.</p>` : ""}
+  ${excepcional ? `<h3>2A. Disponibilidade financeira — acompanhamento documental</h3><p class="note">Situação vigente: <b>${esc(rotuloDisponibilidadePiso(situacaoDocumental))}</b>. Referência: ${esc(comp.manifestacao_financeira_afc?.referencia ?? "Não informada")}. Registro: ${dataHora(comp.manifestacao_financeira_afc?.registrado_em)}. Apuração com disponibilidade confirmada: ${dinheiro(situacaoDocumental==="saldo_confirmado"?comp.valor_apurado_investsus:null)}. O PACTO não administra saldo bancário nem autoriza despesa.${motivos.length ? "<br>Reconferência: "+motivos.map(x=>esc(rotuloMotivoReconferenciaPiso(x))).join("; "):""}</p>` : ""}
   <h2>4. Crédito recebido no FMS</h2><table><tr><td>Data</td><td>${data(comp.credito_fms_data)}</td><td>Valor efetivamente creditado</td><td>${dinheiro(comp.credito_fms_valor)}</td></tr><tr><td>Informação SEI</td><td>${esc(comp.credito_fms_referencia)}<br>Número SEI: ${esc(numeroSeiCreditoPiso(comp))}</td><td>Link SEI</td><td>${linkCredito}</td></tr><tr><td>Transferido / diferença</td><td>${dinheiro(comp.valor_transferido)} / ${comp.credito_fms_valor==null || comp.valor_transferido==null ? "Não informado" : brl(Number(comp.credito_fms_valor)-Number(comp.valor_transferido))}</td><td>Justificativa</td><td>${esc(comp.justificativa_credito)}</td></tr></table>
-  <h2>4A. Conciliação Financeira da Assistência Complementar (controle complementar)</h2><p>${comp.portaria_conferencia?.bloqueio_financeiro ? "Competência excepcional: ausência de autorização financeira impede execução e encerramento." : "A ausência de conciliação bancária não equivale a disponibilidade comprovada nem impede o encerramento operacional."}</p>
+  ${documental ? "" : `  <h2>4A. Conciliação Financeira da Assistência Complementar (controle complementar)</h2><p>${comp.portaria_conferencia?.bloqueio_financeiro ? "Competência excepcional: ausência de autorização financeira impede execução e encerramento." : "A ausência de conciliação bancária não equivale a disponibilidade comprovada nem impede o encerramento operacional."}</p>
   <p class="note">Situação: <b>${esc(situacaoAfc)}</b>. Fonte no âmbito do FMS: ${esc(contaFms?.identificacao)}.
   Data do extrato: ${data(contaFms?.data_saldo)}. Número SEI: ${esc(contaFms?.documento_sei)}.
   ${linkValido(contaFms?.documento_link)
@@ -276,8 +289,8 @@ export function gerarRelatorioExecutivoPiso(
   <tr><td>Fundamentação da revisão</td><td colspan="3">${esc(conciliacao?.revisao_justificativa)}</td></tr>
   <tr><td>Decisão ou resposta oficial</td><td colspan="3">${esc(conciliacao?.revisao_decisao)}</td></tr>
   </tbody></table>
-  <p class="note">Saldo declarado não é disponibilidade comprovada. Reservas em reconferência permanecem comprometidas até liberação formal. Revisão administrativa não altera automaticamente os valores homologados.</p>
-  <h2>5. Empenho e liquidação</h2><table><thead><tr><th>Instituição</th><th>Processo SEI</th><th>Fonte</th><th>CR/dotação</th><th>Valor devido após homologação</th><th>Valor originalmente empenhado</th><th>Necessário após conciliação</th><th>Previsão de anulação</th><th>Solicitação de NE</th><th>Nº da NE</th></tr></thead><tbody>${linhasObrig}</tbody></table>
+  <p class="note">Saldo declarado não é disponibilidade comprovada. Reservas em reconferência permanecem comprometidas até liberação formal. Revisão administrativa não altera automaticamente os valores homologados.</p>`}
+  <h2>5. Empenho e liquidação</h2><table><thead><tr><th>Instituição</th><th>Processo SEI</th><th>Fonte</th><th>CR/dotação</th><th>${excepcional ? 'Valor apurado devido' : 'Valor devido após homologação'}</th><th>Valor originalmente empenhado</th><th>Necessário após conciliação</th><th>Previsão de anulação</th><th>Solicitação de NE</th><th>Nº da NE</th></tr></thead><tbody>${linhasObrig}</tbody></table>
   <h2>6. Execução no e-Pública</h2><table><thead><tr><th>Instituição / NE</th><th>Valor da solicitação</th><th>Solicitação de Subempenho / Liquidação</th><th>Aviso de Movimento - Empenho em Liquidação</th><th>Aviso de Movimento - Subempenho</th></tr></thead><tbody>${obrigacoes.flatMap((o) => {
     const cadeias = extras.subempenhos?.filter(s=>s.obrigacao_id===o.id) ?? [{ legado: true, id: null, valor: null }];
     return cadeias.map(s=>{
@@ -294,7 +307,7 @@ export function gerarRelatorioExecutivoPiso(
     return `<tr><td>${esc(participantes.find((p) => p.id === o.participante_id)?.prestadores?.nome_instituicao)}<br>NE ${esc(ne?.numero)}${s.sequencia ? ` · solicitação ${esc(s.sequencia)}` : ""}</td><td>${dinheiro(s.valor)}</td><td>Nº SEI ${esc(solicitacao?.numero_sei)}<br>${data(solicitacao?.data_documento)}<br>${link(solicitacao)}</td><td>Nº SEI ${esc(aviso?.numero_sei)}<br>${data(aviso?.data_documento)}<br>${link(aviso)}</td><td>Nº SEI ${esc(avisoSub?.numero_sei)}<br>${data(avisoSub?.data_documento)}<br><small>${linkSub}</small></td></tr>`;
     });
   }).join("")}</tbody></table>
-  <h2>7. Pagamento</h2><table><thead><tr><th>Instituição</th><th>Programação</th><th>Pagamento</th><th>Valor pago</th><th>Observação</th></tr></thead><tbody>${linhasPag}</tbody></table>
+  <h2>7. Pagamento</h2><table><thead><tr><th>Instituição</th><th>Programação</th><th>Pagamento</th><th>Valor pago</th><th>Observação</th></tr></thead><tbody>${linhasPag || '<tr><td colspan="5">Nenhum pagamento ou programação registrado.</td></tr>'}</tbody></table>
   <h2>7A. Anulação condicional de empenhos</h2><table><thead><tr><th>Instituição</th><th>Empenhado original</th><th>Necessário</th><th>Previsto a anular</th><th>Anulado efetivo</th><th>Solicitação e envio SEFAZ</th><th>Aviso da SEFAZ</th></tr></thead><tbody>${linhasAnulacao || '<tr><td colspan="7">Sem excedente declarado para anulação nesta competência.</td></tr>'}</tbody></table>
   <h2>8. Notificação por e-mail</h2><table><thead><tr><th>Instituição</th><th>Destinatários</th><th>Assunto</th><th>Envio registrado</th><th>Responsável</th><th>Processo SEI</th></tr></thead><tbody>${linhasNotificacoes || '<tr><td colspan="6">Nenhuma notificação registrada.</td></tr>'}</tbody></table>
   <h2>9. Validações temporais e resumo</h2><div class="cards">${[
