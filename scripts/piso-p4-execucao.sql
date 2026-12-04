@@ -894,7 +894,7 @@ BEGIN
  IF TG_OP='UPDATE' AND (j->'id',j->'participante_id',j->'competencia_id',j->'tipo',j->'documento_id',j->'slot') IS DISTINCT FROM (ant->'id',ant->'participante_id',ant->'competencia_id',ant->'tipo',ant->'documento_id',ant->'slot') THEN RAISE EXCEPTION 'Identidade financeira protegida.' USING ERRCODE='23514'; END IF;
  -- Eventos pagos projetam o agregado por operação privilegiada e verificável.
  IF TG_TABLE_NAME='piso_obrigacoes' AND ((TG_OP='INSERT' AND (COALESCE((j->>'valor_pago')::numeric,0)>0 OR j->>'data_pagamento' IS NOT NULL)) OR (TG_OP='UPDATE' AND (j->'valor_pago',j->'data_pagamento') IS DISTINCT FROM (ant->'valor_pago',ant->'data_pagamento'))) THEN
-   SELECT pg_get_userbyid(proowner) INTO dono FROM pg_proc WHERE oid='public.piso_p4_confirmar_pagamento(uuid,text,text,text,date)'::regprocedure;
+   SELECT pg_get_userbyid(proowner) INTO dono FROM pg_proc pp WHERE pp.oid='public.piso_p4_confirmar_pagamento(uuid,text,text,text,date)'::regprocedure;
    IF TG_OP<>'UPDATE' OR current_user<>dono OR (j-'valor_pago'-'data_pagamento'-'updated_at') IS DISTINCT FROM (ant-'valor_pago'-'data_pagamento'-'updated_at') OR (j->>'valor_pago')::numeric IS DISTINCT FROM (SELECT sum(valor) FROM public.piso_p4_pagamentos WHERE obrigacao_id=oid AND pago_em IS NOT NULL) OR (j->>'data_pagamento')::date IS DISTINCT FROM (SELECT max(data_pagamento) FROM public.piso_p4_pagamentos WHERE obrigacao_id=oid AND pago_em IS NOT NULL) THEN
      RAISE EXCEPTION 'Registre o pagamento pelo livro de eventos; agregado protegido.' USING ERRCODE='23514';
    END IF;
