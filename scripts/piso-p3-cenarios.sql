@@ -49,3 +49,7 @@ DO $$ BEGIN
  IF has_function_privilege('anon','public.piso_p3_autorizar_saldo(uuid,timestamptz,text,jsonb,boolean)','EXECUTE') THEN RAISE EXCEPTION 'RPC anônima'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.historico_logs WHERE piso_competencia_id='10000000-0000-0000-0000-000000000001' AND detalhes->'posterior'->'autorizacao_saldo_anterior'->>'id' IS NOT NULL) THEN RAISE EXCEPTION 'Auditoria ausente'; END IF;
 END $$;
+
+INSERT INTO public.piso_afc_contas_fms(identificacao,data_saldo,saldo_bancario,compromissos_preexistentes,documento_sei,documento_link) VALUES('001/1234/333-3',current_date,100,0,'125','https://sei.example.org/extrato');
+UPDATE public.piso_afc_contas_fms SET saldo_bancario=101 WHERE identificacao='001/1234/333-3';
+DO $$ BEGIN IF (SELECT count(*) FROM public.historico_logs WHERE piso_competencia_id IS NULL AND detalhes->'posterior'->>'identificacao'='001/1234/333-3')<>2 THEN RAISE EXCEPTION 'Auditoria de conta falhou'; END IF; END $$;

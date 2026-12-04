@@ -275,6 +275,22 @@ $$;
 REVOKE ALL ON FUNCTION public.piso_afc_validar_conciliacao() FROM PUBLIC, anon, authenticated;
 
 
+-- Corrige o contrato instalado: a tabela de contas não possui competencia_id.
+CREATE OR REPLACE FUNCTION public.piso_afc_auditar()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE v_nome text; cid uuid;
+BEGIN
+  SELECT nome INTO v_nome FROM public.profiles WHERE id=auth.uid();
+  IF TG_TABLE_NAME='piso_afc_conciliacoes' THEN cid:=(to_jsonb(NEW)->>'competencia_id')::uuid; END IF;
+  INSERT INTO public.historico_logs(piso_competencia_id,usuario_id,usuario_nome,acao,detalhes)
+  VALUES(cid,auth.uid(),coalesce(v_nome,'Sistema'),'Piso · AFC FMS '||lower(TG_OP)||' · '||TG_TABLE_NAME,
+    jsonb_build_object('anterior',CASE WHEN TG_OP='UPDATE' THEN to_jsonb(OLD) ELSE NULL END,'posterior',to_jsonb(NEW)));
+  -- Preserva a decisão de 16/11: não reabre conclusão operacional.
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_afc_auditar() FROM PUBLIC,anon,authenticated;
+
 -- Mudanças materiais invalidam a decisão, não liberam reservas.
 CREATE OR REPLACE FUNCTION public.piso_p3_reconferir_competencia()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$

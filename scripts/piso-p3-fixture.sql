@@ -210,39 +210,21 @@ CREATE TRIGGER trg_piso_afc_proteger_conta BEFORE UPDATE ON public.piso_afc_cont
  FOR EACH ROW EXECUTE FUNCTION public.piso_afc_proteger_conta();
 
 -- Auditoria de cada confirmação, revisão, edição e solicitação de revisão do desconto.
+-- Corrige o contrato instalado: a tabela de contas não possui competencia_id.
 CREATE OR REPLACE FUNCTION public.piso_afc_auditar()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $$
-DECLARE v_nome text;
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE v_nome text; cid uuid;
 BEGIN
   SELECT nome INTO v_nome FROM public.profiles WHERE id=auth.uid();
-  INSERT INTO public.historico_logs
-    (piso_competencia_id,usuario_id,usuario_nome,acao,detalhes)
-  VALUES (
-    CASE WHEN TG_TABLE_NAME='piso_afc_conciliacoes'
-      THEN NEW.competencia_id ELSE NULL END,
-    auth.uid(), coalesce(v_nome,'Sistema'),
-    'Piso · AFC FMS ' || lower(TG_OP) || ' · ' || TG_TABLE_NAME,
-    jsonb_build_object('anterior',CASE WHEN TG_OP='UPDATE' THEN to_jsonb(OLD) ELSE NULL END,
-                       'posterior',to_jsonb(NEW))
-  );
-  IF TG_TABLE_NAME='piso_afc_conciliacoes' AND TG_OP='UPDATE' AND
-    (NEW.situacao IS DISTINCT FROM OLD.situacao OR
-     NEW.conta_id IS DISTINCT FROM OLD.conta_id OR
-     NEW.valor_reservado IS DISTINCT FROM OLD.valor_reservado) THEN
-    UPDATE public.piso_competencias c SET etapas_reconferir=(
-       SELECT coalesce(array_agg(DISTINCT n ORDER BY n),ARRAY[]::integer[])
-       FROM unnest(COALESCE(c.etapas_reconferir,ARRAY[]::integer[]) ||
-         CASE WHEN coalesce((c.etapas_concluidas->>'4')::boolean,false)
-           THEN ARRAY[4]::integer[] ELSE ARRAY[]::integer[] END ||
-         CASE WHEN coalesce((c.etapas_concluidas->>'9')::boolean,false)
-           THEN ARRAY[9]::integer[] ELSE ARRAY[]::integer[] END) n
-    ) WHERE c.id=NEW.competencia_id AND c.status<>'encerrada';
-  END IF;
+  IF TG_TABLE_NAME='piso_afc_conciliacoes' THEN cid:=(to_jsonb(NEW)->>'competencia_id')::uuid; END IF;
+  INSERT INTO public.historico_logs(piso_competencia_id,usuario_id,usuario_nome,acao,detalhes)
+  VALUES(cid,auth.uid(),coalesce(v_nome,'Sistema'),'Piso · AFC FMS '||lower(TG_OP)||' · '||TG_TABLE_NAME,
+    jsonb_build_object('anterior',CASE WHEN TG_OP='UPDATE' THEN to_jsonb(OLD) ELSE NULL END,'posterior',to_jsonb(NEW)));
+  -- Preserva a decisão de 16/11: não reabre conclusão operacional.
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.piso_afc_auditar() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.piso_afc_auditar() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER trg_piso_afc_conciliacoes_audit AFTER INSERT OR UPDATE
  ON public.piso_afc_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.piso_afc_auditar();
 CREATE TRIGGER trg_piso_afc_contas_audit AFTER INSERT OR UPDATE
