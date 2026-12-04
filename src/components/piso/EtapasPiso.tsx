@@ -926,7 +926,7 @@ export function EtapaPiso({
               </label>
             </div>
           )}
-          <DadosPortariaGmPiso
+          <DadosPortariaGmPiso arquivos={arquivos}
             c={c}
             canEdit={canEdit}
             busy={busy}

@@ -1,3 +1,5 @@
+import { ConferenciaFederalPiso } from "./ConferenciaFederalPiso";
+import { ausenciaConferidaPiso } from "@/lib/piso/conferencia-federal";
 import { Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampoBlur } from "@/components/piso/campos";
@@ -6,7 +8,7 @@ import { transferenciaFederalEsperada, urlDouValida } from "@/lib/piso/regras";
 
 /** Dados da portaria federal: UI desacoplada do orquestrador de etapas. */
 export function DadosPortariaGmPiso({
-  c, canEdit, busy, limparPortaria, saveComp, totalInvestsus,
+  c, canEdit, busy, limparPortaria, saveComp, totalInvestsus, arquivos = [],
 }: {
   c: any;
   canEdit: boolean;
@@ -14,8 +16,10 @@ export function DadosPortariaGmPiso({
   limparPortaria: () => Promise<void>;
   saveComp: (campo: string, valor: any) => Promise<boolean>;
   totalInvestsus: number;
+  arquivos?: any[];
 }) {
   const dis = !canEdit;
+  const ausente = ausenciaConferidaPiso(c, arquivos);
   return (
     <>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,6 +60,7 @@ export function DadosPortariaGmPiso({
               Abrir publicação
             </a>
           )}
+          {c.tipo_parcela !== "decimo_terceiro" && <ConferenciaFederalPiso c={c} arquivos={arquivos} canEdit={canEdit && !busy} saveComp={saveComp} />}
           <p className="text-xs text-muted-foreground">
             Os valores são extraídos automaticamente do PDF, mas podem ser informados ou corrigidos
             manualmente por administradores/ACP. Informe antes o número da Portaria e o link oficial
@@ -69,7 +74,8 @@ export function DadosPortariaGmPiso({
               ["valor_transferido", "Valor transferido"],
             ] as const).map(([campo, label]) => (
               <CampoBlur key={campo} label={label} type="moeda" value={c[campo]}
-                disabled={dis || busy !== null}
+                disabled={dis || busy !== null || ausente}
+                hint={c[campo] == null ? (ausente ? "Não informado na publicação" : "A confirmar — campo sem valor") : undefined}
                 onSave={(v) => saveComp(campo, v)} />
             ))}
           </div>
