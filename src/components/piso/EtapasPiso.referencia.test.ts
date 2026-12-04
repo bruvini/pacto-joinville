@@ -56,7 +56,14 @@ describe("regressão da renderização do Piso", () => {
     expect(etapa3).toContain("onSave={salvarValorMunicipalPublicado}");
     expect(etapa3).not.toContain("Confirmação do recurso no FMS");
     expect(etapa4).toContain("<CreditoRegularFmsPiso");
-    expect(etapa4).toContain("<SituacaoFinanceiraExcepcionalPiso");
+    expect(etapa4).not.toContain("<SituacaoFinanceiraExcepcionalPiso");
+    expect(etapa4).toContain("<ResumoCoberturaAfcPiso");
+    const etapa2 = fonte.slice(fonte.indexOf('else if (n === 2 && c.tipo_parcela === "decimo_terceiro")'), fonte.indexOf("else if (n === 3)"));
+    expect(etapa2).toContain("<SituacaoFinanceiraExcepcionalPiso");
+    expect(etapa3).not.toContain("<SituacaoFinanceiraExcepcionalPiso");
+    const situacao = readFileSync(fileURLToPath(new URL("./SituacaoFinanceiraExcepcionalPiso.tsx", import.meta.url)), "utf8");
+    expect(situacao).not.toContain("<CadastroContaAfcPiso");
+    expect(situacao).not.toContain("<AutorizacaoSaldoAfcPiso");
     const regular = readFileSync(fileURLToPath(new URL("./CreditoRegularFmsPiso.tsx", import.meta.url)), "utf8");
     expect(regular).toContain("Confirmação do recurso no FMS");
     expect(regular).toContain('saveComp("credito_fms_numero_sei"');
