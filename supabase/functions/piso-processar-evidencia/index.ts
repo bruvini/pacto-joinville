@@ -181,7 +181,7 @@ async function processarInvestsus(
   // Não produzir valores financeiros autoritativos a partir do modelo mensal.
   const { data: parcela, error: tipoError } = await service
     .from("piso_competencias")
-    .select("tipo_parcela,exercicio_referencia")
+    .select("tipo_parcela,exercicio_referencia,portaria_gm_numero,valor_homologado,desconto_saldo,acerto_contas,valor_transferido")
     .eq("id", competenciaId)
     .single();
   if (tipoError) throw tipoError;
@@ -378,8 +378,17 @@ async function processarPortaria(
       "Confira a Portaria GM/MS e o exercício antes de associá-la ao processo anual.",
     );
   }
-  if (!dados.joinville_localizada)
-    throw new Error("Não foi possível localizar a linha financeira de Joinville na Portaria GM/MS.");
+  if (!dados.numero) throw new Error("Número da Portaria GM/MS não identificado.");
+  if (comp?.tipo_parcela !== "decimo_terceiro" && dados.parcela13_detectada)
+    throw new Error("A publicação da 13ª não pertence a uma competência mensal.");
+  if (!dados.joinville_localizada) {
+    if (comp?.tipo_parcela === "decimo_terceiro") throw new Error("Confira manualmente os valores da 13ª.");
+    if (["valor_homologado","desconto_saldo","acerto_contas","valor_transferido"].some(k => comp?.[k] != null))
+      throw new Error("Extração incompleta: valores oficiais já registrados foram preservados.");
+    const numero = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+    if (comp?.portaria_gm_numero && numero(comp.portaria_gm_numero) !== numero(dados.numero))
+      throw new Error("A publicação difere da registrada. Confira os metadados.");
+  }
 
   const patch = Object.fromEntries(
     Object.entries({
@@ -389,18 +398,20 @@ async function processarPortaria(
       portaria_gm_edicao: dados.edicao,
       portaria_gm_secao: dados.secao,
       portaria_gm_pagina: dados.pagina,
-      valor_homologado: dados.valor_homologado,
-      desconto_saldo: dados.desconto_saldo,
-      acerto_contas: dados.acerto_contas,
-      valor_transferido: dados.valor_transferido,
+      valor_homologado: dados.joinville_localizada ? dados.valor_homologado : null,
+      desconto_saldo: dados.joinville_localizada ? dados.desconto_saldo : null,
+      acerto_contas: dados.joinville_localizada ? dados.acerto_contas : null,
+      valor_transferido: dados.joinville_localizada ? dados.valor_transferido : null,
     }).filter(([, valor]) => valor !== null && valor !== undefined),
   );
 
-  const { error } = await service
-    .from("piso_competencias")
-    .update(patch)
-    .eq("id", competenciaId);
-  if (error) throw error;
+  let gravacao = service.from("piso_competencias").update(patch).eq("id",competenciaId).neq("status","encerrada");
+  if (!dados.joinville_localizada) {
+    for (const k of ["valor_homologado","desconto_saldo","acerto_contas","valor_transferido"]) gravacao = gravacao.is(k,null);
+    gravacao = comp?.portaria_gm_numero == null ? gravacao.is("portaria_gm_numero",null) : gravacao.eq("portaria_gm_numero",comp.portaria_gm_numero);
+  }
+  const { data: gravada, error } = await gravacao.select("id").maybeSingle();
+  if (error || !gravada) throw error ?? new Error("Competência alterada durante o processamento.");
 
   await service.from("historico_logs").insert({
     piso_competencia_id: competenciaId,
@@ -411,8 +422,9 @@ async function processarPortaria(
       arquivo_id: arquivo.id,
       sha256: arquivo.sha256,
       portaria: dados.numero,
-      valor_homologado: dados.valor_homologado,
-      valor_transferido: dados.valor_transferido,
+      valor_homologado: dados.joinville_localizada ? dados.valor_homologado : null,
+      valor_transferido: dados.joinville_localizada ? dados.valor_transferido : null,
+      joinville_localizada: dados.joinville_localizada, conferencia_ausencia: false,
     },
   });
 

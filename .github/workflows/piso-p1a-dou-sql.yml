@@ -1,0 +1,37 @@
+name: Piso P1a — DOU PostgreSQL
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/piso-p1a-dou*.sql','.github/workflows/piso-p1a-dou-sql.yml','src/lib/piso/dou*']
+  push:
+    branches: [main]
+    paths: ['scripts/piso-p1a-dou*.sql','.github/workflows/piso-p1a-dou-sql.yml','src/lib/piso/dou*']
+permissions:
+  contents: read
+jobs:
+  postgres-sintetico:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: piso_dou_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d piso_dou_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar contrato e gatilho em banco descartável
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d piso_dou_fixture -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/piso-p1a-dou-fixture.sql
+          pg < scripts/piso-p1a-dou-oficial.sql
+          pg < scripts/piso-p1a-dou-cenarios.sql
+          pg < scripts/piso-p1a-dou-postflight.sql

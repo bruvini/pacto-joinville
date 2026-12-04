@@ -1,3 +1,4 @@
+import { notificarPortariaProcessada } from "@/components/piso/notificarPortariaProcessada";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -122,6 +123,10 @@ export function EtapaPiso({
   }, [c.municipal_config]);
   const err = (e: any) => toast.error(e.message ?? String(e));
   const saveComp = async (campo: string, valor: any) => {
+    if (campo === "portaria_gm_url_dou" && valor != null && !urlDouValida(String(valor))) {
+      toast.error("Informe um endereço oficial válido da Imprensa Nacional.");
+      return false;
+    }
     const financeiros = ["valor_homologado", "desconto_saldo", "acerto_contas", "valor_transferido"] as const;
     if (financeiros.some((item) => item === campo)) {
       try {
@@ -346,11 +351,7 @@ export function EtapaPiso({
       const arq = await enviarArquivo(file, cid, "portaria_gm", undefined, true);
       const resultado: any = await processarEvidenciaPiso(cid, arq.id, "portaria_gm");
       const dados = resultado.dados ?? {};
-      dados.campos_nao_extraidos?.length
-        ? toast.warning(
-            `PDF processado no servidor. Confira manualmente: ${dados.campos_nao_extraidos.join(", ")}.`,
-          )
-        : toast.success("Portaria GM/MS processada no servidor e vinculada à competência.");
+      notificarPortariaProcessada(dados);
       onChange();
     } catch (e) {
       err(e);
@@ -368,11 +369,7 @@ export function EtapaPiso({
     try {
       const resultado: any = await processarEvidenciaPiso(cid, arq.id, "portaria_gm");
       const dados = resultado.dados ?? {};
-      dados.campos_nao_extraidos?.length
-        ? toast.warning(
-            `PDF reprocessado no servidor. Confira manualmente: ${dados.campos_nao_extraidos.join(", ")}.`,
-          )
-        : toast.success("Portaria GM/MS reprocessada no servidor.");
+      notificarPortariaProcessada(dados);
       onChange();
     } catch (e) {
       err(e);

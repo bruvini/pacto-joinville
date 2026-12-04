@@ -46,7 +46,7 @@ export function DadosPortariaGmPiso({
               hint={
                 urlDouValida(c.portaria_gm_url_dou)
                   ? "Origem do endereço validada: publicação oficial no domínio in.gov.br"
-                  : "Obrigatório: https://www.in.gov.br/web/dou/..."
+                  : "Use https://www.in.gov.br/web/dou/... ou https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp com jornal, página e data."
               }
               onSave={(v) => saveComp("portaria_gm_url_dou", v)}
             />
@@ -80,8 +80,8 @@ export function DadosPortariaGmPiso({
             <CampoBlur multiline label="Identificação do acerto de contas" value={c.acerto_identificacao} disabled={dis} onSave={(v) => saveComp("acerto_identificacao", v)} />
           )}
           <div className="rounded bg-muted p-3 text-sm">
-            Total InvestSUS: <b>{brl(totalInvestsus)}</b> · Homologado: <b>{brl(c.valor_homologado)}</b> · Transferido calculado:{" "}
-            <b>{brl(transferenciaFederalEsperada(c.valor_homologado, c.desconto_saldo, c.acerto_contas))}</b>
+            Total InvestSUS: <b>{c.valor_apurado_investsus == null ? "A confirmar" : brl(totalInvestsus)}</b> · Homologado: <b>{c.valor_homologado == null ? "Não informado" : brl(c.valor_homologado)}</b> · Transferido calculado:{" "}
+            <b>{[c.valor_homologado, c.desconto_saldo, c.acerto_contas].some(v => v == null) ? "Não informado" : brl(transferenciaFederalEsperada(c.valor_homologado, c.desconto_saldo, c.acerto_contas))}</b>
           </div>
 
     </>
