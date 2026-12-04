@@ -2,10 +2,10 @@ name: Piso P4 — execução excepcional (fixture)
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/piso-p4*.sql','.github/workflows/piso-p4-sql.yml','src/lib/piso/execucao-afc*']
+    paths: ['scripts/piso-p4*.sql','scripts/piso-p6*.sql','.github/workflows/piso-p4-sql.yml','src/lib/piso/execucao-afc*']
   push:
     branches: [main]
-    paths: ['scripts/piso-p4*.sql','.github/workflows/piso-p4-sql.yml','src/lib/piso/execucao-afc*']
+    paths: ['scripts/piso-p4*.sql','scripts/piso-p6*.sql','.github/workflows/piso-p4-sql.yml','src/lib/piso/execucao-afc*']
 permissions:
   contents: read
 jobs:
@@ -41,5 +41,6 @@ jobs:
           pg < scripts/piso-p4-fixture-funcoes.sql
           pg < scripts/piso-p4-fixture-triggers.sql
           pg < scripts/piso-p4-preflight-leitura.sql
-          pg < scripts/piso-p4-execucao.sql
+          pg < scripts/piso-p6-instalacao.sql
+          pg < scripts/piso-p6-postflight.sql
           pg < scripts/piso-p4-cenarios.sql

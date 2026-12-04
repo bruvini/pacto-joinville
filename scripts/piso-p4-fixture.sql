@@ -22,3 +22,8 @@ INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-000000000003');
 CREATE TABLE IF NOT EXISTS public.profiles(id uuid PRIMARY KEY,nome text);
 CREATE TABLE IF NOT EXISTS public.historico_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),piso_competencia_id uuid,usuario_id uuid,usuario_nome text,acao text,detalhes jsonb,data_hora timestamptz DEFAULT now());
 GRANT SELECT ON public.historico_logs TO authenticated;
+
+ALTER TABLE public.piso_competencias ADD COLUMN IF NOT EXISTS competencia text DEFAULT '11/2026', ADD COLUMN IF NOT EXISTS exercicio_referencia integer, ADD COLUMN IF NOT EXISTS investsus_resumo jsonb, ADD COLUMN IF NOT EXISTS investsus_auditoria jsonb;
+ALTER TABLE public.piso_obrigacoes ADD COLUMN IF NOT EXISTS exercicio integer;
+INSERT INTO public.piso_assinatura_matriz(tipo_documento,slot_key,opcional) VALUES ('solicitacao_ne','auditor_fiscal',false),('solicitacao_ne','comissao',false),('solicitacao_ne','coordenador_ufi',false),('solicitacao_ne','diretora_financeira',false),('solicitacao_liquidacao','comissao',false),('aviso_liquidacao','comissao',false);
+INSERT INTO public.piso_documento_assinaturas(documento_id,slot) SELECT '70000000-0000-0000-0000-000000000002',slot_key FROM public.piso_assinatura_matriz WHERE tipo_documento='solicitacao_ne';

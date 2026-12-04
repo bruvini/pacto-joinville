@@ -1,7 +1,45 @@
--- PACTO Piso P4 — CANDIDATO. Não aplicar até a validação integrada.
+-- PACTO Piso — instalação consolidada P4/P5, homologação P6.
 BEGIN;
--- Trava de entrega: candidato exclusivo de homologação, não executar em produção.
-DO $fixture$ BEGIN IF current_database()<>'piso_p1b_fixture' THEN RAISE EXCEPTION 'P4 ainda em homologação; instalação produtiva bloqueada.'; END IF; END $fixture$;
+-- Instalação P6: execute integralmente, em janela sem edições simultâneas.
+-- O preflight e o pós-flight internos estão na mesma transação.
+SET LOCAL lock_timeout='10s';
+LOCK TABLE public.piso_competencias,public.piso_participantes,public.piso_obrigacoes,public.piso_subempenhos,public.piso_documentos,public.piso_documento_assinaturas,public.piso_encaminhamentos,public.piso_arquivos,public.piso_notificacoes_email,public.piso_afc_conciliacoes,public.piso_afc_contas_fms IN SHARE ROW EXCLUSIVE MODE;
+DO $p6$ BEGIN
+ IF to_regclass('public.piso_p4_pagamentos') IS NOT NULL THEN RAISE EXCEPTION 'P6 já instalada ou instalação parcial detectada; não reaplicar.'; END IF;
+ IF EXISTS(SELECT 1 FROM public.piso_competencias WHERE manifestacao_financeira_afc IS NOT NULL) OR EXISTS(SELECT 1 FROM public.piso_afc_conciliacoes WHERE autorizacao_saldo_anterior IS NOT NULL) THEN RAISE EXCEPTION 'Existem decisões AFC anteriores; revisar migração antes de instalar.'; END IF;
+ IF EXISTS(SELECT 1 FROM public.piso_documentos d JOIN public.piso_competencias c ON c.id=d.competencia_id WHERE c.portaria_conferencia->>'bloqueio_financeiro'='true' AND d.tipo IN ('programacao_pagamento','comprovante_pagamento')) OR EXISTS(SELECT 1 FROM public.piso_notificacoes_email d JOIN public.piso_competencias c ON c.id=d.competencia_id WHERE c.portaria_conferencia->>'bloqueio_financeiro'='true') THEN RAISE EXCEPTION 'Existem eventos excepcionais legados; concilie antes de instalar.'; END IF;
+ IF current_database()<>'piso_p1b_fixture' AND NOT (SELECT count(*)=12 AND bool_and(c.relrowsecurity) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('piso_competencias','piso_participantes','piso_obrigacoes','piso_subempenhos','piso_documentos','piso_encaminhamentos','piso_documento_assinaturas','piso_afc_conciliacoes','piso_afc_contas_fms','piso_notificacoes_email','piso_arquivos','piso_assinatura_matriz')) THEN RAISE EXCEPTION 'RLS das tabelas existentes diverge do catálogo homologado.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_p3a_guardar_manifestacao()')),'[[:space:]]+','','g')) IS DISTINCT FROM 'e45fb167b5bdc85d33694f76774dc02a' THEN RAISE EXCEPTION 'Contrato divergente: piso_p3a_guardar_manifestacao.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_programacao_pagamento_pronta(uuid)')),'[[:space:]]+','','g')) IS DISTINCT FROM '65b1159b26ff0a610a0c3125e816e427' THEN RAISE EXCEPTION 'Contrato divergente: piso_programacao_pagamento_pronta.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_guarda_competencia()')),'[[:space:]]+','','g')) IS DISTINCT FROM '08c2b80dd0505f8267f873e1b80325a1' THEN RAISE EXCEPTION 'Contrato divergente: piso_guarda_competencia.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_validar_documento_cadeia()')),'[[:space:]]+','','g')) IS DISTINCT FROM 'd9d07ed83dd921acf6e4de9207ca6b0f' THEN RAISE EXCEPTION 'Contrato divergente: piso_validar_documento_cadeia.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_validar_saldo_ne_global()')),'[[:space:]]+','','g')) IS DISTINCT FROM '0dac4968b77c0743c5dad1a444976e9c' THEN RAISE EXCEPTION 'Contrato divergente: piso_validar_saldo_ne_global.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_bloquear_anulacao_sem_programacao()')),'[[:space:]]+','','g')) IS DISTINCT FROM '517bc09d89c34b74afde6a09067e6fe4' THEN RAISE EXCEPTION 'Contrato divergente: piso_bloquear_anulacao_sem_programacao.'; END IF;
+END $p6$;
+CREATE TEMP TABLE piso_p6_snapshot_antes ON COMMIT DROP AS
+SELECT 'piso_competencias' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_competencias x
+UNION ALL
+SELECT 'piso_participantes' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_participantes x
+UNION ALL
+SELECT 'piso_obrigacoes' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_obrigacoes x
+UNION ALL
+SELECT 'piso_subempenhos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_subempenhos x
+UNION ALL
+SELECT 'piso_documentos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_documentos x
+UNION ALL
+SELECT 'piso_documento_assinaturas' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_documento_assinaturas x
+UNION ALL
+SELECT 'piso_encaminhamentos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_encaminhamentos x
+UNION ALL
+SELECT 'piso_arquivos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_arquivos x
+UNION ALL
+SELECT 'piso_notificacoes_email' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_notificacoes_email x
+UNION ALL
+SELECT 'piso_afc_conciliacoes' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_afc_conciliacoes x
+UNION ALL
+SELECT 'piso_afc_contas_fms' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_afc_contas_fms x
+UNION ALL
+SELECT 'historico_logs' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.historico_logs x;
 DO $preflight$ BEGIN
  IF regexp_replace((SELECT prosrc FROM pg_proc WHERE oid='public.piso_p1b_guarda_competencia()'::regprocedure),'[[:space:]]+','','g') IS DISTINCT FROM regexp_replace($baseline$
 DECLARE anterior jsonb; pedido jsonb; situacao text; pdf public.piso_arquivos%ROWTYPE; bloqueio boolean:=false; n integer; mudou boolean; confirmado boolean;
@@ -1148,5 +1186,39 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p5_auditar_reconferencia() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER trg_piso_p5_auditar_reconferencia AFTER UPDATE ON public.piso_competencias FOR EACH ROW EXECUTE FUNCTION public.piso_p5_auditar_reconferencia();
+
+CREATE TEMP TABLE piso_p6_snapshot_depois ON COMMIT DROP AS
+SELECT 'piso_competencias' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_competencias x
+UNION ALL
+SELECT 'piso_participantes' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_participantes x
+UNION ALL
+SELECT 'piso_obrigacoes' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_obrigacoes x
+UNION ALL
+SELECT 'piso_subempenhos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_subempenhos x
+UNION ALL
+SELECT 'piso_documentos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_documentos x
+UNION ALL
+SELECT 'piso_documento_assinaturas' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_documento_assinaturas x
+UNION ALL
+SELECT 'piso_encaminhamentos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_encaminhamentos x
+UNION ALL
+SELECT 'piso_arquivos' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_arquivos x
+UNION ALL
+SELECT 'piso_notificacoes_email' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_notificacoes_email x
+UNION ALL
+SELECT 'piso_afc_conciliacoes' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_afc_conciliacoes x
+UNION ALL
+SELECT 'piso_afc_contas_fms' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_afc_contas_fms x
+UNION ALL
+SELECT 'historico_logs' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.historico_logs x;
+DO $p6_post$ BEGIN
+ IF EXISTS(SELECT 1 FROM (SELECT * FROM piso_p6_snapshot_antes EXCEPT SELECT * FROM piso_p6_snapshot_depois) x) OR EXISTS(SELECT 1 FROM (SELECT * FROM piso_p6_snapshot_depois EXCEPT SELECT * FROM piso_p6_snapshot_antes) x) THEN RAISE EXCEPTION 'Instalação alterou dados existentes; transação cancelada.'; END IF;
+ IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.piso_p4_pagamentos'::regclass) OR has_table_privilege('anon','public.piso_p4_pagamentos','SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated','public.piso_p4_pagamentos','INSERT,UPDATE,DELETE') OR NOT has_table_privilege('authenticated','public.piso_p4_pagamentos','SELECT') THEN RAISE EXCEPTION 'Permissões inesperadas do livro de pagamentos.'; END IF;
+ IF (SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg_piso_p5_%' AND NOT tgisinternal AND tgenabled='O')<>5 THEN RAISE EXCEPTION 'Gatilhos P5 incompletos.'; END IF;
+ IF (SELECT count(*) FROM pg_trigger WHERE tgname='trg_piso_p1b_execucao' AND tgfoid='public.piso_p4_guarda_movimento()'::regprocedure AND tgenabled='O')<>6 THEN RAISE EXCEPTION 'Guardas P4 incompletas.'; END IF;
+ IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND (p.proname LIKE 'piso_p4_%' OR p.proname LIKE 'piso_p5_%') AND has_function_privilege('anon',p.oid,'EXECUTE')) THEN RAISE EXCEPTION 'Função P4/P5 exposta ao anon.'; END IF;
+ IF EXISTS(SELECT 1 FROM public.piso_p4_pagamentos) THEN RAISE EXCEPTION 'Livro deveria iniciar vazio.'; END IF;
+END $p6_post$;
+SELECT jsonb_build_object('piso_p6_instalacao',jsonb_build_object('dados_preservados',true,'tabelas_conferidas',(SELECT count(*) FROM piso_p6_snapshot_antes),'guardas_execucao',6,'guardas_reconferencia',5,'eventos',0,'rls',true)) AS resultado;
 
 COMMIT;
