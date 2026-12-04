@@ -531,3 +531,5 @@ function EtapaNotificacaoEmailRegular({
     </div>
   );
 }
+
+export function EtapaNotificacaoEmail(props:Parameters<typeof EtapaNotificacaoEmailRegular>[0]) {return travaExcepcionalPiso(props.ctx.comp)?<EventosPagamentoPiso ctx={props.ctx} canEdit={props.canEdit} modo="comunicacao" onChange={props.onChange}/>:<EtapaNotificacaoEmailRegular {...props}/>;}
