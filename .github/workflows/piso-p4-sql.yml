@@ -42,5 +42,4 @@ jobs:
           pg < scripts/piso-p4-fixture-triggers.sql
           pg < scripts/piso-p4-preflight-leitura.sql
           pg < scripts/piso-p4-execucao.sql
-          pg < scripts/piso-p4-baixas.sql
           pg < scripts/piso-p4-cenarios.sql

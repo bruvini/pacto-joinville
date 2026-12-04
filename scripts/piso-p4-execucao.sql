@@ -277,65 +277,78 @@ $baseline$,'[[:space:]]+','','g') THEN RAISE EXCEPTION 'Contrato instalado diver
 END $preflight$;
 -- Limite da cobertura: derivado de uma decisão ACO existente, não de novo repasse.
 -- Invoker/RLS: nenhum valor fornecido ao leitor concede autorização de escrita.
+-- Registro documental, sem criar reservas ou exigir acesso do financeiro.
+CREATE OR REPLACE FUNCTION public.piso_p4_distribuicao(p_comp uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT COALESCE(jsonb_object_agg(p.id::text,to_jsonb(p.valor_devido)),'{}'::jsonb) FROM public.piso_participantes p WHERE p.competencia_id=p_comp AND NOT p.sem_elegiveis
+$$;
+CREATE OR REPLACE FUNCTION public.piso_p4_publicacao_vigente(c public.piso_competencias)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $$
+DECLARE pdf public.piso_arquivos%ROWTYPE;
+BEGIN
+ IF c.tipo_parcela<>'mensal' OR c.portaria_conferencia->>'situacao' NOT IN ('localizado','nao_relacionado') OR c.portaria_conferencia->>'conferido_por' IS NULL OR c.portaria_conferencia->>'conferido_em' IS NULL OR c.valor_apurado_investsus IS NULL THEN RETURN false; END IF;
+ SELECT * INTO pdf FROM public.piso_arquivos WHERE competencia_id=c.id AND categoria='portaria_gm' AND sha256 ~* '^[a-f0-9]{64}$' ORDER BY enviado_em DESC NULLS LAST,id DESC LIMIT 1;
+ RETURN COALESCE(FOUND AND c.portaria_conferencia->>'arquivo_id'=pdf.id::text AND c.portaria_conferencia->>'sha256'=pdf.sha256 AND c.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(c) AND (CASE WHEN c.portaria_conferencia->>'situacao'='nao_relacionado' THEN c.valor_homologado IS NULL AND c.desconto_saldo IS NULL AND c.acerto_contas IS NULL AND c.valor_transferido IS NULL ELSE c.valor_homologado IS NOT NULL AND c.desconto_saldo IS NOT NULL AND c.acerto_contas IS NOT NULL AND c.valor_transferido IS NOT NULL END),false);
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.piso_p4_manifestacao_vigente(c public.piso_competencias)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT COALESCE(public.piso_p4_publicacao_vigente(c) AND c.manifestacao_financeira_afc->>'modo'='acompanhamento_documental' AND c.manifestacao_financeira_afc->>'situacao' IN ('em_analise','sem_saldo','saldo_confirmado') AND c.manifestacao_financeira_afc->>'id' IS NOT NULL AND c.manifestacao_financeira_afc->>'registrado_por' IS NOT NULL AND c.manifestacao_financeira_afc->'conferencia_federal'=c.portaria_conferencia AND (c.manifestacao_financeira_afc->>'apurado')::numeric=c.valor_apurado_investsus AND c.manifestacao_financeira_afc->'distribuicao'=public.piso_p4_distribuicao(c.id),false)
+$$;
+CREATE OR REPLACE FUNCTION public.piso_p3a_guardar_manifestacao()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE p jsonb; situacao text;
+BEGIN
+ IF TG_OP='INSERT' THEN
+   IF NEW.manifestacao_financeira_afc IS NOT NULL THEN RAISE EXCEPTION 'Registre a disponibilidade depois da abertura.' USING ERRCODE='23514'; END IF;
+   RETURN NEW;
+ END IF;
+ IF NEW.manifestacao_financeira_afc IS NOT DISTINCT FROM OLD.manifestacao_financeira_afc THEN RETURN NEW; END IF;
+ IF auth.uid() IS NULL OR NOT public.has_any_role(auth.uid(),ARRAY['acp','admin']::public.app_role[]) THEN RAISE EXCEPTION 'Registro documental restrito à ACP/Admin.' USING ERRCODE='42501'; END IF;
+ IF OLD.status='encerrada' OR OLD.tipo_parcela<>'mensal' OR OLD.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' OR NOT public.piso_p4_publicacao_vigente(OLD) OR (NEW.portaria_conferencia,NEW.valor_apurado_investsus,NEW.etapas_concluidas,NEW.status) IS DISTINCT FROM (OLD.portaria_conferencia,OLD.valor_apurado_investsus,OLD.etapas_concluidas,OLD.status) THEN RAISE EXCEPTION 'Confira primeiro a publicação e registre a disponibilidade em operação separada.' USING ERRCODE='23514'; END IF;
+ IF EXISTS(SELECT 1 FROM public.piso_afc_conciliacoes a WHERE a.competencia_id=OLD.id AND a.autorizacao_saldo_anterior IS NOT NULL) THEN RAISE EXCEPTION 'Decisão AFC histórica exige regularização antes de mudar a modalidade.' USING ERRCODE='23514'; END IF;
+ p:=NEW.manifestacao_financeira_afc; situacao:=p->>'situacao';
+ IF p IS NULL OR jsonb_typeof(p)<>'object' OR (p-'situacao'-'referencia')<>'{}'::jsonb OR COALESCE(situacao,'') NOT IN ('em_analise','sem_saldo','saldo_confirmado') OR length(COALESCE(p->>'referencia',''))>2000 OR (situacao='saldo_confirmado' AND NULLIF(btrim(p->>'referencia'),'') IS NULL) THEN RAISE EXCEPTION 'Informe a situação e, se confirmado, a origem da informação recebida.' USING ERRCODE='23514'; END IF;
+ NEW.manifestacao_financeira_afc:=jsonb_build_object('id',gen_random_uuid(),'modo','acompanhamento_documental','situacao',situacao,'referencia',NULLIF(btrim(p->>'referencia'),''),'registrado_por',auth.uid(),'registrado_em',now(),'conferencia_federal',OLD.portaria_conferencia,'apurado',OLD.valor_apurado_investsus,'distribuicao',public.piso_p4_distribuicao(OLD.id),'autoriza_execucao',false,'reserva_efetuada',false);
+ NEW.etapas_reconferir:=ARRAY(SELECT DISTINCT e FROM unnest(COALESCE(NEW.etapas_reconferir,'{}'::integer[])||ARRAY(SELECT n FROM unnest(ARRAY[2,3,4,5,6,7,8,9,10]) n WHERE OLD.etapas_concluidas->>n::text='true')) e ORDER BY e);
+ RETURN NEW;
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.piso_p4_credito_documentado(c public.piso_competencias)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT CASE WHEN c.portaria_conferencia->>'situacao'='nao_relacionado' OR c.valor_transferido=0 THEN c.credito_fms_valor IS NULL
+ ELSE COALESCE(c.valor_transferido>0 AND c.credito_fms_valor=c.valor_transferido AND c.credito_fms_data IS NOT NULL AND NULLIF(btrim(c.credito_fms_referencia),'') IS NOT NULL AND c.credito_fms_link ~ '^https://[^[:space:]/]+(/[^[:space:]]*)?$',false) END
+$$;
+REVOKE ALL ON FUNCTION public.piso_p3a_guardar_manifestacao() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.piso_p4_distribuicao(uuid),public.piso_p4_publicacao_vigente(public.piso_competencias),public.piso_p4_manifestacao_vigente(public.piso_competencias),public.piso_p4_credito_documentado(public.piso_competencias) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.piso_p4_distribuicao(uuid),public.piso_p4_publicacao_vigente(public.piso_competencias),public.piso_p4_manifestacao_vigente(public.piso_competencias),public.piso_p4_credito_documentado(public.piso_competencias) TO authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.piso_p4_cobertura(c public.piso_competencias)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE r public.piso_afc_conciliacoes%ROWTYPE; a public.piso_afc_contas_fms%ROWTYPE; pdf public.piso_arquivos%ROWTYPE; d jsonb; item record; v numeric; t numeric:=0; devido numeric:=0; sub numeric; pago numeric; outros numeric; aloc jsonb:='{}'; pub jsonb; qtd integer:=0;
+DECLARE d jsonb; item record; t numeric:=0; v numeric; devido numeric:=0; sub numeric; pago numeric; aloc jsonb:='{}'; pub jsonb; qtd integer:=0;
 BEGIN
- IF c.tipo_parcela<>'mensal' OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' OR c.portaria_conferencia->>'situacao' IS DISTINCT FROM 'nao_relacionado'
- OR c.valor_apurado_investsus IS NULL OR c.valor_apurado_investsus<=0 OR c.valor_homologado IS NOT NULL OR c.desconto_saldo IS NOT NULL OR c.acerto_contas IS NOT NULL OR c.valor_transferido IS NOT NULL OR COALESCE(c.credito_fms_valor,0)<>0
- OR c.etapas_concluidas->>'1' IS DISTINCT FROM 'true' OR c.etapas_concluidas->>'2' IS DISTINCT FROM 'true' OR COALESCE(c.etapas_reconferir,'{}'::integer[]) && ARRAY[1,2] THEN RETURN NULL; END IF;
- SELECT * INTO r FROM public.piso_afc_conciliacoes WHERE competencia_id=c.id AND situacao='confirmada';
- IF NOT FOUND OR r.autorizacao_saldo_anterior IS NULL OR r.conta_id IS NULL THEN RETURN NULL; END IF;
- d:=r.autorizacao_saldo_anterior;
- IF d->>'origem' IS DISTINCT FROM 'saldo_anterior' OR NULLIF(d->>'autorizado_por','') IS NULL OR d->>'id' IS NULL OR d->'conferencia_federal' IS DISTINCT FROM c.portaria_conferencia OR d->'manifestacao' IS DISTINCT FROM c.manifestacao_financeira_afc OR (d->>'apurado')::numeric IS DISTINCT FROM c.valor_apurado_investsus THEN RETURN NULL; END IF;
- SELECT * INTO pdf FROM public.piso_arquivos WHERE competencia_id=c.id AND categoria='portaria_gm' AND sha256 ~* '^[a-f0-9]{64}$' ORDER BY enviado_em DESC NULLS LAST,id DESC LIMIT 1;
- IF NOT FOUND OR c.portaria_conferencia->>'arquivo_id' IS DISTINCT FROM pdf.id::text OR c.portaria_conferencia->>'sha256' IS DISTINCT FROM pdf.sha256 OR c.portaria_conferencia->'publicacao' IS DISTINCT FROM public.piso_p1b_publicacao(c) THEN RETURN NULL; END IF;
- SELECT * INTO a FROM public.piso_afc_contas_fms WHERE id=r.conta_id;
- IF NOT FOUND OR a.saldo_bancario IS NULL OR a.compromissos_preexistentes IS NULL OR a.data_saldo IS NULL OR d->'extrato'->>'conta_id' IS DISTINCT FROM a.id::text OR d->'extrato'->>'identificacao' IS DISTINCT FROM a.identificacao OR (d->'extrato'->>'data_saldo')::date IS DISTINCT FROM a.data_saldo OR (d->'extrato'->>'saldo_bancario')::numeric IS DISTINCT FROM a.saldo_bancario OR (d->'extrato'->>'compromissos_preexistentes')::numeric IS DISTINCT FROM a.compromissos_preexistentes OR d->'extrato'->>'documento_sei' IS DISTINCT FROM a.documento_sei OR d->'extrato'->>'documento_link' IS DISTINCT FROM a.documento_link THEN RETURN NULL; END IF;
- SELECT COALESCE(sum(valor_reservado),0) INTO outros FROM public.piso_afc_conciliacoes WHERE conta_id=a.id AND situacao IN ('confirmada','reconferir') AND competencia_id<>c.id;
- IF r.valor_reservado<0 OR r.valor_reservado+outros>a.saldo_bancario-a.compromissos_preexistentes OR jsonb_typeof(d->'distribuicao') IS DISTINCT FROM 'object' THEN RETURN NULL; END IF;
+ IF c.tipo_parcela<>'mensal' OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' OR NOT public.piso_p4_manifestacao_vigente(c) OR c.manifestacao_financeira_afc->>'situacao' IS DISTINCT FROM 'saldo_confirmado' OR c.valor_apurado_investsus<=0 OR c.etapas_concluidas->>'1' IS DISTINCT FROM 'true' OR c.etapas_concluidas->>'2' IS DISTINCT FROM 'true' OR COALESCE(c.etapas_reconferir,'{}'::integer[]) && ARRAY[1,2] THEN RETURN NULL; END IF;
+ d:=c.manifestacao_financeira_afc;
  FOR item IN SELECT id,valor_devido FROM public.piso_participantes WHERE competencia_id=c.id AND NOT sem_elegiveis LOOP
    qtd:=qtd+1;
-   v:=(d->'distribuicao'->item.id::text->>'autorizado')::numeric;
-   IF item.valor_devido IS NULL OR v IS NULL OR v<0 OR v>item.valor_devido OR (d->'distribuicao'->item.id::text->>'devido')::numeric IS DISTINCT FROM item.valor_devido THEN RETURN NULL; END IF;
+   v:=item.valor_devido;
+   IF v IS NULL OR v<0 THEN RETURN NULL; END IF;
    SELECT COALESCE(sum(s.valor),0) INTO sub FROM public.piso_subempenhos s WHERE s.participante_id=item.id AND s.competencia_id=c.id;
    SELECT COALESCE(sum(o.valor_pago),0) INTO pago FROM public.piso_obrigacoes o WHERE o.participante_id=item.id;
    IF sub>v OR pago>v OR pago>sub OR EXISTS(SELECT 1 FROM public.piso_obrigacoes o WHERE o.participante_id=item.id AND COALESCE(o.valor_pago,0)>(SELECT COALESCE(sum(s.valor),0) FROM public.piso_subempenhos s WHERE s.obrigacao_id=o.id)) THEN RETURN NULL; END IF;
    t:=t+v; devido:=devido+item.valor_devido;
    aloc:=aloc||jsonb_build_object(item.id::text,jsonb_build_object('autorizado',v,'devido',item.valor_devido,'subempenhado',sub,'pago',pago));
  END LOOP;
- IF qtd=0 OR (SELECT count(*) FROM jsonb_object_keys(d->'distribuicao'))<>qtd OR devido IS DISTINCT FROM c.valor_apurado_investsus OR t<=0 OR t IS DISTINCT FROM (d->>'valor_autorizado')::numeric OR r.valor_reservado<t THEN RETURN NULL; END IF;
+ IF qtd=0 OR t IS DISTINCT FROM c.valor_apurado_investsus THEN RETURN NULL; END IF;
  IF EXISTS(SELECT 1 FROM public.piso_participantes p JOIN public.piso_obrigacoes o ON o.participante_id=p.id WHERE p.competencia_id=c.id AND p.sem_elegiveis AND (COALESCE(o.valor_pago,0)>0 OR EXISTS(SELECT 1 FROM public.piso_subempenhos s WHERE s.obrigacao_id=o.id AND COALESCE(s.valor,0)>0))) THEN RETURN NULL; END IF;
  pub:=c.municipal_config->'publicacao_conferida';
- RETURN jsonb_build_object('decisao_id',d->>'id','autorizado',t,'reservado',r.valor_reservado,'apurado',devido,'saldo_nao_coberto',devido-t,'distribuicao',aloc,
+ RETURN jsonb_build_object('decisao_id',d->>'id','autorizado',t,'reservado',NULL,'apurado',devido,'saldo_nao_coberto',devido-t,'distribuicao',aloc,
  'municipal_vigente',c.etapas_concluidas->>'3'='true' AND NOT (3=ANY(COALESCE(c.etapas_reconferir,'{}'::integer[]))) AND c.total_publicado_municipal IS NOT NULL AND c.total_publicado_municipal=devido AND NULLIF(btrim(c.municipal_config->>'portaria_numero'),'') IS NOT NULL AND pub->>'origem'='conferencia_manual_documental' AND (pub->>'valor')::numeric=c.total_publicado_municipal AND EXISTS(SELECT 1 FROM public.piso_documentos p WHERE p.competencia_id=c.id AND p.tipo='portaria_municipal' AND p.id::text=pub->>'documento_id' AND p.numero_sei=pub->>'numero_sei' AND NULLIF(btrim(p.numero_sei),'') IS NOT NULL AND p.link_sei ~ '^https://' AND p.data_documento IS NOT NULL),
- 'etapa4_vigente',c.etapas_concluidas->>'4'='true' AND NOT (4=ANY(COALESCE(c.etapas_reconferir,'{}'::integer[]))));
+ 'credito_documentado',public.piso_p4_credito_documentado(c),'etapa4_vigente',public.piso_p4_credito_documentado(c) AND c.etapas_concluidas->>'4'='true' AND NOT (4=ANY(COALESCE(c.etapas_reconferir,'{}'::integer[]))));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p4_cobertura(public.piso_competencias) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.piso_p4_cobertura(public.piso_competencias) TO authenticated,service_role;
-
--- Diagnóstico pós-pagamento somente leitura; não libera reservas.
-CREATE OR REPLACE FUNCTION public.piso_p4_diagnostico_reserva(p_competencia uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE r public.piso_afc_conciliacoes%ROWTYPE; a public.piso_afc_contas_fms%ROWTYPE; v_pago numeric; v_sub numeric; v_outros numeric; v_aut numeric;
-BEGIN
- SELECT * INTO r FROM public.piso_afc_conciliacoes WHERE competencia_id=p_competencia;
- IF NOT FOUND OR r.autorizacao_saldo_anterior IS NULL THEN RETURN NULL; END IF;
- SELECT * INTO a FROM public.piso_afc_contas_fms WHERE id=r.conta_id;
- IF NOT FOUND THEN RETURN NULL; END IF;
- SELECT COALESCE(sum(o.valor_pago),0) INTO v_pago FROM public.piso_obrigacoes o JOIN public.piso_participantes p ON p.id=o.participante_id WHERE p.competencia_id=p_competencia;
- SELECT COALESCE(sum(s.valor),0) INTO v_sub FROM public.piso_subempenhos s WHERE s.competencia_id=p_competencia;
- SELECT COALESCE(sum(x.valor_reservado),0) INTO v_outros FROM public.piso_afc_conciliacoes x WHERE x.conta_id=a.id AND x.competencia_id<>p_competencia AND x.situacao IN ('confirmada','reconferir');
- v_aut:=(r.autorizacao_saldo_anterior->>'valor_autorizado')::numeric;
- RETURN jsonb_build_object('decisao_id',r.autorizacao_saldo_anterior->>'id','situacao',r.situacao,'data_extrato',a.data_saldo,'saldo_extrato',a.saldo_bancario,'compromissos_preexistentes',a.compromissos_preexistentes,'outras_reservas',v_outros,
- 'autorizado',v_aut,'reservado',r.valor_reservado,'subempenhado',v_sub,'pago',v_pago,'autorizado_a_pagar',greatest(v_aut-v_pago,0),'reserva_acima_da_autorizacao',greatest(r.valor_reservado-v_aut,0),
- 'disponibilidade_no_extrato_registrado',a.saldo_bancario-a.compromissos_preexistentes-v_outros-r.valor_reservado,
- 'baixa_pendente',v_pago>0 OR r.valor_reservado>v_aut,'liberacao_automatica',false);
-END;
-$$;
-REVOKE ALL ON FUNCTION public.piso_p4_diagnostico_reserva(uuid) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.piso_p4_diagnostico_reserva(uuid) TO authenticated,service_role;
 
 -- Livro de eventos da execução excepcional. O agregado legado é apenas projeção.
 -- Não converte pagamentos históricos sem conciliação explícita.
@@ -476,7 +489,7 @@ BEGIN
  SELECT * INTO c FROM public.piso_competencias WHERE id=p_competencia;
  IF NOT FOUND OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' THEN RETURN NULL; END IF;
  v:=public.piso_p4_cobertura(c);
- RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'reserva',public.piso_p4_diagnostico_reserva(p_competencia),'eventos',COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.programado_em,e.id) FROM public.piso_p4_pagamentos e WHERE e.competencia_id=p_competencia),'[]'::jsonb));
+ RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'disponibilidade_vigente',public.piso_p4_manifestacao_vigente(c),'eventos',COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.programado_em,e.id) FROM public.piso_p4_pagamentos e WHERE e.competencia_id=p_competencia),'[]'::jsonb));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p4_estado(uuid) FROM PUBLIC,anon;
@@ -495,25 +508,6 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.piso_p4_doc_completo(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.piso_p4_doc_completo(uuid) TO authenticated,service_role;
-
--- Reautorização não pode ficar abaixo da execução já registrada.
-CREATE OR REPLACE FUNCTION public.piso_p4_guardar_reautorizacao()
-RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE p record; limite numeric; sub numeric; pago numeric;
-BEGIN
- IF NEW.autorizacao_saldo_anterior IS NULL OR NEW.situacao<>'confirmada' THEN RETURN NEW; END IF;
- FOR p IN SELECT id FROM public.piso_participantes WHERE competencia_id=NEW.competencia_id LOOP
-   limite:=COALESCE((NEW.autorizacao_saldo_anterior->'distribuicao'->p.id::text->>'autorizado')::numeric,0);
-   SELECT COALESCE(sum(valor),0) INTO sub FROM public.piso_subempenhos WHERE participante_id=p.id;
-   SELECT COALESCE(sum(valor_pago),0) INTO pago FROM public.piso_obrigacoes WHERE participante_id=p.id;
-   IF greatest(sub,pago)>limite THEN RAISE EXCEPTION 'Nova cobertura inferior à execução já registrada da instituição.' USING ERRCODE='23514'; END IF;
- END LOOP;
- RETURN NEW;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.piso_p4_guardar_reautorizacao() FROM PUBLIC,anon,authenticated;
-DROP TRIGGER IF EXISTS trg_piso_p4_reautorizacao ON public.piso_afc_conciliacoes;
-CREATE TRIGGER trg_piso_p4_reautorizacao BEFORE INSERT OR UPDATE ON public.piso_afc_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guardar_reautorizacao();
 
 CREATE OR REPLACE FUNCTION public.piso_p1b_guarda_competencia()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
@@ -542,7 +536,7 @@ BEGIN
      IF situacao='nao_relacionado' AND (NEW.valor_homologado IS NOT NULL OR NEW.desconto_saldo IS NOT NULL OR NEW.acerto_contas IS NOT NULL OR NEW.valor_transferido IS NOT NULL) THEN RAISE EXCEPTION 'Ausência não pode substituir valores oficiais registrados.' USING ERRCODE='23514'; END IF;
      IF situacao='localizado' AND (NEW.valor_homologado IS NULL OR NEW.desconto_saldo IS NULL OR NEW.acerto_contas IS NULL OR NEW.valor_transferido IS NULL) THEN RAISE EXCEPTION 'Confira os quatro valores oficiais antes de registrar município localizado.' USING ERRCODE='23514'; END IF;
    END IF;
-   bloqueio:=bloqueio OR situacao='nao_relacionado';
+   bloqueio:=bloqueio OR situacao='nao_relacionado' OR (situacao='localizado' AND NEW.valor_transferido<NEW.valor_apurado_investsus);
    NEW.portaria_conferencia:=jsonb_build_object('situacao',situacao,'bloqueio_financeiro',bloqueio,'arquivo_id',CASE WHEN situacao<>'pendente' THEN pdf.id END,'sha256',CASE WHEN situacao<>'pendente' THEN pdf.sha256 END,'publicacao',public.piso_p1b_publicacao(NEW),'conferido_por',auth.uid(),'conferido_em',now());
    IF OLD.etapas_concluidas->>'2'='true' AND NOT (2=ANY(COALESCE(NEW.etapas_reconferir,'{}'::integer[]))) THEN NEW.etapas_reconferir:=array_append(COALESCE(NEW.etapas_reconferir,'{}'::integer[]),2); END IF;
  ELSIF anterior IS NOT NULL AND (public.piso_p1b_publicacao(NEW) IS DISTINCT FROM public.piso_p1b_publicacao(OLD) OR (NEW.valor_homologado,NEW.desconto_saldo,NEW.acerto_contas,NEW.valor_transferido) IS DISTINCT FROM (OLD.valor_homologado,OLD.desconto_saldo,OLD.acerto_contas,OLD.valor_transferido)) THEN
@@ -558,8 +552,10 @@ BEGIN
  FOR n IN 2..10 LOOP
    mudou:=NEW.etapas_concluidas->>n::text='true' AND (OLD.etapas_concluidas->>n::text IS DISTINCT FROM 'true' OR (n=ANY(COALESCE(OLD.etapas_reconferir,'{}'::integer[])) AND NOT n=ANY(COALESCE(NEW.etapas_reconferir,'{}'::integer[]))));
    IF mudou IS NOT TRUE THEN CONTINUE; END IF;
+   IF n=2 AND NEW.tipo_parcela='mensal' AND (bloqueio OR (NEW.valor_transferido IS NOT NULL AND NEW.valor_apurado_investsus IS NOT NULL AND NEW.valor_transferido<NEW.valor_apurado_investsus)) AND (NOT bloqueio OR NOT public.piso_p4_manifestacao_vigente(NEW)) THEN RAISE EXCEPTION 'Registre a disponibilidade na Etapa 2 após conferir a publicação.' USING ERRCODE='23514'; END IF;
    IF bloqueio AND n IN (4,5,6,7,8,9,10) THEN
-     IF cobertura IS NULL OR cobertura->>'municipal_vigente' IS DISTINCT FROM 'true' OR (n<>4 AND cobertura->>'etapa4_vigente' IS DISTINCT FROM 'true') THEN RAISE EXCEPTION 'Etapa financeira excepcional exige cobertura vigente e atos municipais concluídos.' USING ERRCODE='23514'; END IF;
+     IF cobertura IS NULL OR cobertura->>'municipal_vigente' IS DISTINCT FROM 'true' OR (n<>4 AND cobertura->>'etapa4_vigente' IS DISTINCT FROM 'true') THEN RAISE EXCEPTION 'Etapa financeira excepcional exige disponibilidade confirmada e atos municipais concluídos.' USING ERRCODE='23514'; END IF;
+     IF n=4 AND cobertura->>'credito_documentado' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Confira a evidência de crédito quando houver, sem preencher valores fictícios.' USING ERRCODE='23514'; END IF;
      IF n IN (9,10) AND (cobertura->>'saldo_nao_coberto')::numeric<>0 THEN RAISE EXCEPTION 'Cobertura parcial não permite anulação definitiva nem encerramento.' USING ERRCODE='23514'; END IF;
      IF n IN (6,7,8,9,10) AND NOT public.piso_p4_etapas_prontas(NEW,ARRAY[4,5]) THEN RAISE EXCEPTION 'Etapas financeiras anteriores pendentes.' USING ERRCODE='23514'; END IF;
      IF n IN (7,8,9,10) AND NOT public.piso_p4_etapas_prontas(NEW,ARRAY[6]) THEN RAISE EXCEPTION 'Subempenho pendente.' USING ERRCODE='23514'; END IF;
@@ -969,7 +965,7 @@ BEGIN
  IF etapa=0 THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
  IF auth.uid() IS NULL OR NOT public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]) THEN RAISE EXCEPTION 'Perfil operacional não autorizado.' USING ERRCODE='42501'; END IF;
  v:=public.piso_p4_cobertura(c);
- IF v IS NULL OR v->>'municipal_vigente' IS DISTINCT FROM 'true' OR v->>'etapa4_vigente' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Execução financeira excepcional exige cobertura vigente da ACO e atos municipais/disponibilidade concluídos.' USING ERRCODE='23514'; END IF;
+ IF v IS NULL OR v->>'municipal_vigente' IS DISTINCT FROM 'true' OR v->>'etapa4_vigente' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Execução financeira excepcional exige disponibilidade informada pela área financeira e atos municipais/disponibilidade concluídos.' USING ERRCODE='23514'; END IF;
  limite:=(v->'distribuicao'->pid::text->>'autorizado')::numeric;
  IF pid IS NULL OR limite IS NULL OR limite<=0 THEN RAISE EXCEPTION 'Instituição sem cobertura autorizada.' USING ERRCODE='23514'; END IF;
  IF etapa>=6 AND NOT public.piso_p4_etapas_prontas(c,ARRAY[5]) THEN RAISE EXCEPTION 'Conclua o empenho antes da execução.' USING ERRCODE='23514'; END IF;
@@ -1027,21 +1023,6 @@ DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_notificacoes_email;
 CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_notificacoes_email FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
 DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_documento_assinaturas;
 CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_documento_assinaturas FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
-
--- Reabertura da decisão financeira preserva a reserva e os fatos, mas invalida as etapas dependentes.
-CREATE OR REPLACE FUNCTION public.piso_p4_reconferir_etapas_afc()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-BEGIN
- IF NEW.autorizacao_saldo_anterior IS NULL THEN RETURN NEW; END IF;
- IF TG_OP='UPDATE' AND NEW.situacao IS NOT DISTINCT FROM OLD.situacao AND NEW.autorizacao_saldo_anterior IS NOT DISTINCT FROM OLD.autorizacao_saldo_anterior THEN RETURN NEW; END IF;
- UPDATE public.piso_competencias c SET etapas_reconferir=ARRAY(SELECT DISTINCT e FROM unnest(COALESCE(c.etapas_reconferir,'{}'::integer[])||ARRAY(SELECT n FROM unnest(ARRAY[4,6,7,8,9,10]) n WHERE c.etapas_concluidas->>n::text='true')) e ORDER BY e)
- WHERE c.id=NEW.competencia_id AND c.status<>'encerrada';
- RETURN NEW;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.piso_p4_reconferir_etapas_afc() FROM PUBLIC,anon,authenticated;
-DROP TRIGGER IF EXISTS trg_piso_p4_reconferir_etapas_afc ON public.piso_afc_conciliacoes;
-CREATE TRIGGER trg_piso_p4_reconferir_etapas_afc AFTER INSERT OR UPDATE ON public.piso_afc_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p4_reconferir_etapas_afc();
 
 CREATE OR REPLACE FUNCTION public.piso_programacao_pagamento_pronta(p_competencia uuid)
 RETURNS boolean
