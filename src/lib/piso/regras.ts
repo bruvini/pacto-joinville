@@ -1,3 +1,4 @@
+import { ausenciaConferidaPiso, conferenciaVigentePiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
 import { memorandoEncaminhadoParaDestinatarios, unidadesDestinatariasMemorando } from "./encaminhamento-memorando";
 import { assinaturasAnulacaoCompletas, envioAnulacaoConfirmado } from "./anulacao-envio";
 import type { ConciliacaoAfcFms } from "./conciliacao-afc";
@@ -134,6 +135,7 @@ export const DOC_LABEL: Record<string, string> = {
 export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
   const { comp: c, parts, obrigs, docs } = ctx;
   const p: string[] = [];
+  if (travaExcepcionalPiso(c) && ([4,6,7,8,9,10].includes(n) || (n===5 && !c.etapas_concluidas?.["5"]))) p.push(BLOQUEIO_FINANCEIRO_PISO);
   const eleg = elegiveis(parts);
   const nome = (pid: string) =>
     parts.find((x) => x.id === pid)?.prestadores?.nome_instituicao ?? "Instituição";
@@ -235,8 +237,10 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       if (!c.portaria_gm_data_publicacao) p.push("Informe a data de publicação.");
       if (!urlDouValida(c.portaria_gm_url_dou))
         p.push("Informe um link oficial do DOU: publicação ou visualizador da Imprensa Nacional.");
-      if (c.valor_homologado == null) p.push("Informe o valor homologado.");
       if (c.valor_apurado_investsus == null) p.push("Informe o valor apurado no InvestSUS.");
+      if (ausenciaConferidaPiso(c, ctx.arquivos)) break;
+      if (c.portaria_conferencia && !conferenciaVigentePiso(c,ctx.arquivos)) p.push("Reconferir a situação do município no PDF vigente.");
+      if (c.valor_homologado == null) p.push("Informe o valor homologado.");
       if (
         c.valor_homologado != null &&
         c.valor_apurado_investsus != null &&
