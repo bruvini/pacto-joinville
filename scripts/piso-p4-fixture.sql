@@ -15,3 +15,6 @@ INSERT INTO public.piso_documentos(id,competencia_id,tipo,numero,numero_sei,link
 ('70000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','nota_empenho','123/2026','123','https://sei.example.org/123','2026-12-04','40000000-0000-0000-0000-000000000001'),
 ('70000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','solicitacao_ne',null,'124','https://sei.example.org/124','2026-12-04','40000000-0000-0000-0000-000000000001');
 INSERT INTO public.piso_encaminhamentos(id,documento_id,acao) VALUES(gen_random_uuid(),'70000000-0000-0000-0000-000000000002','encaminhado');
+
+CREATE OR REPLACE FUNCTION public.has_any_role(uuid,public.app_role[]) RETURNS boolean LANGUAGE sql AS $$ SELECT CASE $1 WHEN '00000000-0000-0000-0000-000000000001'::uuid THEN 'acp'::public.app_role=ANY($2) WHEN '00000000-0000-0000-0000-000000000002'::uuid THEN 'aco'::public.app_role=ANY($2) WHEN '00000000-0000-0000-0000-000000000003'::uuid THEN 'admin'::public.app_role=ANY($2) ELSE false END $$;
+INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-000000000003');
