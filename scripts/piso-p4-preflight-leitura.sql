@@ -278,8 +278,8 @@ $baseline$)
 ), alvos AS (SELECT c.oid,c.relname,c.relrowsecurity,c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('piso_competencias','piso_participantes','piso_obrigacoes','piso_subempenhos','piso_documentos','piso_encaminhamentos','piso_documento_assinaturas','piso_afc_conciliacoes','piso_afc_contas_fms','piso_notificacoes_email','piso_arquivos','piso_assinatura_matriz')),
 gatilhos AS (SELECT a.relname,t.tgname,t.tgenabled,p.proname,pg_get_triggerdef(t.oid) AS definicao FROM alvos a JOIN pg_trigger t ON t.tgrelid=a.oid JOIN pg_proc p ON p.oid=t.tgfoid WHERE NOT t.tgisinternal),
 politicas AS (SELECT tablename,policyname,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename IN (SELECT relname FROM alvos))
-SELECT jsonb_build_object('funcoes', (SELECT jsonb_agg(to_jsonb(f) ORDER BY assinatura) FROM funcoes),
+SELECT jsonb_build_object('funcoes', (SELECT jsonb_agg(to_jsonb(f) ORDER BY f.assinatura) FROM funcoes AS f),
  'contratos_conferem', (SELECT bool_and(corpo_confere) FROM funcoes),
  'rls', (SELECT jsonb_agg(jsonb_build_object('tabela',relname,'habilitada',relrowsecurity,'forcada',relforcerowsecurity) ORDER BY relname) FROM alvos),
- 'gatilhos',(SELECT jsonb_agg(to_jsonb(g) ORDER BY relname,tgname) FROM gatilhos),
- 'politicas',(SELECT jsonb_agg(to_jsonb(p) ORDER BY tablename,policyname) FROM politicas)) AS preflight_p4;
+ 'gatilhos',(SELECT jsonb_agg(to_jsonb(g) ORDER BY g.relname,g.tgname) FROM gatilhos AS g),
+ 'politicas',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.tablename,p.policyname) FROM politicas AS p)) AS preflight_p4;
