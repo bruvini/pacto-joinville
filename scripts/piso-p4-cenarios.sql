@@ -86,3 +86,11 @@ SELECT public.piso_p4_confirmar_baixa((SELECT id FROM public.piso_p4_baixas_banc
 DO $$ BEGIN IF (SELECT saldo_bancario FROM public.piso_afc_contas_fms WHERE id='60000000-0000-0000-0000-000000000001')<>7900.32 OR (SELECT valor_reservado FROM public.piso_afc_conciliacoes WHERE competencia_id='10000000-0000-0000-0000-000000000001')<>0 OR (public.piso_p4_estado('10000000-0000-0000-0000-000000000001')->'reserva'->>'valor_baixado')::numeric<>10099.68 OR (public.piso_p4_estado('10000000-0000-0000-0000-000000000001')->>'vigente') IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Baixa complementar incorreta'; END IF; END $$;
 RESET ROLE;
 SELECT 'P4: cobertura parcial, execução, histórico e reconferência verificados' AS resultado;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $$ BEGIN
+ BEGIN PERFORM public.piso_p4_propor_baixa('10000000-0000-0000-0000-000000000001',ARRAY[]::uuid[],true,7900.32,'153','https://sei.example.org/153','2026-12-04','Tentativa de liberar residual antes do encerramento'); RAISE EXCEPTION 'FALHA: residual aberto'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN UPDATE public.piso_p4_baixas_bancarias SET reserva_posterior=999 WHERE posterior->>'documento_sei'='152'; RAISE EXCEPTION 'FALHA: escrita direta da baixa'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;

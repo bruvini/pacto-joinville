@@ -1,3 +1,4 @@
+import { ConciliacaoReservaPiso } from "./ConciliacaoReservaPiso";
 import { ResumoCoberturaAfcPiso } from "./ResumoCoberturaAfcPiso";
 import { AutorizacaoSaldoAfcPiso } from "./AutorizacaoSaldoAfcPiso";
 import { CadastroContaAfcPiso } from "./CadastroContaAfcPiso";
@@ -34,5 +35,6 @@ export function SituacaoFinanceiraExcepcionalPiso({ctx,canEdit,onChange}:{ctx:Ct
  <CadastroContaAfcPiso contas={contas.data??[]} pode={canEdit && roles.includes("admin")} onChange={()=>void contas.refetch()} />
  <AutorizacaoSaldoAfcPiso ctx={ctx} pode={pode} onChange={onChange}/>
  <ResumoCoberturaAfcPiso ctx={ctx}/>
+ <ConciliacaoReservaPiso ctx={ctx} onChange={()=>{void contas.refetch();onChange();}}/>
  </section>;
 }
