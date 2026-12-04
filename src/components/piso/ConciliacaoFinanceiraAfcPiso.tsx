@@ -94,7 +94,7 @@ export function ConciliacaoFinanceiraAfcPiso({
   });
   const criarConta = () => salvar(async () => {
     const identificacao = novoIdentificador.trim();
-    if (identificacao.length < 3) throw new Error("Identifique a conta do Fundo Municipal de Saúde.");
+    if (!/^[0-9]{3}\/(0|[1-9][0-9]{0,7})\/(0|[1-9][0-9]{0,19})-[0-9X]$/.test(identificacao)) throw new Error("Use banco/agência/conta-dígito, sem zeros de preenchimento na agência e conta.");
     const { data, error } = await supabase.from("piso_afc_contas_fms")
       .insert({ identificacao }).select("id").single();
     if (error) throw error;
