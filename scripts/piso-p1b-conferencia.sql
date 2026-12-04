@@ -50,7 +50,11 @@ BEGIN
    IF bloqueio AND n IN (4,5,6,7,8,9,10) THEN RAISE EXCEPTION 'Etapa financeira excepcional aguarda autorização da ACO.' USING ERRCODE='23514'; END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='pendente' THEN RAISE EXCEPTION 'Conferência da publicação pendente.' USING ERRCODE='23514'; END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='localizado' THEN
-     SELECT * INTO pdf FROM public.piso_arquivos a WHERE a.competencia_id=NEW.id AND a.categoria='portaria_gm' AND a.sha256 ~* '^[a-f0-9]{64}
+     SELECT * INTO pdf FROM public.piso_arquivos a WHERE a.competencia_id=NEW.id AND a.categoria='portaria_gm' AND a.sha256 ~* '^[a-f0-9]{64}$' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1;
+     confirmado:=FOUND AND NEW.portaria_conferencia->>'arquivo_id'=pdf.id::text AND NEW.portaria_conferencia->>'sha256'=pdf.sha256 AND NEW.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(NEW) AND NEW.valor_homologado IS NOT NULL AND NEW.desconto_saldo IS NOT NULL AND NEW.acerto_contas IS NOT NULL AND NEW.valor_transferido IS NOT NULL;
+     IF confirmado IS NOT TRUE THEN RAISE EXCEPTION 'Reconferir os valores e a publicação vigente.' USING ERRCODE='23514'; END IF;
+   END IF;
+   IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND (NEW.valor_homologado IS NULL OR NEW.portaria_conferencia->>'situacao'='nao_relacionado') THEN
      SELECT * INTO pdf FROM public.piso_arquivos a WHERE a.competencia_id=NEW.id AND a.categoria='portaria_gm' AND a.sha256 ~* '^[a-f0-9]{64}$' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1;
      confirmado:=FOUND AND NEW.portaria_conferencia->>'situacao'='nao_relacionado' AND bloqueio AND NEW.portaria_conferencia->>'arquivo_id'=pdf.id::text AND NEW.portaria_conferencia->>'sha256'=pdf.sha256 AND NEW.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(NEW) AND NEW.valor_apurado_investsus IS NOT NULL AND NEW.valor_homologado IS NULL AND NEW.desconto_saldo IS NULL AND NEW.acerto_contas IS NULL AND NEW.valor_transferido IS NULL;
      IF confirmado IS NOT TRUE THEN RAISE EXCEPTION 'Conclua a conferência da publicação vigente; ausência de valor não é confirmação.' USING ERRCODE='23514'; END IF;
@@ -126,103 +130,10 @@ BEGIN
  END LOOP;
  IF NOT relevante THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
  SELECT * INTO c FROM public.piso_competencias WHERE id=cid FOR NO KEY UPDATE;
+ IF NOT FOUND AND TG_OP='DELETE' THEN RETURN OLD; END IF;
  IF NOT FOUND THEN RAISE EXCEPTION 'Competência financeira não localizada.' USING ERRCODE='23514'; END IF;
  IF c.portaria_conferencia->>'bloqueio_financeiro'='true' THEN RAISE EXCEPTION 'Execução financeira excepcional bloqueada até autorização da ACO.' USING ERRCODE='23514'; END IF;
  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
- RETURN NEW;
-END;
-$;
-REVOKE ALL ON FUNCTION public.piso_p1b_guarda_execucao() FROM PUBLIC,anon,authenticated;
-DO $$ BEGIN
- DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_obrigacoes;
- CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_obrigacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
- DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_subempenhos;
- CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_subempenhos FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
- DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_documentos;
- CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_documentos FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
- DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_encaminhamentos;
- CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_encaminhamentos FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
- DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_afc_conciliacoes;
- CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_afc_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
- DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_notificacoes_email;
- CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_notificacoes_email FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
-END $$;
-COMMIT;
- ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1;
-     confirmado:=FOUND AND NEW.portaria_conferencia->>'arquivo_id'=pdf.id::text AND NEW.portaria_conferencia->>'sha256'=pdf.sha256 AND NEW.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(NEW) AND NEW.valor_homologado IS NOT NULL AND NEW.desconto_saldo IS NOT NULL AND NEW.acerto_contas IS NOT NULL AND NEW.valor_transferido IS NOT NULL;
-     IF confirmado IS NOT TRUE THEN RAISE EXCEPTION 'Reconferir os valores e a publicação vigente.' USING ERRCODE='23514'; END IF;
-   END IF;
-   IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND (NEW.valor_homologado IS NULL OR NEW.portaria_conferencia->>'situacao'='nao_relacionado') THEN
-     SELECT * INTO pdf FROM public.piso_arquivos a WHERE a.competencia_id=NEW.id AND a.categoria='portaria_gm' AND a.sha256 ~* '^[a-f0-9]{64}$' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1;
-     confirmado:=FOUND AND NEW.portaria_conferencia->>'situacao'='nao_relacionado' AND bloqueio AND NEW.portaria_conferencia->>'arquivo_id'=pdf.id::text AND NEW.portaria_conferencia->>'sha256'=pdf.sha256 AND NEW.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(NEW) AND NEW.valor_apurado_investsus IS NOT NULL AND NEW.valor_homologado IS NULL AND NEW.desconto_saldo IS NULL AND NEW.acerto_contas IS NULL AND NEW.valor_transferido IS NULL;
-     IF confirmado IS NOT TRUE THEN RAISE EXCEPTION 'Conclua a conferência da publicação vigente; ausência de valor não é confirmação.' USING ERRCODE='23514'; END IF;
-   END IF;
- END LOOP;
- RETURN NEW;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.piso_p1b_guarda_competencia() FROM PUBLIC,anon,authenticated;
-DROP TRIGGER IF EXISTS trg_piso_p1b_guarda_competencia ON public.piso_competencias;
-CREATE TRIGGER trg_piso_p1b_guarda_competencia BEFORE INSERT OR UPDATE OR DELETE ON public.piso_competencias FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_competencia();
-
--- Proteção do PDF vinculado; anexar retificação é permitido, mas o PDF anterior permanece.
-CREATE OR REPLACE FUNCTION public.piso_p1b_proteger_pdf()
-RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE c public.piso_competencias%ROWTYPE;
-BEGIN
- IF TG_OP='INSERT' THEN
-   IF NEW.categoria='portaria_gm' THEN PERFORM 1 FROM public.piso_competencias WHERE id=NEW.competencia_id FOR NO KEY UPDATE; END IF;
-   RETURN NEW;
- END IF;
- SELECT * INTO c FROM public.piso_competencias WHERE id=OLD.competencia_id FOR NO KEY UPDATE;
- IF c.portaria_conferencia->>'arquivo_id'=OLD.id::text OR (OLD.categoria='portaria_gm' AND c.portaria_conferencia->>'bloqueio_financeiro'='true') THEN
-   RAISE EXCEPTION 'PDF vinculado à conferência federal; preserve a evidência e anexe nova versão.' USING ERRCODE='23514';
- END IF;
- IF TG_OP='DELETE' THEN RETURN OLD; END IF;
- RETURN NEW;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.piso_p1b_proteger_pdf() FROM PUBLIC,anon,authenticated;
-DROP TRIGGER IF EXISTS trg_piso_p1b_proteger_pdf ON public.piso_arquivos;
-CREATE TRIGGER trg_piso_p1b_proteger_pdf BEFORE INSERT OR UPDATE OR DELETE ON public.piso_arquivos FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_proteger_pdf();
-
--- Trava de execução: alterações em fatos financeiros, não rascunhos administrativos.
-CREATE OR REPLACE FUNCTION public.piso_p1b_guarda_execucao()
-RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE cid uuid; j jsonb:=to_jsonb(NEW); ant jsonb:='{}'; c public.piso_competencias%ROWTYPE; tipo text; campo text; campos text[]; relevante boolean:=false;
-BEGIN
- IF TG_OP='UPDATE' THEN ant:=to_jsonb(OLD); END IF;
- IF TG_TABLE_NAME='piso_obrigacoes' THEN
-   SELECT competencia_id INTO cid FROM public.piso_participantes WHERE id=NEW.participante_id;
-   campos:=ARRAY['valor_empenhado','valor_pago','data_pagamento','valor_anulado','data_movimento_liquidacao','movimento_transmitido','ne_origem_id','data_programacao'];
- ELSIF TG_TABLE_NAME='piso_subempenhos' THEN
-   cid:=(j->>'competencia_id')::uuid; campos:=ARRAY['valor'];
- ELSIF TG_TABLE_NAME='piso_documentos' THEN
-   cid:=(j->>'competencia_id')::uuid; tipo:=j->>'tipo';
-   IF tipo NOT IN ('nota_empenho','aviso_liquidacao','aviso_subempenho','programacao_pagamento','comprovante_pagamento','aviso_anulacao') THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
-   campos:=ARRAY['numero','numero_sei','link_sei','data_documento','dados'];
- ELSIF TG_TABLE_NAME='piso_encaminhamentos' THEN
-   SELECT d.competencia_id,d.tipo INTO cid,tipo FROM public.piso_documentos d WHERE d.id=NEW.documento_id;
-   IF tipo NOT IN ('solicitacao_ne','solicitacao_liquidacao','solicitacao_anulacao','nota_empenho','aviso_liquidacao','aviso_subempenho','programacao_pagamento','comprovante_pagamento','aviso_anulacao') OR NEW.acao<>'encaminhado' THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
-   relevante:=true; campos:=ARRAY[]::text[];
- ELSIF TG_TABLE_NAME='piso_afc_conciliacoes' THEN
-   cid:=(j->>'competencia_id')::uuid;
-   IF NEW.situacao NOT IN ('confirmada','excecao_autorizada') THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
-   relevante:=true; campos:=ARRAY[]::text[];
- ELSIF TG_TABLE_NAME='piso_notificacoes_email' THEN
-   cid:=(j->>'competencia_id')::uuid; campos:=ARRAY['enviado_em'];
- ELSE RAISE EXCEPTION 'Objeto financeiro não previsto.';
- END IF;
- FOREACH campo IN ARRAY campos LOOP
-   IF TG_OP='INSERT' THEN
-     IF j->campo IS NOT NULL AND j->campo NOT IN ('null'::jsonb,'0'::jsonb,'false'::jsonb,'""'::jsonb,'{}'::jsonb,'[]'::jsonb) THEN relevante:=true; END IF;
-   ELSIF j->campo IS DISTINCT FROM ant->campo THEN relevante:=true;
-   END IF;
- END LOOP;
- IF NOT relevante THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
- SELECT * INTO c FROM public.piso_competencias WHERE id=cid FOR NO KEY UPDATE;
- IF NOT FOUND THEN RAISE EXCEPTION 'Competência financeira não localizada.' USING ERRCODE='23514'; END IF;
- IF c.portaria_conferencia->>'bloqueio_financeiro'='true' THEN RAISE EXCEPTION 'Execução financeira excepcional bloqueada até autorização da ACO.' USING ERRCODE='23514'; END IF;
  RETURN NEW;
 END;
 $$;
