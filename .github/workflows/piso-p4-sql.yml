@@ -1,0 +1,44 @@
+name: Piso P4 — execução excepcional (fixture)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/piso-p4*.sql','.github/workflows/piso-p4-sql.yml','src/lib/piso/execucao-afc*']
+  push:
+    branches: [main]
+    paths: ['scripts/piso-p4*.sql','.github/workflows/piso-p4-sql.yml','src/lib/piso/execucao-afc*']
+permissions:
+  contents: read
+jobs:
+  postgres-sintetico:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: piso_p1b_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d piso_p1b_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar conferência e guardas em banco isolado
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d piso_p1b_fixture -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/piso-p1b-fixture.sql
+          pg < scripts/piso-p3-fixture.sql
+          pg < scripts/piso-p4-fixture.sql
+          pg < scripts/piso-p1a-dou-oficial.sql
+          pg < scripts/piso-p1b-conferencia.sql
+          pg < scripts/piso-p3a-manifestacao.sql
+          pg < scripts/piso-p3-autorizacao.sql
+          pg < scripts/piso-p4-fixture-funcoes.sql
+          pg < scripts/piso-p4-fixture-triggers.sql
+          pg < scripts/piso-p4-execucao.sql
+          pg < scripts/piso-p4-cenarios.sql
