@@ -1,3 +1,4 @@
+import { programacaoContextoPiso } from "@/lib/piso/execucao-afc";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { CampoBlur } from "@/components/piso/campos";
@@ -33,7 +34,7 @@ export function EtapaAnulacaoPiso({
       considerado anulado apenas pelo cálculo do saldo.
     </div>
     {saldos.map(saldo => {
-      const programada = programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs);
+      const programada = programacaoContextoPiso(ctx);
       const solicitacao = acharDoc(ctx.docs,"solicitacao_anulacao",{obrigacao_id:saldo.obrigacaoId});
       const apta = docCompleto(ctx,solicitacao);
       const enviada = apta && envioAnulacaoConfirmado(ctx,solicitacao?.id);

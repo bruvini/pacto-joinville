@@ -10,7 +10,7 @@ export function SituacaoFinanceiraExcepcionalPiso({ctx,canEdit,onChange}:{ctx:Ct
  const c=ctx.comp,{roles}=useAuth();
  const vigente=conferenciaVigentePiso(c,ctx.arquivos)&&travaExcepcionalPiso(c);
  const atual=situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente);
- const [situacao,setSituacao]=useState<SituacaoDisponibilidadePiso>("em_analise"),[referencia,setReferencia]=useState(""),[busy,setBusy]=useState(false);
+ const [situacao,setSituacao]=useState<SituacaoDisponibilidadePiso>(atual??"em_analise"),[referencia,setReferencia]=useState(atual?c.manifestacao_financeira_afc?.referencia??"":""),[busy,setBusy]=useState(false);
  const pode=canEdit&&c.status!=="encerrada"&&roles.some(r=>r==="acp"||r==="admin")&&vigente;
  const salvar=async()=>{if(!pode||busy)return;setBusy(true);try{
  const {data,error}=await supabase.from("piso_competencias").update({manifestacao_financeira_afc:{situacao,referencia:referencia.trim()||null}}).eq("id",c.id).select("id").single();

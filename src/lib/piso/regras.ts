@@ -280,6 +280,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       break;
     }
     case 3:
+      if(precisaDisponibilidadePiso(c)&&!situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente))p.push("Reconferir a disponibilidade da Etapa 2 antes de concluir os atos municipais.");
       for (const t of ["minuta", "memorando", "portaria_municipal"])
         if (!docCompleto(ctx, acharDoc(docs, t))) p.push(`${DOC_LABEL[t]} incompleto(a)`);
       if (!c.municipal_config?.processo?.trim()) p.push("Informe o processo SEI das Portarias.");

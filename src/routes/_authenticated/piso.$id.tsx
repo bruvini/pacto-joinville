@@ -1,3 +1,4 @@
+import { programacaoContextoPiso } from "@/lib/piso/execucao-afc";
 import { requerAnulacaoContextoPiso, type EstadoExecucaoP4 } from "@/lib/piso/execucao-afc";
 import { rotuloParcelaPiso } from "@/lib/piso/parcelas";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -530,7 +531,7 @@ function PisoCompetencia() {
       calcularReconferencia(ctx),
       comp.data.tipo_parcela,
       requerAnulacaoContextoPiso(ctx),
-      programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs),
+      programacaoContextoPiso(ctx),
     ) &&
     (!comp.data.etapas_concluidas?.[String(etapaAbertaInterna)] || calcularReconferencia(ctx).includes(etapaAbertaInterna))
       ? etapaAbertaInterna
@@ -600,7 +601,7 @@ function PisoCompetencia() {
   const c = comp.data;
   const concl = c.etapas_concluidas ?? {};
   const exigeAnulacao = ctx ? requerAnulacaoContextoPiso(ctx) : false;
-  const programacaoPronta = !!ctx && programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs);
+  const programacaoPronta = !!ctx && programacaoContextoPiso(ctx);
   const podeAcessar = (n: number) => etapaLiberadaPiso(n, concl, reconferenciaCalculada, c.tipo_parcela, exigeAnulacao, programacaoPronta);
   const atual = etapaAtualPiso(concl, c.tipo_parcela, exigeAnulacao);
   const etapasDisponiveis = etapasApresentadasPiso(c.tipo_parcela, exigeAnulacao);
