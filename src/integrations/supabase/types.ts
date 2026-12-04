@@ -6009,6 +6009,7 @@ export type Database = {
       }
       piso_afc_conciliacoes: {
         Row: {
+          autorizacao_saldo_anterior: Json | null
           atualizado_por: string | null
           autorizacao_excecao_link: string | null
           autorizacao_excecao_sei: string | null
@@ -6032,6 +6033,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          autorizacao_saldo_anterior?: Json | null
           atualizado_por?: string | null
           autorizacao_excecao_link?: string | null
           autorizacao_excecao_sei?: string | null
@@ -6054,6 +6056,7 @@ export type Database = {
           valor_reservado?: number
         }
         Update: {
+          autorizacao_saldo_anterior?: Json | null
           atualizado_por?: string | null
           autorizacao_excecao_link?: string | null
           autorizacao_excecao_sei?: string | null
@@ -10669,6 +10672,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      piso_p3_autorizar_saldo: { Args: { p_competencia: string; p_manifestacao_em: string; p_decisao_anterior: string | null; p_distribuicao: Json; p_confirmo: boolean }; Returns: Json }
+      piso_p3_reconferir_saldo: { Args: { p_competencia: string; p_decisao: string; p_justificativa: string }; Returns: undefined }
       piso_anulacao_envio_confirmado: {
         Args: { p_documento: string }
         Returns: boolean
