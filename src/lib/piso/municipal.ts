@@ -35,6 +35,8 @@ export type DadosModeloMunicipal = {
   totalPublicado?: number | null;
   ausenciaFederalConferida?: boolean;
   situacaoFederalExcepcional?: boolean;
+  federalLocalizado?: boolean;
+  disponibilidade?: import('./conferencia-federal').SituacaoDisponibilidadePiso | null;
   linhas: LinhaAnexoMunicipal[];
   destinatarios?: DestinatarioMunicipal[];
 };
@@ -80,11 +82,16 @@ export function rotuloPortariaFederal(numero?: string | null): string {
   return `Portaria GM/MS nº ${valor}`;
 }
 
+export function textoDisponibilidadeMunicipal(d:DadosModeloMunicipal):string {
+ if(d.disponibilidade==="saldo_confirmado")return "Conforme informação recebida da área financeira, há recursos suficientes para a competência, observada a regular instrução orçamentária e financeira e os demais requisitos aplicáveis. O registro não constitui autorização de pagamento.";
+ if(d.disponibilidade==="sem_saldo")return "Não há disponibilidade financeira suficiente informada para a competência. A execução financeira fica condicionada à confirmação posterior de recursos e aos demais requisitos aplicáveis.";
+ return "A disponibilidade financeira encontra-se em apuração junto à área competente. A execução fica condicionada à confirmação de recursos e aos demais requisitos aplicáveis.";
+}
 export function notaFederalMunicipal(d: DadosModeloMunicipal): string {
   const portaria = rotuloPortariaFederal(d.portariaFederal);
   const dataPortaria = dataExtensoMunicipal(d.portariaFederalData) || "[DATA DA PORTARIA GM/MS]";
   const consulta = dataBrMunicipal(d.consultaInvestsus) || "[DATA DA CONSULTA]";
-  if (d.ausenciaFederalConferida) return `*Os valores do Anexo I correspondem à apuração no InvestSUS (consulta em ${consulta}). O Município de Joinville não está relacionado no anexo da ${portaria}, de ${dataPortaria}. Não há valores federais individualizados nessa publicação para o município. A presente apuração não constitui homologação federal, confirmação de crédito ou autorização de pagamento.`;
+  if (d.ausenciaFederalConferida) return `*Os valores do Anexo I correspondem à apuração no InvestSUS (consulta em ${consulta}). O Município de Joinville não está relacionado no anexo da ${portaria}, de ${dataPortaria}. Não há valores federais individualizados nessa publicação para o município. A presente apuração não constitui homologação federal, confirmação de crédito ou autorização de pagamento. ${textoDisponibilidadeMunicipal(d)}`;
   let texto = d.tipo_parcela === "decimo_terceiro"
     ? `*Os valores referentes à 13ª parcela foram apurados na memória interna
 por CNES, construída com as competências mensais homologadas do exercício,
@@ -111,6 +118,7 @@ de Planilhas de Carga ao InvestSUS para esta parcela.`
     );
   }
   if (detalhes.length) texto += `\n\n${detalhes.join(" ")}`;
+  if(d.situacaoFederalExcepcional&&d.federalLocalizado)texto+=`\n\n${textoDisponibilidadeMunicipal(d)}`;
   return texto;
 }
 
@@ -126,7 +134,7 @@ export function gerarMinutaMunicipal(d: DadosModeloMunicipal): string {
   const linhas = d.linhas
     .map((x) => `${x.cnes}\t${x.nome}\t${brl(x.total)}`)
     .join("\n");
-  if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida)
+  if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida && !d.federalLocalizado)
     return "Conferência da publicação federal pendente. Reconferir os documentos antes de elaborar a minuta.";
   if (d.ausenciaFederalConferida) return `Dispõe sobre a relação de estabelecimentos e os valores apurados no InvestSUS para fins de instrução da assistência financeira complementar destinada ao cumprimento do piso salarial nacional de enfermeiros, técnicos e auxiliares de enfermagem e parteiras, referente à ${naturezaParcela}.
 
@@ -140,7 +148,7 @@ Art. 2º Os valores de que trata esta Portaria referem-se à ${naturezaParcela}.
 
 §1º A apuração apresentada no Anexo I não constitui homologação federal, confirmação de novo repasse ou autorização de pagamento.
 
-§2º A execução financeira fica condicionada à confirmação da disponibilidade financeira e orçamentária, à possibilidade legal de utilização dos recursos e à manifestação formal da área competente.
+§2º ${textoDisponibilidadeMunicipal(d)}
 
 Art. 3º Esta Portaria entra em vigor na data de sua publicação.
 
@@ -171,7 +179,7 @@ Art. 1º Divulgar a relação de estabelecimentos elegíveis para o recebimento 
 
 §2º A relação dos estabelecimentos considerados elegíveis consta no Anexo I desta Portaria.
 
-Art. 2º A assistência financeira de que trata esta Portaria refere-se à ${naturezaParcela}, conforme ${portaria}, de ${dataPortaria}.
+Art. 2º A assistência financeira de que trata esta Portaria refere-se à ${naturezaParcela}, conforme ${portaria}, de ${dataPortaria}.${d.situacaoFederalExcepcional&&d.federalLocalizado ? `\n\nParágrafo único. ${textoDisponibilidadeMunicipal(d)}` : ""}
 
 Art. 3º Esta Portaria entra em vigor na data de sua publicação.
 
@@ -209,7 +217,7 @@ export function gerarMemorandoMunicipal(d: DadosModeloMunicipal): string {
       }).join("\n\n")
     : "[DESTINATÁRIOS]";
 
-  if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida)
+  if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida && !d.federalLocalizado)
     return "Conferência da publicação federal pendente. Reconferir os documentos antes de elaborar o memorando.";
   return `${enderecamento}
 

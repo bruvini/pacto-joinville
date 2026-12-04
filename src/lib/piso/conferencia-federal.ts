@@ -1,5 +1,5 @@
 import { urlDouValida } from "./dou";
-export const BLOQUEIO_FINANCEIRO_PISO = "Situação federal excepcional: aguarde a validação financeira da ACO. Nenhuma nova execução está autorizada.";
+export const BLOQUEIO_FINANCEIRO_PISO = "Situação federal excepcional: confirme a disponibilidade informada pela área financeira na Etapa 2.";
 export const camposFederais = ["valor_homologado","desconto_saldo","acerto_contas","valor_transferido"] as const;
 export const camposPublicacao = ["portaria_gm_numero","portaria_gm_data_ato","portaria_gm_data_publicacao","portaria_gm_url_dou","portaria_gm_edicao","portaria_gm_secao","portaria_gm_pagina"] as const;
 export function travaExcepcionalPiso(c: any): boolean { return c?.portaria_conferencia?.bloqueio_financeiro === true; }
@@ -20,3 +20,7 @@ export function conferenciaVigentePiso(c: any, arquivos: any[] = []): boolean {
 export function ausenciaConferidaPiso(c: any, arquivos: any[] = []): boolean {
   return c?.portaria_conferencia?.situacao === "nao_relacionado" && conferenciaVigentePiso(c,arquivos);
 }
+export type SituacaoDisponibilidadePiso="em_analise"|"sem_saldo"|"saldo_confirmado";
+export function precisaDisponibilidadePiso(c:any):boolean{return c?.tipo_parcela!=="decimo_terceiro"&&(travaExcepcionalPiso(c)||(c?.valor_transferido!=null&&c?.valor_apurado_investsus!=null&&Number(c.valor_transferido)<Number(c.valor_apurado_investsus)));}
+export function situacaoDisponibilidadePiso(c:any,vigente?:boolean):SituacaoDisponibilidadePiso|null{const m=c?.manifestacao_financeira_afc;return vigente===true&&m?.modo==="acompanhamento_documental"&&["em_analise","sem_saldo","saldo_confirmado"].includes(m.situacao)?m.situacao:null;}
+export const rotuloDisponibilidadePiso=(s:SituacaoDisponibilidadePiso|null)=>s==="saldo_confirmado"?"Saldo suficiente confirmado":s==="sem_saldo"?"Saldo indisponível ou insuficiente":s==="em_analise"?"Aguardando informação da área financeira":"Não conferido";

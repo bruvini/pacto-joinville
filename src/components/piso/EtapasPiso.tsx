@@ -2,7 +2,7 @@ import { execucaoAfcDisponivel } from "@/lib/piso/execucao-afc";
 import { ResumoCoberturaAfcPiso, AvisoEmpenhoRegularPiso } from "./ResumoCoberturaAfcPiso";
 import { CreditoRegularFmsPiso } from "./CreditoRegularFmsPiso";
 import { SituacaoFinanceiraExcepcionalPiso } from "./SituacaoFinanceiraExcepcionalPiso";
-import { ausenciaConferidaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
+import { precisaDisponibilidadePiso, situacaoDisponibilidadePiso, ausenciaConferidaPiso, travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { notificarPortariaProcessada } from "@/components/piso/notificarPortariaProcessada";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -938,6 +938,7 @@ export function EtapaPiso({
             saveComp={saveComp}
             totalInvestsus={Number(resumo.total_complemento ?? 0)}
           />
+          {precisaDisponibilidadePiso(c)&&<SituacaoFinanceiraExcepcionalPiso ctx={ctx} canEdit={canEdit} onChange={onChange}/>}
         </section>
       </div>
     );
@@ -990,7 +991,9 @@ export function EtapaPiso({
         portariaFederalData: c.portaria_gm_data_ato,
         consultaInvestsus: cfg.consulta_investsus,
         ausenciaFederalConferida: ausenciaConferidaPiso(c,arquivos),
-        situacaoFederalExcepcional: travaExcepcionalPiso(c),
+        situacaoFederalExcepcional: precisaDisponibilidadePiso(c),
+        federalLocalizado: c.portaria_conferencia?.situacao==="localizado",
+        disponibilidade: situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente),
         valorHomologado: c.valor_homologado,
         valorTransferido: c.valor_transferido,
         descontoSaldo: c.desconto_saldo,
@@ -1059,7 +1062,7 @@ export function EtapaPiso({
               permanecem bloqueados para evitar documentos com valores apenas simulados.
             </p>
           )}
-          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || (travaExcepcionalPiso(c) && !dadosModelo.ausenciaFederalConferida)} />
+          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || (precisaDisponibilidadePiso(c) && (!dadosModelo.disponibilidade || (!dadosModelo.ausenciaFederalConferida && !dadosModelo.federalLocalizado)))} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="minuta"
@@ -1145,7 +1148,7 @@ export function EtapaPiso({
               </div>
             ))}
           </div>
-          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || (travaExcepcionalPiso(c) && !dadosModelo.ausenciaFederalConferida)} />
+          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || (precisaDisponibilidadePiso(c) && (!dadosModelo.disponibilidade || (!dadosModelo.ausenciaFederalConferida && !dadosModelo.federalLocalizado)))} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="memorando"
@@ -1195,7 +1198,7 @@ export function EtapaPiso({
       </div>
     );
   } else if (n === 4)
-    corpo = travaExcepcionalPiso(c) ? <SituacaoFinanceiraExcepcionalPiso ctx={ctx} canEdit={canEdit} onChange={onChange} /> : <CreditoRegularFmsPiso c={c} dis={dis} saveComp={saveComp} />;
+    corpo = travaExcepcionalPiso(c) && (c.portaria_conferencia?.situacao==="nao_relacionado" || c.valor_transferido===0) ? <ResumoCoberturaAfcPiso ctx={ctx}/> : <CreditoRegularFmsPiso c={c} dis={dis} saveComp={saveComp} />;
   else if (n === 5) {
     const quadro = resumoEmpenhoPiso(c.valor_homologado, eleg, ctx.obrigs, ctx.docs.filter(d => d.tipo === "nota_empenho" && docCompleto(ctx, d)).map(d => d.obrigacao_id ?? ""), ctx.subempenhos ?? []);
     corpo = (

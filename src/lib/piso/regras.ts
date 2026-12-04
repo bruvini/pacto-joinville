@@ -1,5 +1,5 @@
 import { coberturaAfcP4, execucaoAfcDisponivel, valorAlvoP4, requerAnulacaoContextoPiso, type EstadoExecucaoP4 } from "./execucao-afc";
-import { ausenciaConferidaPiso, conferenciaVigentePiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
+import { precisaDisponibilidadePiso, situacaoDisponibilidadePiso, ausenciaConferidaPiso, conferenciaVigentePiso, travaExcepcionalPiso, BLOQUEIO_FINANCEIRO_PISO } from "./conferencia-federal";
 import { memorandoEncaminhadoParaDestinatarios, unidadesDestinatariasMemorando } from "./encaminhamento-memorando";
 import { assinaturasAnulacaoCompletas, envioAnulacaoConfirmado } from "./anulacao-envio";
 import type { ConciliacaoAfcFms } from "./conciliacao-afc";
@@ -244,6 +244,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       if (!urlDouValida(c.portaria_gm_url_dou))
         p.push("Informe um link oficial do DOU: publicação ou visualizador da Imprensa Nacional.");
       if (c.valor_apurado_investsus == null) p.push("Informe o valor apurado no InvestSUS.");
+      if (precisaDisponibilidadePiso(c) && (!travaExcepcionalPiso(c)||!situacaoDisponibilidadePiso(c,ctx.execucaoAfc?.disponibilidade_vigente))) p.push("Registre a situação da disponibilidade financeira após conferir a publicação.");
       if (ausenciaConferidaPiso(c, ctx.arquivos)) break;
       if (c.portaria_conferencia && !conferenciaVigentePiso(c,ctx.arquivos)) p.push("Reconferir a situação do município no PDF vigente.");
       if (c.valor_homologado == null) p.push("Informe o valor homologado.");
@@ -341,7 +342,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       }
       break;
     case 4: {
-      if (excepcional) break;
+      if (excepcional && (c.portaria_conferencia?.situacao==="nao_relacionado" || c.valor_transferido===0)) break;
       // Confirmar o crédito documental não equivale a conciliar a disponibilidade bancária do FMS.
       if (!c.credito_fms_data) p.push("Informe a data do crédito no FMS.");
       if (c.credito_fms_valor == null) p.push("Informe o valor creditado no FMS.");
