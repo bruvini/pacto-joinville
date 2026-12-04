@@ -407,6 +407,8 @@ BEGIN
      IF n IN (6,7,8,9,10) AND NOT public.piso_p4_etapas_prontas(NEW,ARRAY[4,5]) THEN RAISE EXCEPTION 'Etapas financeiras anteriores pendentes.' USING ERRCODE='23514'; END IF;
      IF n IN (7,8,9,10) AND NOT public.piso_p4_etapas_prontas(NEW,ARRAY[6]) THEN RAISE EXCEPTION 'Subempenho pendente.' USING ERRCODE='23514'; END IF;
      IF n IN (6,7,9) AND EXISTS(SELECT 1 FROM jsonb_each(cobertura->'distribuicao') x WHERE (x.value->>'subempenhado')::numeric IS DISTINCT FROM (x.value->>'autorizado')::numeric OR (n IN (7,9) AND (x.value->>'pago')::numeric IS DISTINCT FROM (x.value->>'autorizado')::numeric)) THEN RAISE EXCEPTION 'Totais executados não correspondem à cobertura institucional.' USING ERRCODE='23514'; END IF;
+     IF n IN (7,9) AND EXISTS(SELECT 1 FROM public.piso_obrigacoes o JOIN public.piso_participantes p ON p.id=o.participante_id WHERE p.competencia_id=NEW.id AND COALESCE(o.valor_pago,0)>0 AND (o.data_pagamento IS NULL OR NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=o.id AND d.tipo='programacao_pagamento' AND public.piso_p4_doc_completo(d.id)) OR NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=o.id AND d.tipo='comprovante_pagamento' AND public.piso_p4_doc_completo(d.id)))) THEN RAISE EXCEPTION 'Pagamento excepcional exige programação, data e comprovante de cada NE.' USING ERRCODE='23514'; END IF;
+     IF n IN (8,9) AND EXISTS(SELECT 1 FROM jsonb_each(cobertura->'distribuicao') x WHERE (x.value->>'autorizado')::numeric>0 AND NOT EXISTS(SELECT 1 FROM public.piso_notificacoes_email e WHERE e.competencia_id=NEW.id AND e.participante_id::text=x.key AND e.enviado_em IS NOT NULL AND NULLIF(btrim(e.processo_sei_numero),'') IS NOT NULL AND e.processo_sei_link ~ '^https://' AND cardinality(e.destinatarios)>0 AND NULLIF(btrim(e.assunto),'') IS NOT NULL AND NULLIF(btrim(e.corpo),'') IS NOT NULL)) THEN RAISE EXCEPTION 'Notificação documentada pendente para instituição coberta.' USING ERRCODE='23514'; END IF;
    END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='pendente' THEN RAISE EXCEPTION 'Conferência da publicação pendente.' USING ERRCODE='23514'; END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='localizado' THEN
@@ -607,6 +609,7 @@ BEGIN
         alvo:=(cobertura->'distribuicao'->r.id::text->>'autorizado')::numeric;
         IF alvo IS NULL THEN RAISE EXCEPTION 'Cobertura institucional não confirmada.' USING ERRCODE='23514'; END IF;
         IF alvo=0 THEN CONTINUE; END IF;
+        IF n=5 AND NOT EXISTS(SELECT 1 FROM public.piso_obrigacoes ob WHERE ob.participante_id=r.id AND ob.valor_empenhado>0) THEN RAISE EXCEPTION 'Instituição coberta sem NE efetiva.' USING ERRCODE='23514'; END IF;
       END IF;
       IF excepcional IS NOT TRUE AND NOT EXISTS(SELECT 1 FROM public.piso_obrigacoes ob WHERE ob.participante_id=r.id AND ob.alocacao_manual) AND (SELECT count(*) FROM public.piso_obrigacoes ob WHERE ob.participante_id=r.id)<=1 AND NOT EXISTS(SELECT 1 FROM public.piso_subempenhos sub WHERE sub.participante_id=r.id AND (NOT sub.legado OR sub.valor IS NOT NULL)) THEN CONTINUE; END IF;
       IF n IN (6,7) THEN
@@ -694,5 +697,170 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
--- As guardas P1b permanecem em todos os movimentos até a revisão completa do PR.
+-- Guardas transacionais de execução; a autorização P3 não é um bypass de RLS.
+CREATE OR REPLACE FUNCTION public.piso_p4_guarda_movimento()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE j jsonb; ant jsonb:='{}'; c public.piso_competencias%ROWTYPE; cid uuid; pid uuid; oid uuid; cid_ant uuid; doc public.piso_documentos%ROWTYPE; o public.piso_obrigacoes%ROWTYPE; v jsonb; limite numeric; total numeric; sub numeric; tipo text; etapa integer:=0; pago numeric; solicitado numeric; docid uuid;
+BEGIN
+ j:=CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
+ IF TG_OP<>'INSERT' THEN ant:=to_jsonb(OLD); END IF;
+ IF TG_TABLE_NAME='piso_obrigacoes' THEN
+   pid:=(j->>'participante_id')::uuid; oid:=(j->>'id')::uuid;
+   SELECT competencia_id INTO cid FROM public.piso_participantes WHERE id=pid;
+   SELECT competencia_id INTO cid_ant FROM public.piso_participantes WHERE id=(ant->>'participante_id')::uuid;
+ ELSIF TG_TABLE_NAME IN ('piso_encaminhamentos','piso_documento_assinaturas') THEN
+   SELECT * INTO doc FROM public.piso_documentos WHERE id=(j->>'documento_id')::uuid;
+   cid:=doc.competencia_id; oid:=doc.obrigacao_id; pid:=doc.participante_id; tipo:=doc.tipo; docid:=doc.id;
+   SELECT competencia_id INTO cid_ant FROM public.piso_documentos WHERE id=(ant->>'documento_id')::uuid;
+ ELSE
+   cid:=(j->>'competencia_id')::uuid; cid_ant:=(ant->>'competencia_id')::uuid; pid:=(j->>'participante_id')::uuid; oid:=(j->>'obrigacao_id')::uuid; tipo:=j->>'tipo';
+   IF TG_TABLE_NAME='piso_documentos' THEN docid:=(j->>'id')::uuid; END IF;
+ END IF;
+ -- Mesmo lock da autorização/reconferência. Verifica ambos os escopos, inclusive
+ -- quando uma atualização tenta mover um documento ou obrigação para outra competência.
+ PERFORM 1 FROM public.piso_competencias x WHERE x.id=cid OR x.id=cid_ant ORDER BY x.id FOR NO KEY UPDATE;
+ IF TG_OP='UPDATE' AND cid_ant IS DISTINCT FROM cid AND EXISTS(SELECT 1 FROM public.piso_competencias x WHERE (x.id=cid OR x.id=cid_ant) AND x.portaria_conferencia->>'bloqueio_financeiro'='true') THEN RAISE EXCEPTION 'Não mova registros de competência excepcional.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO c FROM public.piso_competencias WHERE id=cid;
+ IF NOT FOUND OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' THEN
+   IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW;
+ END IF;
+ IF c.status='encerrada' THEN RAISE EXCEPTION 'Competência excepcional encerrada.' USING ERRCODE='42501'; END IF;
+ IF current_setting('transaction_isolation')<>'read committed' THEN RAISE EXCEPTION 'Movimento excepcional exige READ COMMITTED.' USING ERRCODE='25000'; END IF;
+ IF oid IS NOT NULL THEN
+   SELECT * INTO o FROM public.piso_obrigacoes WHERE id=oid;
+   IF TG_TABLE_NAME<>'piso_obrigacoes' THEN
+     IF NOT FOUND OR NOT EXISTS(SELECT 1 FROM public.piso_participantes p WHERE p.id=o.participante_id AND p.competencia_id=c.id) OR (pid IS NOT NULL AND pid<>o.participante_id) THEN RAISE EXCEPTION 'Escopo financeiro inválido.' USING ERRCODE='23514'; END IF;
+     pid:=o.participante_id;
+   END IF;
+ END IF;
+ IF pid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.piso_participantes p WHERE p.id=pid AND p.competencia_id=c.id) THEN RAISE EXCEPTION 'Instituição fora da competência.' USING ERRCODE='23514'; END IF;
+ IF TG_OP='UPDATE' AND (j->'id',j->'participante_id',j->'competencia_id',j->'tipo',j->'documento_id',j->'slot') IS DISTINCT FROM (ant->'id',ant->'participante_id',ant->'competencia_id',ant->'tipo',ant->'documento_id',ant->'slot') THEN RAISE EXCEPTION 'Identidade financeira protegida.' USING ERRCODE='23514'; END IF;
+ IF TG_TABLE_NAME='piso_obrigacoes' THEN
+   IF TG_OP='DELETE' THEN
+     IF COALESCE(o.valor_empenhado,0)>0 OR COALESCE(o.valor_pago,0)>0 OR EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=oid AND d.tipo<>'solicitacao_ne') OR EXISTS(SELECT 1 FROM public.piso_subempenhos s WHERE s.obrigacao_id=oid) OR EXISTS(SELECT 1 FROM public.piso_documentos d JOIN public.piso_encaminhamentos e ON e.documento_id=d.id WHERE d.obrigacao_id=oid AND e.acao='encaminhado') THEN RAISE EXCEPTION 'Preserve a obrigação financeira e seu histórico.' USING ERRCODE='23514'; END IF;
+     RETURN OLD;
+   END IF;
+   IF TG_OP='UPDATE' AND COALESCE((ant->>'valor_empenhado')::numeric,0)>COALESCE((j->>'valor_empenhado')::numeric,0) THEN RAISE EXCEPTION 'Não reduza o valor nominal de NE histórica; utilize anulação regular.' USING ERRCODE='23514'; END IF;
+   IF TG_OP='UPDATE' AND COALESCE((ant->>'valor_pago')::numeric,0)>COALESCE((j->>'valor_pago')::numeric,0) THEN RAISE EXCEPTION 'Pagamento registrado exige correção financeira formal; não o reduza diretamente.' USING ERRCODE='23514'; END IF;
+   IF TG_OP='UPDATE' AND COALESCE((ant->>'valor_pago')::numeric,0)>0 AND (j->>'data_pagamento') IS NULL AND ant->>'data_pagamento' IS NOT NULL THEN RAISE EXCEPTION 'Preserve a data do pagamento registrado.' USING ERRCODE='23514'; END IF;
+   IF (TG_OP='INSERT' AND COALESCE((j->>'valor_empenhado')::numeric,0)>0) OR (TG_OP='UPDATE' AND j->'valor_empenhado' IS DISTINCT FROM ant->'valor_empenhado') THEN etapa:=5; END IF;
+   IF TG_OP='INSERT' AND j->>'ne_origem_id' IS NOT NULL THEN etapa:=5; END IF;
+   IF TG_OP='UPDATE' AND (j->'ne_origem_id',j->'ne_competencias',j->'fonte',j->'cr_dotacao',j->'valor_solicitado',j->'origem_recurso') IS DISTINCT FROM (ant->'ne_origem_id',ant->'ne_competencias',ant->'fonte',ant->'cr_dotacao',ant->'valor_solicitado',ant->'origem_recurso')
+      AND (COALESCE(o.valor_empenhado,0)>0 OR EXISTS(SELECT 1 FROM public.piso_documentos d JOIN public.piso_encaminhamentos e ON e.documento_id=d.id WHERE d.obrigacao_id=oid AND d.tipo='solicitacao_ne' AND e.acao='encaminhado')) THEN
+     RAISE EXCEPTION 'Dados financeiros de NE emitida ou encaminhada exigem regularização formal.' USING ERRCODE='23514';
+   END IF;
+   IF (TG_OP='INSERT' AND (j->>'data_movimento_liquidacao' IS NOT NULL OR j->>'data_solicitacao_liquidacao' IS NOT NULL OR j->>'movimento_transmitido'='true')) OR (TG_OP='UPDATE' AND (j->'data_movimento_liquidacao',j->'data_solicitacao_liquidacao',j->'movimento_transmitido') IS DISTINCT FROM (ant->'data_movimento_liquidacao',ant->'data_solicitacao_liquidacao',ant->'movimento_transmitido')) THEN etapa:=greatest(etapa,6); END IF;
+   IF (TG_OP='INSERT' AND (COALESCE((j->>'valor_pago')::numeric,0)>0 OR j->>'data_pagamento' IS NOT NULL OR j->>'data_programacao' IS NOT NULL)) OR (TG_OP='UPDATE' AND (j->'valor_pago',j->'data_pagamento',j->'data_programacao') IS DISTINCT FROM (ant->'valor_pago',ant->'data_pagamento',ant->'data_programacao')) THEN etapa:=greatest(etapa,7); END IF;
+   IF (TG_OP='INSERT' AND COALESCE((j->>'valor_anulado')::numeric,0)>0) OR (TG_OP='UPDATE' AND j->'valor_anulado' IS DISTINCT FROM ant->'valor_anulado') THEN etapa:=10; END IF;
+ ELSIF TG_TABLE_NAME='piso_subempenhos' THEN
+   IF TG_OP='DELETE' THEN
+     IF COALESCE((j->>'valor')::numeric,0)=0 AND NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.subempenho_id=(j->>'id')::uuid) THEN RETURN OLD; END IF;
+     etapa:=6;
+   ELSIF TG_OP='INSERT' THEN etapa:=6;
+   ELSIF (j->'valor',j->'obrigacao_id') IS DISTINCT FROM (ant->'valor',ant->'obrigacao_id') THEN etapa:=6;
+   END IF;
+   IF TG_OP='UPDATE' AND j->'obrigacao_id' IS DISTINCT FROM ant->'obrigacao_id' THEN
+     RAISE EXCEPTION 'Transfira a cadeia excepcional somente por regularização auditada.' USING ERRCODE='23514';
+   END IF;
+ ELSIF TG_TABLE_NAME='piso_notificacoes_email' THEN
+   IF TG_OP='DELETE' AND j->>'enviado_em' IS NOT NULL THEN RAISE EXCEPTION 'Preserve a notificação enviada.' USING ERRCODE='23514'; END IF;
+   IF (TG_OP='INSERT' AND j->>'enviado_em' IS NOT NULL) OR (TG_OP='UPDATE' AND (j->'enviado_em',j->'assunto',j->'corpo',j->'destinatarios',j->'processo_sei_numero',j->'processo_sei_link') IS DISTINCT FROM (ant->'enviado_em',ant->'assunto',ant->'corpo',ant->'destinatarios',ant->'processo_sei_numero',ant->'processo_sei_link') AND (j->>'enviado_em' IS NOT NULL OR ant->>'enviado_em' IS NOT NULL)) THEN etapa:=8; END IF;
+ ELSE
+   IF tipo IN ('solicitacao_ne','nota_empenho') THEN etapa:=5;
+   ELSIF tipo IN ('solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho') THEN etapa:=6;
+   ELSIF tipo IN ('programacao_pagamento','comprovante_pagamento') THEN etapa:=7;
+   ELSIF tipo IN ('solicitacao_anulacao','aviso_anulacao') THEN etapa:=10;
+   END IF;
+   IF etapa>0 AND TG_OP='DELETE' THEN
+     IF tipo='solicitacao_ne' AND NOT EXISTS(SELECT 1 FROM public.piso_encaminhamentos e WHERE e.documento_id=docid AND e.acao='encaminhado') AND COALESCE(o.valor_empenhado,0)=0 THEN RETURN OLD; END IF;
+     RAISE EXCEPTION 'Preserve documentos, assinaturas e encaminhamentos financeiros excepcionais; registre a reconferência.' USING ERRCODE='23514';
+   END IF;
+   IF TG_TABLE_NAME='piso_documentos' THEN
+     IF tipo='solicitacao_ne' AND NOT EXISTS(SELECT 1 FROM public.piso_encaminhamentos e WHERE e.documento_id=docid AND e.acao='encaminhado') AND COALESCE(o.valor_empenhado,0)=0 THEN etapa:=0;
+     ELSIF etapa>0 AND TG_OP='INSERT' AND j->>'numero' IS NULL AND j->>'numero_sei' IS NULL AND j->>'link_sei' IS NULL AND j->>'data_documento' IS NULL THEN etapa:=0;
+     END IF;
+     IF TG_OP='UPDATE' AND (j->'obrigacao_id',j->'subempenho_id') IS DISTINCT FROM (ant->'obrigacao_id',ant->'subempenho_id') THEN RAISE EXCEPTION 'Escopo de documento excepcional protegido.' USING ERRCODE='23514'; END IF;
+   ELSIF TG_TABLE_NAME='piso_encaminhamentos' THEN
+     IF TG_OP='UPDATE' THEN RAISE EXCEPTION 'Preserve o encaminhamento anterior e registre novo evento.' USING ERRCODE='23514'; END IF;
+     IF j->>'acao'<>'encaminhado' THEN etapa:=0; END IF;
+   ELSIF TG_TABLE_NAME='piso_documento_assinaturas' AND tipo='solicitacao_ne' AND NOT EXISTS(SELECT 1 FROM public.piso_encaminhamentos e WHERE e.documento_id=docid AND e.acao='encaminhado') THEN etapa:=0;
+   END IF;
+ END IF;
+ IF etapa=0 THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
+ IF auth.uid() IS NULL OR NOT public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]) THEN RAISE EXCEPTION 'Perfil operacional não autorizado.' USING ERRCODE='42501'; END IF;
+ v:=public.piso_p4_cobertura(c);
+ IF v IS NULL OR v->>'municipal_vigente' IS DISTINCT FROM 'true' OR v->>'etapa4_vigente' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Execução financeira excepcional exige cobertura vigente da ACO e atos municipais/disponibilidade concluídos.' USING ERRCODE='23514'; END IF;
+ limite:=(v->'distribuicao'->pid::text->>'autorizado')::numeric;
+ IF pid IS NULL OR limite IS NULL OR limite<=0 THEN RAISE EXCEPTION 'Instituição sem cobertura autorizada.' USING ERRCODE='23514'; END IF;
+ IF etapa>=6 AND NOT public.piso_p4_etapas_prontas(c,ARRAY[5]) THEN RAISE EXCEPTION 'Conclua o empenho antes da execução.' USING ERRCODE='23514'; END IF;
+ IF etapa>=7 AND (NOT public.piso_p4_etapas_prontas(c,ARRAY[6]) OR EXISTS(SELECT 1 FROM jsonb_each(v->'distribuicao') x WHERE (x.value->>'subempenhado')::numeric IS DISTINCT FROM (x.value->>'autorizado')::numeric)) THEN RAISE EXCEPTION 'Conclua a cadeia de subempenho antes da programação/pagamento.' USING ERRCODE='23514'; END IF;
+ IF etapa=10 AND (v->>'saldo_nao_coberto')::numeric<>0 THEN RAISE EXCEPTION 'Não anule automaticamente saldo orçamentário de competência com cobertura parcial.' USING ERRCODE='23514'; END IF;
+ IF etapa=5 THEN
+   IF TG_TABLE_NAME='piso_obrigacoes' AND COALESCE((j->>'valor_empenhado')::numeric,0)>COALESCE((ant->>'valor_empenhado')::numeric,0) AND j->>'ne_origem_id' IS NULL THEN
+     SELECT COALESCE(sum(greatest(COALESCE(ob.valor_empenhado,0),CASE WHEN EXISTS(SELECT 1 FROM public.piso_documentos d JOIN public.piso_encaminhamentos e ON e.documento_id=d.id WHERE d.obrigacao_id=ob.id AND d.tipo='solicitacao_ne' AND e.acao='encaminhado') THEN COALESCE(ob.valor_solicitado,0) ELSE 0 END)),0) INTO total FROM public.piso_obrigacoes ob WHERE ob.participante_id=pid AND ob.id<>oid AND ob.ne_origem_id IS NULL;
+     IF total+(j->>'valor_empenhado')::numeric>limite THEN RAISE EXCEPTION 'Novo empenho excede cobertura institucional; NEs históricas preservadas.' USING ERRCODE='23514'; END IF;
+   ELSIF TG_TABLE_NAME='piso_encaminhamentos' AND tipo='solicitacao_ne' THEN
+     solicitado:=COALESCE(o.valor_solicitado,0);
+     SELECT COALESCE(sum(greatest(COALESCE(ob.valor_empenhado,0),COALESCE(ob.valor_solicitado,0))),0) INTO total FROM public.piso_obrigacoes ob WHERE ob.participante_id=pid AND ob.id<>oid AND ob.ne_origem_id IS NULL AND (COALESCE(ob.valor_empenhado,0)>0 OR EXISTS(SELECT 1 FROM public.piso_documentos d JOIN public.piso_encaminhamentos e ON e.documento_id=d.id WHERE d.obrigacao_id=ob.id AND d.tipo='solicitacao_ne' AND e.acao='encaminhado'));
+     IF solicitado<=0 OR total+greatest(solicitado,COALESCE(o.valor_empenhado,0))>limite THEN RAISE EXCEPTION 'Solicitação de NE acima da cobertura autorizada.' USING ERRCODE='23514'; END IF;
+   END IF;
+ END IF;
+ IF etapa=6 AND TG_TABLE_NAME='piso_subempenhos' AND TG_OP<>'DELETE' AND j->>'valor' IS NOT NULL THEN
+   IF (j->>'valor')::numeric<=0 THEN RAISE EXCEPTION 'Subempenho positivo obrigatório.' USING ERRCODE='23514'; END IF;
+   SELECT COALESCE(sum(valor),0) INTO total FROM public.piso_subempenhos WHERE participante_id=pid AND id<>(j->>'id')::uuid;
+   IF total+(j->>'valor')::numeric>limite THEN RAISE EXCEPTION 'Subempenhos excedem a cobertura da instituição.' USING ERRCODE='23514'; END IF;
+ ELSIF etapa=6 AND TG_TABLE_NAME IN ('piso_documentos','piso_documento_assinaturas','piso_encaminhamentos') AND (tipo<>'solicitacao_liquidacao' OR TG_TABLE_NAME='piso_encaminhamentos') THEN
+   IF NOT EXISTS(SELECT 1 FROM public.piso_subempenhos s WHERE s.obrigacao_id=oid AND s.valor>0 AND (s.id::text=COALESCE(j->>'subempenho_id',doc.subempenho_id::text) OR (s.legado AND COALESCE(j->>'subempenho_id',doc.subempenho_id::text) IS NULL))) THEN RAISE EXCEPTION 'Registre o valor da cadeia de subempenho antes do ato de liquidação.' USING ERRCODE='23514'; END IF;
+ END IF;
+ IF etapa IN (7,8,10) THEN
+   IF etapa=8 THEN
+     IF NOT EXISTS(SELECT 1 FROM public.piso_obrigacoes ob JOIN public.piso_documentos d ON d.obrigacao_id=ob.id WHERE ob.participante_id=pid AND d.tipo='programacao_pagamento' AND public.piso_p4_doc_completo(d.id)) THEN RAISE EXCEPTION 'Notificação exige programação completa da própria instituição.' USING ERRCODE='23514'; END IF;
+   ELSE
+     SELECT COALESCE(sum(valor),0) INTO sub FROM public.piso_subempenhos WHERE obrigacao_id=oid;
+     IF etapa=7 AND (sub<=0 OR sub>limite OR EXISTS(SELECT 1 FROM public.piso_subempenhos WHERE obrigacao_id=oid AND valor IS NULL)) THEN RAISE EXCEPTION 'NE sem subempenho válido para pagamento.' USING ERRCODE='23514'; END IF;
+     IF etapa=7 AND (TG_TABLE_NAME='piso_obrigacoes' OR tipo='comprovante_pagamento') THEN
+       IF NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=oid AND d.tipo='programacao_pagamento' AND public.piso_p4_doc_completo(d.id)) THEN RAISE EXCEPTION 'Registre programação completa antes do pagamento efetivo.' USING ERRCODE='23514'; END IF;
+       IF TG_TABLE_NAME='piso_obrigacoes' THEN
+         pago:=COALESCE((j->>'valor_pago')::numeric,0);
+         SELECT COALESCE(sum(valor_pago),0) INTO total FROM public.piso_obrigacoes WHERE participante_id=pid AND id<>oid;
+         IF pago<0 OR pago>sub OR total+pago>limite THEN RAISE EXCEPTION 'Pagamento acima do subempenho ou da cobertura institucional.' USING ERRCODE='23514'; END IF;
+         IF pago>0 AND (j->>'data_pagamento' IS NULL OR NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=oid AND d.tipo='comprovante_pagamento' AND public.piso_p4_doc_completo(d.id))) THEN RAISE EXCEPTION 'Registre data e comprovante completo antes do valor efetivamente pago.' USING ERRCODE='23514'; END IF;
+       END IF;
+     END IF;
+     IF etapa=10 AND TG_TABLE_NAME='piso_obrigacoes' AND (COALESCE((j->>'valor_anulado')::numeric,0)>greatest(COALESCE(o.valor_empenhado,0)-sub,0) OR COALESCE((j->>'valor_anulado')::numeric,0)<0) THEN RAISE EXCEPTION 'Anulação acima do saldo da NE.' USING ERRCODE='23514'; END IF;
+   END IF;
+ END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_guarda_movimento() FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_obrigacoes;
+CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_obrigacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
+DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_subempenhos;
+CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_subempenhos FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
+DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_documentos;
+CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_documentos FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
+DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_encaminhamentos;
+CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_encaminhamentos FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
+DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_notificacoes_email;
+CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_notificacoes_email FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
+DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_documento_assinaturas;
+CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_documento_assinaturas FOR EACH ROW EXECUTE FUNCTION public.piso_p4_guarda_movimento();
+
+-- Reabertura da decisão financeira preserva a reserva e os fatos, mas invalida as etapas dependentes.
+CREATE OR REPLACE FUNCTION public.piso_p4_reconferir_etapas_afc()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF NEW.autorizacao_saldo_anterior IS NULL THEN RETURN NEW; END IF;
+ IF TG_OP='UPDATE' AND NEW.situacao IS NOT DISTINCT FROM OLD.situacao AND NEW.autorizacao_saldo_anterior IS NOT DISTINCT FROM OLD.autorizacao_saldo_anterior THEN RETURN NEW; END IF;
+ UPDATE public.piso_competencias c SET etapas_reconferir=ARRAY(SELECT DISTINCT e FROM unnest(COALESCE(c.etapas_reconferir,'{}'::integer[])||ARRAY(SELECT n FROM unnest(ARRAY[4,6,7,8,9,10]) n WHERE c.etapas_concluidas->>n::text='true')) e ORDER BY e)
+ WHERE c.id=NEW.competencia_id AND c.status<>'encerrada';
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_reconferir_etapas_afc() FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS trg_piso_p4_reconferir_etapas_afc ON public.piso_afc_conciliacoes;
+CREATE TRIGGER trg_piso_p4_reconferir_etapas_afc AFTER INSERT OR UPDATE ON public.piso_afc_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p4_reconferir_etapas_afc();
+
 COMMIT;
