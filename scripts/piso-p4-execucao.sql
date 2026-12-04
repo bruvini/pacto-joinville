@@ -1,7 +1,7 @@
 -- PACTO Piso P4 — CANDIDATO. Não aplicar até a validação integrada.
 BEGIN;
 -- Trava de entrega: candidato exclusivo de homologação, não executar em produção.
-DO $ BEGIN IF current_database()<>'piso_p1b_fixture' THEN RAISE EXCEPTION 'P4 ainda em homologação; instalação produtiva bloqueada.'; END IF; END $;
+DO $fixture$ BEGIN IF current_database()<>'piso_p1b_fixture' THEN RAISE EXCEPTION 'P4 ainda em homologação; instalação produtiva bloqueada.'; END IF; END $fixture$;
 DO $preflight$ BEGIN
  IF regexp_replace((SELECT prosrc FROM pg_proc WHERE oid='public.piso_p1b_guarda_competencia()'::regprocedure),'[[:space:]]+','','g') IS DISTINCT FROM regexp_replace($baseline$
 DECLARE anterior jsonb; pedido jsonb; situacao text; pdf public.piso_arquivos%ROWTYPE; bloqueio boolean:=false; n integer; mudou boolean; confirmado boolean;
