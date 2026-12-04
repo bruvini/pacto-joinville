@@ -3,6 +3,12 @@
 -- A reserva NÃO libera atos financeiros. P4 integra consumo e execução.
 BEGIN;
 ALTER TABLE public.piso_afc_conciliacoes ADD COLUMN IF NOT EXISTS autorizacao_saldo_anterior jsonb;
+-- Não criar uma identidade paralela quando uma conta legada ainda precisa ser conciliada.
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.piso_afc_contas_fms WHERE identificacao !~ '^[0-9]{3}/(0|[1-9][0-9]{0,7})/(0|[1-9][0-9]{0,19})-[0-9X]$') THEN
+   RAISE EXCEPTION 'Existem contas AFC fora do formato canônico. Concilie as identidades antes da instalação, sem duplicar contas.';
+ END IF;
+END $$;
 
 -- A conta tem identidade canônica; não criar aliases para o mesmo recurso.
 -- Registros anteriores são preservados. Contas legadas fora do formato não são elegíveis para autorização excepcional.

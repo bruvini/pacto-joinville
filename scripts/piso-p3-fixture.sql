@@ -284,9 +284,9 @@ CREATE TRIGGER trg_piso_afc_reconferir_evidencia AFTER UPDATE OF
 
 
 INSERT INTO public.piso_afc_contas_fms(id,identificacao,data_saldo,saldo_bancario,compromissos_preexistentes,documento_sei,documento_link) VALUES
-('6000000-0000-0000-0000-000000000001','001/1234/111-1',current_date,18000,4000,'123','https://sei.example.org/extrato'),
-('6000000-0000-0000-0000-000000000002','001/1234/222-2',current_date,10000,0,'124','https://sei.example.org/extrato');
+('60000000-0000-0000-0000-000000000001','001/1234/111-1',current_date,18000,4000,'123','https://sei.example.org/extrato'),
+('60000000-0000-0000-0000-000000000002','001/1234/222-2',current_date,10000,0,'124','https://sei.example.org/extrato');
 -- Conciliação ordinária real com RLS e regras históricas.
-INSERT INTO public.piso_competencias(id,valor_homologado,valor_transferido,credito_fms_valor,credito_fms_data,credito_fms_referencia,credito_fms_link) VALUES('1000000-0000-0000-0000-000000000002',2000,2000,2000,current_date,'123','https://sei.example.org/credito');
-INSERT INTO public.piso_participantes(id,competencia_id,valor_devido) VALUES('3000000-0000-0000-0000-000000000002','1000000-0000-0000-0000-000000000002',2000);
-INSERT INTO public.piso_afc_conciliacoes(competencia_id,conta_id,situacao) VALUES('1000000-0000-0000-0000-000000000002','6000000-0000-0000-0000-000000000001','confirmada');
+INSERT INTO public.piso_competencias(id,valor_homologado,valor_transferido,credito_fms_valor,credito_fms_data,credito_fms_referencia,credito_fms_link) VALUES('10000000-0000-0000-0000-000000000002',2000,2000,2000,current_date,'123','https://sei.example.org/credito');
+INSERT INTO public.piso_participantes(id,competencia_id,valor_devido) VALUES('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',2000);
+INSERT INTO public.piso_afc_conciliacoes(competencia_id,conta_id,situacao) VALUES('10000000-0000-0000-0000-000000000002','60000000-0000-0000-0000-000000000001','confirmada');
