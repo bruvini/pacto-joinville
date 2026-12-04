@@ -61,3 +61,21 @@ UPDATE public.piso_participantes SET valor_devido=valor_devido+1 WHERE id='30000
 DO $$ BEGIN IF NOT (SELECT (public.piso_p4_estado(id)->'motivos_reconferencia') ? 'distribuicao_alterada' AND (public.piso_p4_estado(id)->>'vigente')='false' FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'Distribuição alterada sem reconferência'; END IF; END $$;
 RESET ROLE;
 SELECT 'P5: evidências, idempotência e histórico verificados' AS resultado;
+
+-- Reconferência de etapas concluídas após revalidação da apuração.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+UPDATE public.piso_participantes SET valor_devido=valor_devido-1 WHERE id='30000000-0000-0000-0000-000000000001';
+UPDATE public.piso_competencias SET manifestacao_financeira_afc='{"situacao":"saldo_confirmado","referencia":"Nova informação após revisão"}' WHERE id='10000000-0000-0000-0000-000000000001';
+DO $$ DECLARE n integer; BEGIN
+ FOREACH n IN ARRAY ARRAY[2,3,4,5,6,7,8] LOOP
+ UPDATE public.piso_competencias SET etapas_reconferir=array_remove(etapas_reconferir,n) WHERE id='10000000-0000-0000-0000-000000000001';
+ END LOOP;
+ IF (SELECT cardinality(etapas_reconferir) FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001')<>0 THEN RAISE EXCEPTION 'Reconferência sequencial não concluída'; END IF;
+END $$;
+INSERT INTO public.piso_arquivos(id,competencia_id,categoria,sha256,mime,nome_original,enviado_em) VALUES('20000000-0000-0000-0000-000000000098','10000000-0000-0000-0000-000000000001','investsus',repeat('c',64),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','investsus-novo.xlsx','2026-12-06');
+DO $$ BEGIN
+ IF NOT (SELECT etapas_reconferir @> ARRAY[2,3,4,5,6,7,8] AND etapas_concluidas->>'7'='true' FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'Reconferência não persistida ou conclusão histórica apagada'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.historico_logs WHERE piso_competencia_id='10000000-0000-0000-0000-000000000001' AND acao='Piso · Reconferência sinalizada' AND detalhes->'motivos' ? 'apuracao_alterada') OR NOT EXISTS(SELECT 1 FROM public.historico_logs WHERE piso_competencia_id='10000000-0000-0000-0000-000000000001' AND acao='Piso · Reconferência confirmada') THEN RAISE EXCEPTION 'Histórico de reconferência não registrado'; END IF;
+END $$;
+RESET ROLE;

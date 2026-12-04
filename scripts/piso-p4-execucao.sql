@@ -294,7 +294,7 @@ $$;
 -- P5: a evidência é parte da identidade da informação, não apenas seu total.
 CREATE OR REPLACE FUNCTION public.piso_p5_evidencia_investsus(c public.piso_competencias)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
- SELECT jsonb_build_object('arquivo',(SELECT jsonb_build_object('id',a.id,'sha256',a.sha256) FROM public.piso_arquivos a WHERE a.competencia_id=c.id AND a.categoria='investsus' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1),'resumo',to_jsonb(c)->'investsus_resumo','auditoria',to_jsonb(c)->'investsus_auditoria')
+ SELECT jsonb_build_object('arquivo',(SELECT jsonb_build_object('id',a.id,'sha256',a.sha256) FROM public.piso_arquivos a WHERE a.competencia_id=c.id AND a.categoria='investsus' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1),'resumo_sha256',encode(sha256(convert_to(COALESCE((to_jsonb(c)->'investsus_resumo')::text,'null'),'UTF8')),'hex'),'auditoria_sha256',encode(sha256(convert_to(COALESCE((to_jsonb(c)->'investsus_auditoria')::text,'null'),'UTF8')),'hex'))
 $$;
 CREATE OR REPLACE FUNCTION public.piso_p5_motivos(c public.piso_competencias)
 RETURNS text[] LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $$
@@ -1076,7 +1076,7 @@ GRANT EXECUTE ON FUNCTION public.piso_p5_etapas_afetadas(public.piso_competencia
 CREATE OR REPLACE FUNCTION public.piso_p5_competencia()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 BEGIN
- IF OLD.portaria_conferencia->>'bloqueio_financeiro'='true' AND (NEW.portaria_conferencia IS DISTINCT FROM OLD.portaria_conferencia OR NEW.valor_apurado_investsus IS DISTINCT FROM OLD.valor_apurado_investsus OR public.piso_p5_evidencia_investsus(NEW) IS DISTINCT FROM public.piso_p5_evidencia_investsus(OLD)) THEN
+ IF (OLD.portaria_conferencia->>'bloqueio_financeiro'='true' OR NEW.portaria_conferencia->>'bloqueio_financeiro'='true') AND (NEW.portaria_conferencia IS DISTINCT FROM OLD.portaria_conferencia OR NEW.valor_apurado_investsus IS DISTINCT FROM OLD.valor_apurado_investsus OR public.piso_p5_evidencia_investsus(NEW) IS DISTINCT FROM public.piso_p5_evidencia_investsus(OLD)) THEN
    NEW.etapas_reconferir:=public.piso_p5_etapas_afetadas(NEW);
  END IF;
  RETURN NEW;
@@ -1126,5 +1126,27 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p5_auditar_pagamento() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER trg_piso_p5_auditar_pagamento AFTER INSERT OR UPDATE ON public.piso_p4_pagamentos FOR EACH ROW EXECUTE FUNCTION public.piso_p5_auditar_pagamento();
+
+
+CREATE OR REPLACE FUNCTION public.piso_p5_auditar_reconferencia()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE novas integer[]; conferidas integer[]; uid uuid:=auth.uid(); uname text;
+BEGIN
+ IF NEW.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' THEN RETURN NEW; END IF;
+ novas:=ARRAY(SELECT unnest(COALESCE(NEW.etapas_reconferir,'{}'::integer[])) EXCEPT SELECT unnest(COALESCE(OLD.etapas_reconferir,'{}'::integer[])) ORDER BY 1);
+ conferidas:=ARRAY(SELECT n FROM unnest(COALESCE(OLD.etapas_reconferir,'{}'::integer[])) n WHERE NOT n=ANY(COALESCE(NEW.etapas_reconferir,'{}'::integer[])) AND NEW.etapas_concluidas->>n::text='true' ORDER BY n);
+ IF cardinality(novas)=0 AND cardinality(conferidas)=0 THEN RETURN NEW; END IF;
+ SELECT nome INTO uname FROM public.profiles WHERE id=uid;
+ IF cardinality(novas)>0 THEN
+ INSERT INTO public.historico_logs(piso_competencia_id,usuario_id,usuario_nome,acao,detalhes) VALUES(NEW.id,uid,uname,'Piso · Reconferência sinalizada',jsonb_build_object('etapas',novas,'motivos',public.piso_p5_motivos(NEW)));
+ END IF;
+ IF cardinality(conferidas)>0 THEN
+ INSERT INTO public.historico_logs(piso_competencia_id,usuario_id,usuario_nome,acao,detalhes) VALUES(NEW.id,uid,uname,'Piso · Reconferência confirmada',jsonb_build_object('etapas',conferidas));
+ END IF;
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p5_auditar_reconferencia() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER trg_piso_p5_auditar_reconferencia AFTER UPDATE ON public.piso_competencias FOR EACH ROW EXECUTE FUNCTION public.piso_p5_auditar_reconferencia();
 
 COMMIT;

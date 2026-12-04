@@ -60,7 +60,7 @@ describe("Relatório Executivo Piso — integração do documento imprimível", 
     expect(html).toContain("Bruno");
     expect(html).toContain("Renata");
     expect(html).toContain("Encaminhamento confirmado");
-    expect(html).toContain("4B. Fundamentação da conciliação");
+    expect(html).not.toContain("4B. Fundamentação da conciliação");
     expect(html).toContain("15. Histórico cronológico");
     expect(html).toContain("132 registros disponíveis");
     expect(html).toContain("text-align");
@@ -84,6 +84,7 @@ describe("Relatório Executivo Piso — integração do documento imprimível", 
       },
       reservasAfc: [],
     }, win);
+    expect(html).toContain("4B. Fundamentação da conciliação");
     expect(html).toContain("Reserva desta competência (confirmada ou em reconferência)");
     expect(html).toMatch(/R\$\s*100,00/);
     expect(html).toContain("Reservas em reconferência permanecem comprometidas");

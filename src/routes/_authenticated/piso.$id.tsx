@@ -487,11 +487,14 @@ function PisoCompetencia() {
           : Object.values(atual).some(Boolean)
             ? "em_andamento"
             : "aberta";
-      const { error } = await supabase
+      const { data: gravada, error } = await supabase
         .from("piso_competencias")
         .update({ etapas_concluidas: atual, etapas_reconferir: reconf, status })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("updated_at", competencia.updated_at)
+        .select("id").maybeSingle();
       if (error) throw error;
+      if (!gravada) throw new Error("Competência alterada por outro usuário; recarregue antes de confirmar.");
       return { n, concluindo };
     },
     onMutate: () => {
@@ -559,7 +562,7 @@ function PisoCompetencia() {
     if (
       !podeEditar ||
       !alvoConclusaoAutomatica ||
-      !conclusaoAutomaticaPermitidaPiso(alvoConclusaoAutomatica, ctx?.comp?.tipo_parcela) ||
+      !conclusaoAutomaticaPermitidaPiso(alvoConclusaoAutomatica, ctx?.comp?.tipo_parcela, Boolean(ctx?.comp?.portaria_conferencia?.bloqueio_financeiro && reconferenciaCalculada.includes(alvoConclusaoAutomatica))) ||
       !precisaConclusaoAutomatica ||
       pendenciasConclusaoAutomatica.length > 0 ||
       toggleEtapa.isPending ||
@@ -575,6 +578,7 @@ function PisoCompetencia() {
     toggleEtapa.mutate(alvoConclusaoAutomatica);
   }, [
     podeEditar,
+    reconferenciaCalculada.join(','),
     alvoConclusaoAutomatica,
     ctx?.comp?.tipo_parcela,
     precisaConclusaoAutomatica,
@@ -1147,7 +1151,7 @@ function PisoCompetencia() {
                 <div className="mr-auto text-[11px] text-muted-foreground">
                   {c.tipo_parcela === "decimo_terceiro" && etapaSel === 2
                     ? "Confira o cálculo por CNES e a Portaria Federal antes de confirmar a Etapa 1."
-                    : "A etapa é concluída automaticamente quando todos os requisitos obrigatórios estiverem completos."}
+                    : etapaReconferirSel && c.portaria_conferencia?.bloqueio_financeiro ? "Confira as evidências e os atos já registrados. A reconferência exige confirmação explícita, sem apagar documentos." : "A etapa é concluída automaticamente quando todos os requisitos obrigatórios estiverem completos."}
                 </div>
                 {c.tipo_parcela === "decimo_terceiro" &&
                   etapaSel === 2 && (!etapaFeitaSel || etapaReconferirSel) && (

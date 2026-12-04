@@ -21,7 +21,7 @@ export function ausenciaConferidaPiso(c: any, arquivos: any[] = []): boolean {
   return c?.portaria_conferencia?.situacao === "nao_relacionado" && conferenciaVigentePiso(c,arquivos);
 }
 export type SituacaoDisponibilidadePiso="em_analise"|"sem_saldo"|"saldo_confirmado";
-export function precisaDisponibilidadePiso(c:any):boolean{return c?.tipo_parcela!=="decimo_terceiro"&&(travaExcepcionalPiso(c)||(c?.valor_transferido!=null&&c?.valor_apurado_investsus!=null&&Number(c.valor_transferido)<Number(c.valor_apurado_investsus)));}
+export function precisaDisponibilidadePiso(c:any):boolean{return c?.tipo_parcela!=="decimo_terceiro"&&(travaExcepcionalPiso(c)||((c?.etapas_concluidas?.["2"]!==true||c?.etapas_reconferir?.includes(2))&&c?.valor_transferido!=null&&c?.valor_apurado_investsus!=null&&Number(c.valor_transferido)<Number(c.valor_apurado_investsus)));}
 export function situacaoDisponibilidadePiso(c:any,vigente?:boolean):SituacaoDisponibilidadePiso|null{const m=c?.manifestacao_financeira_afc;return vigente===true&&m?.modo==="acompanhamento_documental"&&["em_analise","sem_saldo","saldo_confirmado"].includes(m.situacao)?m.situacao:null;}
 export const rotuloDisponibilidadePiso=(s:SituacaoDisponibilidadePiso|null)=>s==="saldo_confirmado"?"Saldo suficiente confirmado":s==="sem_saldo"?"Saldo indisponível ou insuficiente":s==="em_analise"?"Aguardando informação da área financeira":"Não conferido";
 

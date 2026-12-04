@@ -7,8 +7,9 @@ import type { CtxPiso } from "./regras";
 export function conclusaoAutomaticaPermitidaPiso(
   etapa: number | null,
   tipoParcela: string | null | undefined,
+  reconferenciaExcepcional=false,
 ): boolean {
-  return etapa !== null &&
+  return !reconferenciaExcepcional && etapa !== null &&
     !(tipoParcela === "decimo_terceiro" && etapa <= 2);
 }
 

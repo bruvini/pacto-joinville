@@ -1,4 +1,4 @@
-import { rotuloDisponibilidadePiso } from "./conferencia-federal";
+import { rotuloDisponibilidadePiso, rotuloMotivoReconferenciaPiso } from "./conferencia-federal";
 import { SITUACAO_PARTICIPANTE, STATUS_COMPETENCIA } from "./etapas";
 
 type LogPiso = {
@@ -143,6 +143,10 @@ function formatarValor(campo: string, valor: unknown): string {
 }
 
 export function formatarEventoPiso(log: LogPiso): EventoPisoFormatado {
+  if(log.acao==="Piso · Reconferência sinalizada"||log.acao==="Piso · Reconferência confirmada"){
+    const d=objeto(log.detalhes);
+    return {titulo:log.acao.endsWith("confirmada")?"Reconferência confirmada":"Reconferência necessária",linhas:[Array.isArray(d.etapas)?"Etapas: "+d.etapas.join(", "):"",...(Array.isArray(d.motivos)?d.motivos.map(x=>rotuloMotivoReconferenciaPiso(String(x))):[])].filter(Boolean)};
+  }
   if(log.acao?.startsWith("Piso · Evento documental: ")){
     const detalhes=objeto(log.detalhes), marco=log.acao.slice("Piso · Evento documental: ".length);
     return {titulo:marco+" de pagamento registrado(a)",linhas:[ "Valor: "+formatarValor("valor_pago",detalhes.valor), "SEI: "+formatarValor("numero_sei",detalhes.numero_sei), "Data: "+formatarValor("data_pagamento",detalhes.data_documento)]};
