@@ -239,8 +239,8 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
         p.push("Informe um link oficial do DOU: publicação ou visualizador da Imprensa Nacional.");
       if (c.valor_apurado_investsus == null) p.push("Informe o valor apurado no InvestSUS.");
       if (ausenciaConferidaPiso(c, ctx.arquivos)) break;
-      if (c.portaria_conferencia?.situacao === "nao_relacionado" || (travaExcepcionalPiso(c) && c.portaria_conferencia?.situacao === "pendente")) p.push("Reconferir a situação do município no PDF vigente.");
-      if (c.valor_homologado == null) p.push("Informe o valor homologado ou confirme a ausência do município no anexo.");
+      if (c.portaria_conferencia?.situacao === "nao_relacionado" || c.portaria_conferencia?.situacao === "pendente") p.push("Reconferir a situação do município no PDF vigente.");
+      if (c.valor_homologado == null) p.push("Informe o valor homologado.");
       if (
         c.valor_homologado != null &&
         c.valor_apurado_investsus != null &&

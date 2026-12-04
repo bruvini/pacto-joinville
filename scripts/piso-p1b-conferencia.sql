@@ -36,11 +36,13 @@ BEGIN
    NEW.portaria_conferencia:=anterior || jsonb_build_object('situacao','pendente','invalidado_em',now());
    IF OLD.etapas_concluidas->>'2'='true' AND NOT (2=ANY(COALESCE(NEW.etapas_reconferir,'{}'::integer[]))) THEN NEW.etapas_reconferir:=array_append(COALESCE(NEW.etapas_reconferir,'{}'::integer[]),2); END IF;
  END IF;
+ IF bloqueio AND NEW.id IS DISTINCT FROM OLD.id THEN RAISE EXCEPTION 'Identidade da competência excepcional protegida.' USING ERRCODE='23514'; END IF;
  IF bloqueio AND NEW.status='encerrada' AND OLD.status IS DISTINCT FROM NEW.status THEN RAISE EXCEPTION 'Encerramento financeiro excepcional aguarda autorização.' USING ERRCODE='23514'; END IF;
  FOR n IN 2..10 LOOP
    mudou:=NEW.etapas_concluidas->>n::text='true' AND (OLD.etapas_concluidas->>n::text IS DISTINCT FROM 'true' OR (n=ANY(COALESCE(OLD.etapas_reconferir,'{}'::integer[])) AND NOT n=ANY(COALESCE(NEW.etapas_reconferir,'{}'::integer[]))));
    IF mudou IS NOT TRUE THEN CONTINUE; END IF;
    IF bloqueio AND n IN (4,5,6,7,8,9,10) THEN RAISE EXCEPTION 'Etapa financeira excepcional aguarda autorização da ACO.' USING ERRCODE='23514'; END IF;
+   IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='pendente' THEN RAISE EXCEPTION 'Conferência da publicação pendente.' USING ERRCODE='23514'; END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND (NEW.valor_homologado IS NULL OR NEW.portaria_conferencia->>'situacao'='nao_relacionado') THEN
      SELECT * INTO pdf FROM public.piso_arquivos a WHERE a.competencia_id=NEW.id AND a.categoria='portaria_gm' AND a.sha256 ~* '^[a-f0-9]{64}$' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1;
      confirmado:=FOUND AND NEW.portaria_conferencia->>'situacao'='nao_relacionado' AND bloqueio AND NEW.portaria_conferencia->>'arquivo_id'=pdf.id::text AND NEW.portaria_conferencia->>'sha256'=pdf.sha256 AND NEW.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(NEW) AND NEW.valor_apurado_investsus IS NOT NULL AND NEW.valor_homologado IS NULL AND NEW.desconto_saldo IS NULL AND NEW.acerto_contas IS NULL AND NEW.valor_transferido IS NULL;
@@ -57,8 +59,14 @@ CREATE TRIGGER trg_piso_p1b_guarda_competencia BEFORE INSERT OR UPDATE ON public
 -- Proteção do PDF vinculado; anexar retificação é permitido, mas o PDF anterior permanece.
 CREATE OR REPLACE FUNCTION public.piso_p1b_proteger_pdf()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE c public.piso_competencias%ROWTYPE;
 BEGIN
- IF EXISTS(SELECT 1 FROM public.piso_competencias c WHERE c.id=OLD.competencia_id AND c.portaria_conferencia->>'arquivo_id'=OLD.id::text) THEN
+ IF TG_OP='INSERT' THEN
+   IF NEW.categoria='portaria_gm' THEN PERFORM 1 FROM public.piso_competencias WHERE id=NEW.competencia_id FOR NO KEY UPDATE; END IF;
+   RETURN NEW;
+ END IF;
+ SELECT * INTO c FROM public.piso_competencias WHERE id=OLD.competencia_id FOR NO KEY UPDATE;
+ IF c.portaria_conferencia->>'arquivo_id'=OLD.id::text OR (OLD.categoria='portaria_gm' AND c.portaria_conferencia->>'bloqueio_financeiro'='true') THEN
    RAISE EXCEPTION 'PDF vinculado à conferência federal; preserve a evidência e anexe nova versão.' USING ERRCODE='23514';
  END IF;
  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
@@ -67,7 +75,7 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p1b_proteger_pdf() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS trg_piso_p1b_proteger_pdf ON public.piso_arquivos;
-CREATE TRIGGER trg_piso_p1b_proteger_pdf BEFORE UPDATE OR DELETE ON public.piso_arquivos FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_proteger_pdf();
+CREATE TRIGGER trg_piso_p1b_proteger_pdf BEFORE INSERT OR UPDATE OR DELETE ON public.piso_arquivos FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_proteger_pdf();
 
 -- Trava de execução: alterações em fatos financeiros, não rascunhos administrativos.
 CREATE OR REPLACE FUNCTION public.piso_p1b_guarda_execucao()

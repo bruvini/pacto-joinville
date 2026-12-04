@@ -73,7 +73,7 @@ export function DadosPortariaGmPiso({
               ["acerto_contas", "Acerto de contas"],
               ["valor_transferido", "Valor transferido"],
             ] as const).map(([campo, label]) => (
-              <CampoBlur key={campo} label={label} type="moeda" value={c[campo]}
+              ausente && c[campo] == null ? <div key={campo} className="space-y-1"><p className="text-xs">{label}</p><div className="rounded border bg-muted p-2 text-sm text-muted-foreground">Não informado na publicação</div></div> : <CampoBlur key={campo} label={label} type="moeda" value={c[campo]}
                 disabled={dis || busy !== null || ausente}
                 hint={c[campo] == null ? (ausente ? "Não informado na publicação" : "A confirmar — campo sem valor") : undefined}
                 onSave={(v) => saveComp(campo, v)} />

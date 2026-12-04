@@ -1053,7 +1053,7 @@ export function EtapaPiso({
               permanecem bloqueados para evitar documentos com valores apenas simulados.
             </p>
           )}
-          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado} />
+          <VisualizadorDocumentoSeiPiso tipo="minuta" texto={minuta} disabled={!anexo13Validado || c.portaria_conferencia?.bloqueio_financeiro} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="minuta"
@@ -1139,7 +1139,7 @@ export function EtapaPiso({
               </div>
             ))}
           </div>
-          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado} />
+          <VisualizadorDocumentoSeiPiso tipo="memorando" texto={memo} disabled={!anexo13Validado || c.portaria_conferencia?.bloqueio_financeiro} />
           <MatrizAssinaturasDocumentoPiso
             ctx={ctx}
             tipo="memorando"
