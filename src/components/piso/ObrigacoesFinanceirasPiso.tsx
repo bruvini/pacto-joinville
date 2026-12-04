@@ -1,3 +1,4 @@
+import { EventosPagamentoPiso } from "./EventosPagamentoPiso";
 import { valorAlvoP4, coberturaAfcP4 } from "@/lib/piso/execucao-afc";
 import { travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { useState, type ReactNode } from "react";
@@ -206,7 +207,7 @@ export function ObrigacoesFinanceirasPiso({
                   </div>;
                 })}
               </div>
-            ) : !usaPagamento ? (
+            ) : excepcional ? <EventosPagamentoPiso ctx={ctx} obrigacaoId={o.id} canEdit={canEdit} modo="pagamento" onChange={onChange}/> : !usaPagamento ? (
               <p className="text-xs text-muted-foreground">NE não utilizada. Não exige documentos de pagamento.</p>
             ) : (
               <>

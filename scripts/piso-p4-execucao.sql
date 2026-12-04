@@ -337,6 +337,138 @@ $$;
 REVOKE ALL ON FUNCTION public.piso_p4_diagnostico_reserva(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.piso_p4_diagnostico_reserva(uuid) TO authenticated,service_role;
 
+-- Livro de eventos da execução excepcional. O agregado legado é apenas projeção.
+-- Não converte pagamentos históricos sem conciliação explícita.
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.piso_obrigacoes o JOIN public.piso_participantes p ON p.id=o.participante_id JOIN public.piso_competencias c ON c.id=p.competencia_id WHERE c.portaria_conferencia->>'bloqueio_financeiro'='true' AND COALESCE(o.valor_pago,0)>0) THEN
+ RAISE EXCEPTION 'Há pagamentos excepcionais históricos; concilie-os antes de ativar o livro de eventos.'; END IF;
+END $$;
+CREATE TABLE public.piso_p4_pagamentos (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ competencia_id uuid NOT NULL REFERENCES public.piso_competencias(id) ON DELETE RESTRICT,
+ obrigacao_id uuid NOT NULL REFERENCES public.piso_obrigacoes(id) ON DELETE RESTRICT,
+ subempenho_id uuid NOT NULL REFERENCES public.piso_subempenhos(id) ON DELETE RESTRICT,
+ participante_id uuid NOT NULL REFERENCES public.piso_participantes(id) ON DELETE RESTRICT,
+ decisao_id text NOT NULL,
+ valor numeric(16,2) NOT NULL CHECK(valor>0),
+ programacao_sei text NOT NULL, programacao_link text NOT NULL, programacao_data date NOT NULL,
+ programado_por uuid NOT NULL, programado_em timestamptz NOT NULL DEFAULT now(),
+ comprovante_sei text, comprovante_link text, data_pagamento date, pago_por uuid, pago_em timestamptz, decisao_pagamento_id text,
+ comunicacao_sei text, comunicacao_link text, comunicacao_data date, comunicacao_destinatarios text[], comunicacao_assunto text, comunicacao_corpo text, comunicado_por uuid, comunicado_em timestamptz,
+ UNIQUE(obrigacao_id,programacao_sei), UNIQUE(obrigacao_id,comprovante_sei),
+ CHECK((pago_em IS NULL AND comprovante_sei IS NULL AND comprovante_link IS NULL AND data_pagamento IS NULL AND pago_por IS NULL AND decisao_pagamento_id IS NULL) OR (pago_em IS NOT NULL AND comprovante_sei IS NOT NULL AND comprovante_link IS NOT NULL AND data_pagamento IS NOT NULL AND pago_por IS NOT NULL AND decisao_pagamento_id IS NOT NULL)),
+ CHECK((comunicado_em IS NULL AND comunicacao_sei IS NULL AND comunicacao_link IS NULL AND comunicacao_data IS NULL AND comunicacao_destinatarios IS NULL AND comunicacao_assunto IS NULL AND comunicacao_corpo IS NULL AND comunicado_por IS NULL) OR (comunicado_em IS NOT NULL AND comunicacao_sei IS NOT NULL AND comunicacao_link IS NOT NULL AND comunicacao_data IS NOT NULL AND cardinality(comunicacao_destinatarios)>0 AND comunicacao_assunto IS NOT NULL AND comunicacao_corpo IS NOT NULL AND comunicado_por IS NOT NULL))
+);
+CREATE INDEX piso_p4_pagamentos_comp_idx ON public.piso_p4_pagamentos(competencia_id);
+CREATE INDEX piso_p4_pagamentos_sub_idx ON public.piso_p4_pagamentos(subempenho_id);
+ALTER TABLE public.piso_p4_pagamentos ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.piso_p4_pagamentos FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.piso_p4_pagamentos TO authenticated;
+CREATE POLICY "piso p4 eventos read" ON public.piso_p4_pagamentos FOR SELECT TO authenticated USING(public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]));
+
+CREATE OR REPLACE FUNCTION public.piso_p4_evidencia_valida(p_sei text,p_link text,p_data date)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT COALESCE(btrim(p_sei) ~ '^[0-9]{1,20}$' AND btrim(p_link) ~* '^https://([a-z0-9-]+\.)+[a-z0-9-]+(:[0-9]+)?([/?#][^[:space:]]*)?$' AND p_data IS NOT NULL AND p_data<=current_date,false)
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_evidencia_valida(text,text,date) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.piso_p4_evidencia_valida(text,text,date) TO authenticated;
+
+-- Se uma matriz passar a exigir assinaturas, não contorná-la pelo novo livro.
+CREATE OR REPLACE FUNCTION public.piso_p4_evento_validar_matriz()
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.piso_assinatura_matriz WHERE tipo_documento IN ('programacao_pagamento','comprovante_pagamento') AND opcional IS NOT TRUE) THEN
+   RAISE EXCEPTION 'A matriz passou a exigir assinaturas de pagamento; adapte a conferência antes de registrar novos eventos.' USING ERRCODE='23514';
+ END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_evento_validar_matriz() FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.piso_p4_programar(p_subempenho uuid,p_decisao text,p_valor numeric,p_sei text,p_link text,p_data date)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE s public.piso_subempenhos%ROWTYPE; c public.piso_competencias%ROWTYPE; v jsonb; limite numeric; usado numeric; evento uuid;
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]) THEN RAISE EXCEPTION 'Perfil operacional obrigatório.' USING ERRCODE='42501'; END IF;
+ IF current_setting('transaction_isolation')<>'read committed' OR p_valor IS NULL OR p_valor<=0 OR p_valor<>round(p_valor,2) OR NOT public.piso_p4_evidencia_valida(p_sei,p_link,p_data) THEN RAISE EXCEPTION 'Informe programação, valor e evidência válidos.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO s FROM public.piso_subempenhos WHERE id=p_subempenho;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Subempenho não localizado.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO c FROM public.piso_competencias WHERE id=s.competencia_id FOR UPDATE;
+ SELECT * INTO s FROM public.piso_subempenhos WHERE id=p_subempenho AND competencia_id=c.id;
+ IF NOT FOUND OR c.status='encerrada' OR s.valor IS NULL OR s.valor<=0 THEN RAISE EXCEPTION 'Cadeia indisponível.' USING ERRCODE='23514'; END IF;
+ v:=public.piso_p4_cobertura(c);
+ IF v IS NULL OR v->>'decisao_id' IS DISTINCT FROM p_decisao OR v->>'municipal_vigente' IS DISTINCT FROM 'true' OR NOT public.piso_p4_etapas_prontas(c,ARRAY[4,5,6]) THEN RAISE EXCEPTION 'Cobertura ou etapas financeiras não vigentes.' USING ERRCODE='23514'; END IF;
+ PERFORM public.piso_p4_evento_validar_matriz();
+ -- A conclusão da etapa 6 é revalidada pela cadeia documental, não somente por um flag.
+ IF (SELECT count(DISTINCT d.tipo) FROM public.piso_documentos d WHERE d.obrigacao_id=s.obrigacao_id AND d.subempenho_id IS NOT DISTINCT FROM CASE WHEN s.legado THEN NULL ELSE s.id END AND d.tipo IN ('solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho') AND public.piso_p4_doc_completo(d.id) AND (d.tipo<>'aviso_liquidacao' OR (SELECT e.acao FROM public.piso_encaminhamentos e WHERE e.documento_id=d.id ORDER BY e.ocorrido_em DESC,e.id DESC LIMIT 1)='encaminhado'))<>3 THEN RAISE EXCEPTION 'Cadeia de subempenho incompleta.' USING ERRCODE='23514'; END IF;
+ IF EXISTS(SELECT 1 FROM public.piso_obrigacoes o WHERE o.id=s.obrigacao_id AND COALESCE(o.valor_pago,0)<>(SELECT COALESCE(sum(e.valor),0) FROM public.piso_p4_pagamentos e WHERE e.obrigacao_id=o.id AND e.pago_em IS NOT NULL)) THEN RAISE EXCEPTION 'Pagamento histórico não conciliado.' USING ERRCODE='23514'; END IF;
+ SELECT COALESCE(sum(valor),0) INTO usado FROM public.piso_p4_pagamentos WHERE subempenho_id=s.id;
+ IF usado+p_valor>s.valor THEN RAISE EXCEPTION 'Programações excedem o subempenho.' USING ERRCODE='23514'; END IF;
+ limite:=(v->'distribuicao'->s.participante_id::text->>'autorizado')::numeric;
+ SELECT COALESCE(sum(valor),0) INTO usado FROM public.piso_p4_pagamentos WHERE participante_id=s.participante_id;
+ IF limite IS NULL OR usado+p_valor>limite THEN RAISE EXCEPTION 'Programações excedem a cobertura institucional.' USING ERRCODE='23514'; END IF;
+ INSERT INTO public.piso_p4_pagamentos(competencia_id,obrigacao_id,subempenho_id,participante_id,decisao_id,valor,programacao_sei,programacao_link,programacao_data,programado_por)
+ VALUES(c.id,s.obrigacao_id,s.id,s.participante_id,p_decisao,p_valor,btrim(p_sei),btrim(p_link),p_data,auth.uid()) RETURNING id INTO evento;
+ RETURN evento;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_programar(uuid,text,numeric,text,text,date) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.piso_p4_programar(uuid,text,numeric,text,text,date) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.piso_p4_confirmar_pagamento(p_evento uuid,p_decisao text,p_sei text,p_link text,p_data date)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE e public.piso_p4_pagamentos%ROWTYPE; c public.piso_competencias%ROWTYPE; v jsonb; limite numeric; total numeric; ultima date; sub numeric;
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]) THEN RAISE EXCEPTION 'Perfil operacional obrigatório.' USING ERRCODE='42501'; END IF;
+ IF current_setting('transaction_isolation')<>'read committed' OR NOT public.piso_p4_evidencia_valida(p_sei,p_link,p_data) THEN RAISE EXCEPTION 'Comprovante e data válidos obrigatórios.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO e FROM public.piso_p4_pagamentos WHERE id=p_evento;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Programação não localizada.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO c FROM public.piso_competencias WHERE id=e.competencia_id FOR UPDATE;
+ SELECT * INTO e FROM public.piso_p4_pagamentos WHERE id=p_evento FOR UPDATE;
+ IF e.pago_em IS NOT NULL OR c.status='encerrada' THEN RAISE EXCEPTION 'Evento já pago ou competência encerrada.' USING ERRCODE='23514'; END IF;
+ v:=public.piso_p4_cobertura(c);
+ IF v IS NULL OR v->>'decisao_id' IS DISTINCT FROM p_decisao OR v->>'municipal_vigente' IS DISTINCT FROM 'true' OR NOT public.piso_p4_etapas_prontas(c,ARRAY[4,5,6]) THEN RAISE EXCEPTION 'Cobertura ou etapas financeiras não vigentes.' USING ERRCODE='23514'; END IF;
+ PERFORM public.piso_p4_evento_validar_matriz();
+ limite:=(v->'distribuicao'->e.participante_id::text->>'autorizado')::numeric;
+ SELECT COALESCE(sum(valor),0) INTO total FROM public.piso_p4_pagamentos WHERE participante_id=e.participante_id AND pago_em IS NOT NULL;
+ IF limite IS NULL OR total+e.valor>limite THEN RAISE EXCEPTION 'Pagamento excede a cobertura institucional.' USING ERRCODE='23514'; END IF;
+ SELECT valor INTO sub FROM public.piso_subempenhos WHERE id=e.subempenho_id AND obrigacao_id=e.obrigacao_id AND participante_id=e.participante_id AND competencia_id=c.id;
+ SELECT COALESCE(sum(valor),0) INTO total FROM public.piso_p4_pagamentos WHERE subempenho_id=e.subempenho_id AND pago_em IS NOT NULL;
+ IF sub IS NULL OR total+e.valor>sub THEN RAISE EXCEPTION 'Pagamento excede o subempenho.' USING ERRCODE='23514'; END IF;
+ UPDATE public.piso_p4_pagamentos SET comprovante_sei=btrim(p_sei),comprovante_link=btrim(p_link),data_pagamento=p_data,pago_por=auth.uid(),pago_em=now(),decisao_pagamento_id=p_decisao WHERE id=e.id;
+ SELECT sum(valor),max(data_pagamento) INTO total,ultima FROM public.piso_p4_pagamentos WHERE obrigacao_id=e.obrigacao_id AND pago_em IS NOT NULL;
+ UPDATE public.piso_obrigacoes SET valor_pago=total,data_pagamento=ultima WHERE id=e.obrigacao_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Agregado da NE não confirmado.' USING ERRCODE='23514'; END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_confirmar_pagamento(uuid,text,text,text,date) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.piso_p4_confirmar_pagamento(uuid,text,text,text,date) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.piso_p4_comunicar(p_evento uuid,p_decisao text,p_sei text,p_link text,p_data date,p_destinatarios text[],p_assunto text,p_corpo text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE e public.piso_p4_pagamentos%ROWTYPE; c public.piso_competencias%ROWTYPE; v jsonb;
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]) THEN RAISE EXCEPTION 'Perfil operacional obrigatório.' USING ERRCODE='42501'; END IF;
+ IF current_setting('transaction_isolation')<>'read committed' OR NOT public.piso_p4_evidencia_valida(p_sei,p_link,p_data) OR COALESCE(cardinality(p_destinatarios),0)=0 OR EXISTS(SELECT 1 FROM unnest(p_destinatarios) x WHERE x IS NULL OR x !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$') OR NULLIF(btrim(p_assunto),'') IS NULL OR NULLIF(btrim(p_corpo),'') IS NULL THEN RAISE EXCEPTION 'Informe evidência e conteúdo da comunicação efetivamente enviada.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO e FROM public.piso_p4_pagamentos WHERE id=p_evento;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Programação não localizada.' USING ERRCODE='23514'; END IF;
+ SELECT * INTO c FROM public.piso_competencias WHERE id=e.competencia_id FOR UPDATE;
+ SELECT * INTO e FROM public.piso_p4_pagamentos WHERE id=p_evento FOR UPDATE;
+ v:=public.piso_p4_cobertura(c);
+ IF e.comunicado_em IS NOT NULL OR c.status='encerrada' OR v IS NULL OR v->>'decisao_id' IS DISTINCT FROM p_decisao OR v->>'municipal_vigente' IS DISTINCT FROM 'true' OR NOT public.piso_p4_etapas_prontas(c,ARRAY[4,5,6]) THEN RAISE EXCEPTION 'Comunicação já registrada ou cobertura indisponível.' USING ERRCODE='23514'; END IF;
+ UPDATE public.piso_p4_pagamentos SET comunicacao_sei=btrim(p_sei),comunicacao_link=btrim(p_link),comunicacao_data=p_data,comunicacao_destinatarios=p_destinatarios,comunicacao_assunto=btrim(p_assunto),comunicacao_corpo=btrim(p_corpo),comunicado_por=auth.uid(),comunicado_em=now() WHERE id=e.id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_comunicar(uuid,text,text,text,date,text[],text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.piso_p4_comunicar(uuid,text,text,text,date,text[],text,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.piso_p4_eventos_prontos(p_competencia uuid,p_comunicacao boolean)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT EXISTS(SELECT 1 FROM public.piso_p4_pagamentos WHERE competencia_id=p_competencia)
+ AND NOT EXISTS(SELECT 1 FROM public.piso_subempenhos s WHERE s.competencia_id=p_competencia AND s.valor>0 AND s.valor IS DISTINCT FROM (SELECT COALESCE(sum(e.valor),0) FROM public.piso_p4_pagamentos e WHERE e.subempenho_id=s.id AND CASE WHEN p_comunicacao THEN e.comunicado_em IS NOT NULL ELSE e.pago_em IS NOT NULL END))
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_eventos_prontos(uuid,boolean) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.piso_p4_eventos_prontos(uuid,boolean) TO authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.piso_p4_estado(p_competencia uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE c public.piso_competencias%ROWTYPE; v jsonb;
@@ -344,7 +476,7 @@ BEGIN
  SELECT * INTO c FROM public.piso_competencias WHERE id=p_competencia;
  IF NOT FOUND OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' THEN RETURN NULL; END IF;
  v:=public.piso_p4_cobertura(c);
- RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'reserva',public.piso_p4_diagnostico_reserva(p_competencia));
+ RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'reserva',public.piso_p4_diagnostico_reserva(p_competencia),'eventos',COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.programado_em,e.id) FROM public.piso_p4_pagamentos e WHERE e.competencia_id=p_competencia),'[]'::jsonb));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p4_estado(uuid) FROM PUBLIC,anon;
@@ -432,8 +564,8 @@ BEGIN
      IF n IN (6,7,8,9,10) AND NOT public.piso_p4_etapas_prontas(NEW,ARRAY[4,5]) THEN RAISE EXCEPTION 'Etapas financeiras anteriores pendentes.' USING ERRCODE='23514'; END IF;
      IF n IN (7,8,9,10) AND NOT public.piso_p4_etapas_prontas(NEW,ARRAY[6]) THEN RAISE EXCEPTION 'Subempenho pendente.' USING ERRCODE='23514'; END IF;
      IF n IN (6,7,9) AND EXISTS(SELECT 1 FROM jsonb_each(cobertura->'distribuicao') x WHERE (x.value->>'subempenhado')::numeric IS DISTINCT FROM (x.value->>'autorizado')::numeric OR (n IN (7,9) AND (x.value->>'pago')::numeric IS DISTINCT FROM (x.value->>'autorizado')::numeric)) THEN RAISE EXCEPTION 'Totais executados não correspondem à cobertura institucional.' USING ERRCODE='23514'; END IF;
-     IF n IN (7,9) AND EXISTS(SELECT 1 FROM public.piso_obrigacoes o JOIN public.piso_participantes p ON p.id=o.participante_id WHERE p.competencia_id=NEW.id AND COALESCE(o.valor_pago,0)>0 AND (o.data_pagamento IS NULL OR NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=o.id AND d.tipo='programacao_pagamento' AND public.piso_p4_doc_completo(d.id)) OR NOT EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=o.id AND d.tipo='comprovante_pagamento' AND public.piso_p4_doc_completo(d.id)))) THEN RAISE EXCEPTION 'Pagamento excepcional exige programação, data e comprovante de cada NE.' USING ERRCODE='23514'; END IF;
-     IF n IN (8,9) AND EXISTS(SELECT 1 FROM jsonb_each(cobertura->'distribuicao') x WHERE (x.value->>'autorizado')::numeric>0 AND NOT EXISTS(SELECT 1 FROM public.piso_notificacoes_email e WHERE e.competencia_id=NEW.id AND e.participante_id::text=x.key AND e.enviado_em IS NOT NULL AND NULLIF(btrim(e.processo_sei_numero),'') IS NOT NULL AND e.processo_sei_link ~ '^https://' AND cardinality(e.destinatarios)>0 AND NULLIF(btrim(e.assunto),'') IS NOT NULL AND NULLIF(btrim(e.corpo),'') IS NOT NULL)) THEN RAISE EXCEPTION 'Notificação documentada pendente para instituição coberta.' USING ERRCODE='23514'; END IF;
+     IF n IN (7,9) AND NOT public.piso_p4_eventos_prontos(NEW.id,false) THEN RAISE EXCEPTION 'Pagamentos documentados por evento pendentes.' USING ERRCODE='23514'; END IF;
+     IF n IN (8,9) AND NOT public.piso_p4_eventos_prontos(NEW.id,true) THEN RAISE EXCEPTION 'Comunicações documentadas por evento pendentes.' USING ERRCODE='23514'; END IF;
    END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='pendente' THEN RAISE EXCEPTION 'Conferência da publicação pendente.' USING ERRCODE='23514'; END IF;
    IF n=2 AND NEW.tipo_parcela<>'decimo_terceiro' AND NEW.portaria_conferencia->>'situacao'='localizado' THEN
@@ -725,7 +857,7 @@ $function$;
 -- Guardas transacionais de execução; a autorização P3 não é um bypass de RLS.
 CREATE OR REPLACE FUNCTION public.piso_p4_guarda_movimento()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE j jsonb; ant jsonb:='{}'; c public.piso_competencias%ROWTYPE; cid uuid; pid uuid; oid uuid; cid_ant uuid; doc public.piso_documentos%ROWTYPE; o public.piso_obrigacoes%ROWTYPE; v jsonb; limite numeric; total numeric; sub numeric; tipo text; etapa integer:=0; pago numeric; solicitado numeric; docid uuid;
+DECLARE j jsonb; ant jsonb:='{}'; c public.piso_competencias%ROWTYPE; cid uuid; pid uuid; oid uuid; cid_ant uuid; doc public.piso_documentos%ROWTYPE; o public.piso_obrigacoes%ROWTYPE; v jsonb; limite numeric; total numeric; sub numeric; tipo text; etapa integer:=0; pago numeric; solicitado numeric; docid uuid; cadeia uuid; dono name;
 BEGIN
  j:=CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
  IF TG_OP<>'INSERT' THEN ant:=to_jsonb(OLD); END IF;
@@ -760,19 +892,22 @@ BEGIN
  END IF;
  IF pid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.piso_participantes p WHERE p.id=pid AND p.competencia_id=c.id) THEN RAISE EXCEPTION 'Instituição fora da competência.' USING ERRCODE='23514'; END IF;
  IF TG_OP='UPDATE' AND (j->'id',j->'participante_id',j->'competencia_id',j->'tipo',j->'documento_id',j->'slot') IS DISTINCT FROM (ant->'id',ant->'participante_id',ant->'competencia_id',ant->'tipo',ant->'documento_id',ant->'slot') THEN RAISE EXCEPTION 'Identidade financeira protegida.' USING ERRCODE='23514'; END IF;
- -- Um comprovante por NE não é um livro de pagamentos parcelados.
- -- Não reutilizar a prova anterior para ampliar um pagamento já registrado.
- IF COALESCE(o.valor_pago,0)>0 THEN
-   IF TG_TABLE_NAME='piso_obrigacoes' AND TG_OP='UPDATE'
-      AND (j->'valor_pago',j->'data_pagamento',j->'data_programacao') IS DISTINCT FROM (ant->'valor_pago',ant->'data_pagamento',ant->'data_programacao') THEN
-     RAISE EXCEPTION 'Pagamento já registrado: complemento ou correção exige evento financeiro independente.' USING ERRCODE='23514';
-   ELSIF TG_TABLE_NAME='piso_subempenhos' AND (TG_OP<>'UPDATE' OR (j->'valor',j->'obrigacao_id') IS DISTINCT FROM (ant->'valor',ant->'obrigacao_id')) THEN
-     RAISE EXCEPTION 'NE já paga: preserve a cadeia executada; complemento exige nova cadeia de pagamento independente.' USING ERRCODE='23514';
-   ELSIF tipo IN ('solicitacao_ne','nota_empenho','solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho','programacao_pagamento','comprovante_pagamento') AND
-      (TG_OP<>'UPDATE' OR TG_TABLE_NAME<>'piso_documentos' OR (j->'numero',j->'numero_sei',j->'link_sei',j->'data_documento',j->'dados') IS DISTINCT FROM (ant->'numero',ant->'numero_sei',ant->'link_sei',ant->'data_documento',ant->'dados')) THEN
-     RAISE EXCEPTION 'Evidência de pagamento registrado protegida; utilize regularização auditada.' USING ERRCODE='23514';
+ -- Eventos pagos projetam o agregado por operação privilegiada e verificável.
+ IF TG_TABLE_NAME='piso_obrigacoes' AND ((TG_OP='INSERT' AND (COALESCE((j->>'valor_pago')::numeric,0)>0 OR j->>'data_pagamento' IS NOT NULL)) OR (TG_OP='UPDATE' AND (j->'valor_pago',j->'data_pagamento') IS DISTINCT FROM (ant->'valor_pago',ant->'data_pagamento'))) THEN
+   SELECT pg_get_userbyid(proowner) INTO dono FROM pg_proc WHERE oid='public.piso_p4_confirmar_pagamento(uuid,text,text,text,date)'::regprocedure;
+   IF TG_OP<>'UPDATE' OR current_user<>dono OR (j-'valor_pago'-'data_pagamento'-'updated_at') IS DISTINCT FROM (ant-'valor_pago'-'data_pagamento'-'updated_at') OR (j->>'valor_pago')::numeric IS DISTINCT FROM (SELECT sum(valor) FROM public.piso_p4_pagamentos WHERE obrigacao_id=oid AND pago_em IS NOT NULL) OR (j->>'data_pagamento')::date IS DISTINCT FROM (SELECT max(data_pagamento) FROM public.piso_p4_pagamentos WHERE obrigacao_id=oid AND pago_em IS NOT NULL) THEN
+     RAISE EXCEPTION 'Registre o pagamento pelo livro de eventos; agregado protegido.' USING ERRCODE='23514';
    END IF;
+   RETURN NEW;
  END IF;
+ IF TG_TABLE_NAME='piso_documentos' AND tipo IN ('programacao_pagamento','comprovante_pagamento') AND TG_OP<>'DELETE' THEN RAISE EXCEPTION 'Use o livro de eventos de pagamento excepcional.' USING ERRCODE='23514'; END IF;
+ IF TG_TABLE_NAME='piso_notificacoes_email' AND TG_OP<>'DELETE' THEN RAISE EXCEPTION 'Use a comunicação por evento excepcional.' USING ERRCODE='23514'; END IF;
+ cadeia:=CASE WHEN TG_TABLE_NAME='piso_subempenhos' THEN (j->>'id')::uuid ELSE COALESCE((j->>'subempenho_id')::uuid,doc.subempenho_id) END;
+ IF cadeia IS NOT NULL AND EXISTS(SELECT 1 FROM public.piso_p4_pagamentos WHERE subempenho_id=cadeia) THEN
+   IF TG_TABLE_NAME='piso_subempenhos' AND (TG_OP<>'UPDATE' OR (j->'valor',j->'obrigacao_id') IS DISTINCT FROM (ant->'valor',ant->'obrigacao_id')) THEN RAISE EXCEPTION 'Cadeia programada protegida.' USING ERRCODE='23514'; END IF;
+   IF tipo IN ('solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho') AND (TG_OP<>'UPDATE' OR TG_TABLE_NAME<>'piso_documentos' OR (j->'numero',j->'numero_sei',j->'link_sei',j->'data_documento',j->'dados') IS DISTINCT FROM (ant->'numero',ant->'numero_sei',ant->'link_sei',ant->'data_documento',ant->'dados')) THEN RAISE EXCEPTION 'Evidência de cadeia programada protegida.' USING ERRCODE='23514'; END IF;
+ END IF;
+ IF COALESCE(o.valor_pago,0)>0 AND tipo IN ('solicitacao_ne','nota_empenho') AND (TG_OP<>'UPDATE' OR TG_TABLE_NAME<>'piso_documentos' OR (j->'numero',j->'numero_sei',j->'link_sei',j->'data_documento',j->'dados') IS DISTINCT FROM (ant->'numero',ant->'numero_sei',ant->'link_sei',ant->'data_documento',ant->'dados')) THEN RAISE EXCEPTION 'Evidência da NE paga protegida.' USING ERRCODE='23514'; END IF;
  IF TG_TABLE_NAME='piso_notificacoes_email' AND TG_OP='UPDATE' AND ant->>'enviado_em' IS NOT NULL AND
     (j->'enviado_em',j->'assunto',j->'corpo',j->'destinatarios',j->'processo_sei_numero',j->'processo_sei_link') IS DISTINCT FROM (ant->'enviado_em',ant->'assunto',ant->'corpo',ant->'destinatarios',ant->'processo_sei_numero',ant->'processo_sei_link') THEN
    RAISE EXCEPTION 'Preserve a comunicação já enviada; complemento exige novo registro de envio.' USING ERRCODE='23514';
@@ -904,5 +1039,25 @@ $$;
 REVOKE ALL ON FUNCTION public.piso_p4_reconferir_etapas_afc() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS trg_piso_p4_reconferir_etapas_afc ON public.piso_afc_conciliacoes;
 CREATE TRIGGER trg_piso_p4_reconferir_etapas_afc AFTER INSERT OR UPDATE ON public.piso_afc_conciliacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p4_reconferir_etapas_afc();
+
+CREATE OR REPLACE FUNCTION public.piso_programacao_pagamento_pronta(p_competencia uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path TO ''
+AS $$
+  SELECT CASE WHEN EXISTS(SELECT 1 FROM public.piso_competencias c WHERE c.id=p_competencia AND c.portaria_conferencia->>'bloqueio_financeiro'='true') THEN EXISTS(SELECT 1 FROM public.piso_p4_pagamentos e WHERE e.competencia_id=p_competencia) ELSE EXISTS (
+    SELECT 1
+    FROM public.piso_documentos pr
+    JOIN public.piso_obrigacoes o ON o.id=pr.obrigacao_id
+    JOIN public.piso_participantes p ON p.id=o.participante_id
+    WHERE p.competencia_id=p_competencia AND pr.competencia_id=p_competencia
+      AND pr.tipo='programacao_pagamento'
+      AND NULLIF(btrim(pr.numero_sei),'') IS NOT NULL
+      AND btrim(pr.link_sei) ~* '^(https?://)?(([a-z0-9-]+\.)+[a-z0-9-]+|localhost)(:[0-9]+)?([/?#][^[:space:]]*)?$'
+      AND pr.data_documento IS NOT NULL
+  ) END;
+$;
+REVOKE EXECUTE ON FUNCTION public.piso_programacao_pagamento_pronta(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.piso_programacao_pagamento_pronta(uuid) TO authenticated, service_role;
+
 
 COMMIT;

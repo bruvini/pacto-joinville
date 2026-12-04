@@ -1,3 +1,4 @@
+import { EventosPagamentoPiso } from "./EventosPagamentoPiso";
 import { coberturaAfcP4 } from "@/lib/piso/execucao-afc";
 import { travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { Link } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ type NotificacaoUpdate =
 const nomeInst = (participante: any) =>
   participante?.prestadores?.nome_instituicao ?? "Instituição";
 
-export function EtapaNotificacaoEmail({
+function EtapaNotificacaoEmailRegular({
   ctx,
   competenciaId,
   canEdit,

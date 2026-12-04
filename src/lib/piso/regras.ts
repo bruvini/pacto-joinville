@@ -456,6 +456,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       break;
     }
     case 7: {
+      if(excepcional){for(const x of eleg){const eventos=(ctx.execucaoAfc?.eventos??[]).filter(e=>e.participante_id===x.id&&e.pago_em);if(!iguaisCentavo(soma(eventos.map(e=>e.valor)),alvo(x.id)))p.push(`${nome(x.id)}: pagamentos por evento ainda não correspondem à cobertura autorizada`);}break;}
       const usadas = obrigs.filter(o => excepcional ? totalSubempenhado(o.id,ctx.subempenhos??[])>0 || centavos(o.valor_pago)!==0 : obrigacaoRequerPagamento(o, obrigs, ctx.subempenhos) || centavos(o.valor_pago) !== 0);
       for (const x of eleg) {
         if (!excepcional && !modoSubempenhoExplicito(x.id, obrigs, ctx.subempenhos)) continue;
@@ -498,7 +499,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
     case 10: {
       const saldos = saldosAnulacaoPiso(obrigs);
       if (!saldos.length) break;
-      if (!programacaoPagamentoProntaPiso(docs, obrigs)) {
+      if (!(excepcional ? Boolean(ctx.execucaoAfc?.eventos?.length) : programacaoPagamentoProntaPiso(docs, obrigs))) {
         p.push("Registre ao menos uma Programação de pagamento completa antes de solicitar anulação.");
         break;
       }
@@ -521,7 +522,8 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       break;
     }
     case 8:
-      if (!programacaoPagamentoProntaPiso(docs, obrigs))
+      if(excepcional){for(const x of eleg){const eventos=(ctx.execucaoAfc?.eventos??[]).filter(e=>e.participante_id===x.id&&e.comunicado_em);if(!iguaisCentavo(soma(eventos.map(e=>e.valor)),alvo(x.id)))p.push(`${nome(x.id)}: comunicações por evento ainda não correspondem à cobertura autorizada`);}break;}
+      if (!(excepcional ? Boolean(ctx.execucaoAfc?.eventos?.length) : programacaoPagamentoProntaPiso(docs, obrigs)))
         p.push("Registre ao menos uma Programação de pagamento completa antes de comunicar por e-mail.");
       for (const participante of eleg) {
         const contatos = (ctx.emailsPrestador ?? []).filter(
