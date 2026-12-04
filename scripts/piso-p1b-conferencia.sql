@@ -101,7 +101,14 @@ DECLARE cid uuid; j jsonb:=to_jsonb(NEW); ant jsonb:='{}'; c public.piso_compete
 BEGIN
  IF TG_OP='UPDATE' THEN ant:=to_jsonb(OLD); END IF;
  IF TG_OP='DELETE' THEN j:=to_jsonb(OLD); END IF;
- IF TG_TABLE_NAME='piso_obrigacoes' THEN
+ IF TG_TABLE_NAME='piso_participantes' THEN
+   IF TG_OP='UPDATE' AND NEW.competencia_id IS NOT DISTINCT FROM OLD.competencia_id THEN RETURN NEW; END IF;
+   -- Não permitir movimentação/exclusão que remova obrigações do escopo protegido.
+   PERFORM 1 FROM public.piso_competencias c WHERE c.id=OLD.competencia_id OR (TG_OP='UPDATE' AND c.id=NEW.competencia_id) ORDER BY c.id FOR NO KEY UPDATE;
+   IF EXISTS(SELECT 1 FROM public.piso_competencias c WHERE (c.id=OLD.competencia_id OR (TG_OP='UPDATE' AND c.id=NEW.competencia_id)) AND c.portaria_conferencia->>'bloqueio_financeiro'='true') THEN RAISE EXCEPTION 'Preserve o vínculo institucional da competência excepcional.' USING ERRCODE='23514'; END IF;
+   IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+   RETURN NEW;
+ ELSIF TG_TABLE_NAME='piso_obrigacoes' THEN
    SELECT competencia_id INTO cid FROM public.piso_participantes WHERE id=(j->>'participante_id')::uuid;
    campos:=ARRAY['valor_empenhado','valor_pago','data_pagamento','valor_anulado','data_movimento_liquidacao','movimento_transmitido','ne_origem_id','data_programacao'];
  ELSIF TG_TABLE_NAME='piso_subempenhos' THEN
@@ -139,6 +146,8 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p1b_guarda_execucao() FROM PUBLIC,anon,authenticated;
 DO $$ BEGIN
+ DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_participantes;
+ CREATE TRIGGER trg_piso_p1b_execucao BEFORE UPDATE OF competencia_id OR DELETE ON public.piso_participantes FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
  DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_obrigacoes;
  CREATE TRIGGER trg_piso_p1b_execucao BEFORE INSERT OR UPDATE OR DELETE ON public.piso_obrigacoes FOR EACH ROW EXECUTE FUNCTION public.piso_p1b_guarda_execucao();
  DROP TRIGGER IF EXISTS trg_piso_p1b_execucao ON public.piso_subempenhos;

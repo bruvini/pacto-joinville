@@ -22,6 +22,8 @@ DO $$ BEGIN
  BEGIN INSERT INTO public.piso_afc_conciliacoes VALUES('50000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','excecao_autorizada'); RAISE EXCEPTION 'Exceção AFC aceita'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN DELETE FROM public.piso_arquivos; RAISE EXCEPTION 'PDF removido'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN DELETE FROM public.piso_obrigacoes; RAISE EXCEPTION 'Empenho histórico removido'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN DELETE FROM public.piso_participantes; RAISE EXCEPTION 'Participante removido'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN UPDATE public.piso_participantes SET competencia_id='10000000-0000-0000-0000-000000000099'; RAISE EXCEPTION 'Participante movido'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN DELETE FROM public.piso_competencias; RAISE EXCEPTION 'Competência removida'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN UPDATE public.piso_competencias SET status='encerrada'; RAISE EXCEPTION 'Encerramento aceito'; EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
