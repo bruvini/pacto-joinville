@@ -1,0 +1,5 @@
+# P2 e P3a — semântica e manifestação financeira
+
+P2: minuta excepcional é apuração administrativa e não homologação ou autorização; reconferência bloqueia a cópia. Valores nulos não compõem transferência calculada. Listagem diferencia análise excepcional. Não alterar a minuta regular ou 13ª. Redação excepcional é proposta para validação institucional, não parecer jurídico.
+
+P3a: manifestação documental pela ACO, reutiliza a conta e reservas AFC para fotografia de referência. Não gera reserva, não autoriza execução, não altera grants atuais, não libera P1b. A captura não representa saldo disponível futuro nem decisão de cobertura. A P3b exige conferência das funções e políticas instaladas, autorização transacional com reserva no livro AFC único e testes concorrentes; P4 integrará limites e execução. A instalação é controlada pelos scripts piso-p3a-manifestacao e postflight. Não executar testes fictícios no banco produtivo. Quota de consultas Lovable impediu diagnóstico atualizado das funções produtivas neste turno.

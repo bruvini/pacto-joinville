@@ -50,7 +50,7 @@ export function CampoBlur({
       <Label className="text-xs">{label}</Label>
       {type === "moeda" ? (
         <div onBlur={() => void commit()}>
-          <CurrencyInput value={v} onChange={setV} disabled={disabled} invalid={invalid} />
+          <CurrencyInput value={v} onChange={setV} disabled={disabled} invalid={invalid} placeholder="Não informado" onClear={()=>setV(null)} />
         </div>
       ) : multiline ? (
         <Textarea

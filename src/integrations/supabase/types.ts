@@ -6281,6 +6281,7 @@ export type Database = {
           link_processo_sei: string | null
           municipal_config: NonNullable<Json>
           observacao: string | null
+          manifestacao_financeira_afc: Json | null
           portaria_conferencia: Json | null
           portaria_gm_data_ato: string | null
           portaria_gm_data_publicacao: string | null
@@ -6340,6 +6341,7 @@ export type Database = {
           link_processo_sei?: string | null
           municipal_config?: NonNullable<Json>
           observacao?: string | null
+          manifestacao_financeira_afc?: Json | null
           portaria_conferencia?: Json | null
           portaria_gm_data_ato?: string | null
           portaria_gm_data_publicacao?: string | null
@@ -6398,6 +6400,7 @@ export type Database = {
           link_processo_sei?: string | null
           municipal_config?: NonNullable<Json>
           observacao?: string | null
+          manifestacao_financeira_afc?: Json | null
           portaria_conferencia?: Json | null
           portaria_gm_data_ato?: string | null
           portaria_gm_data_publicacao?: string | null

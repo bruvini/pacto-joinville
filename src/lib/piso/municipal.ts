@@ -33,6 +33,8 @@ export type DadosModeloMunicipal = {
   acertoContas?: number | null;
   acertoIdentificacao?: string | null;
   totalPublicado?: number | null;
+  ausenciaFederalConferida?: boolean;
+  situacaoFederalExcepcional?: boolean;
   linhas: LinhaAnexoMunicipal[];
   destinatarios?: DestinatarioMunicipal[];
 };
@@ -82,6 +84,7 @@ export function notaFederalMunicipal(d: DadosModeloMunicipal): string {
   const portaria = rotuloPortariaFederal(d.portariaFederal);
   const dataPortaria = dataExtensoMunicipal(d.portariaFederalData) || "[DATA DA PORTARIA GM/MS]";
   const consulta = dataBrMunicipal(d.consultaInvestsus) || "[DATA DA CONSULTA]";
+  if (d.ausenciaFederalConferida) return `*Os valores do Anexo I correspondem à apuração no InvestSUS (consulta em ${consulta}). O Município de Joinville não está relacionado no anexo da ${portaria}, de ${dataPortaria}. Não há valores federais individualizados nessa publicação para o município. A presente apuração não constitui homologação federal, confirmação de crédito ou autorização de pagamento.`;
   let texto = d.tipo_parcela === "decimo_terceiro"
     ? `*Os valores referentes à 13ª parcela foram apurados na memória interna
 por CNES, construída com as competências mensais homologadas do exercício,
@@ -123,6 +126,34 @@ export function gerarMinutaMunicipal(d: DadosModeloMunicipal): string {
   const linhas = d.linhas
     .map((x) => `${x.cnes}\t${x.nome}\t${brl(x.total)}`)
     .join("\n");
+  if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida)
+    return "Conferência da publicação federal pendente. Reconferir os documentos antes de elaborar a minuta.";
+  if (d.ausenciaFederalConferida) return `Dispõe sobre a relação de estabelecimentos e os valores apurados no InvestSUS para fins de instrução da assistência financeira complementar destinada ao cumprimento do piso salarial nacional de enfermeiros, técnicos e auxiliares de enfermagem e parteiras, referente à ${naturezaParcela}.
+
+A ${cargo}, ${autoridade}, em conformidade com a Lei Municipal nº 9.868 de 15 de julho de 2025, e tendo em vista o Título IX-A da Portaria de Consolidação GM/MS nº 6/2017 e a Portaria nº 307/2023/SES,
+
+RESOLVE:
+
+Art. 1º Divulgar a relação dos estabelecimentos e os respectivos valores apurados no InvestSUS, para fins de instrução administrativa, conforme Anexo I.
+
+Art. 2º Os valores de que trata esta Portaria referem-se à ${naturezaParcela}. O Município de Joinville não está relacionado no anexo da ${portaria}, de ${dataPortaria}, que não apresenta valores individualizados para este ente na referida competência.
+
+§1º A apuração apresentada no Anexo I não constitui homologação federal, confirmação de novo repasse ou autorização de pagamento.
+
+§2º A execução financeira fica condicionada à confirmação da disponibilidade financeira e orçamentária, à possibilidade legal de utilização dos recursos e à manifestação formal da área competente.
+
+Art. 3º Esta Portaria entra em vigor na data de sua publicação.
+
+${autoridade}
+${cargo}
+
+ANEXO I
+CNES\tNOME\tVALOR APURADO — ${competencia.toUpperCase()}
+${linhas}
+TOTAL\t\t${d.totalPublicado == null ? "Não informado" : brl(d.totalPublicado)}
+
+${notaFederalMunicipal(d)}`;
+
   const origemValores = d.tipo_parcela === "decimo_terceiro"
     ? "conforme memória interna por CNES conciliada com a Portaria GM/MS específica"
     : "conforme relatório e cálculo do Ministério da Saúde";
@@ -178,6 +209,17 @@ export function gerarMemorandoMunicipal(d: DadosModeloMunicipal): string {
       }).join("\n\n")
     : "[DESTINATÁRIOS]";
 
+  if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida)
+    return "Conferência da publicação federal pendente. Reconferir os documentos antes de elaborar o memorando.";
+  if (d.ausenciaFederalConferida) return `${enderecamento}
+
+Assunto: Análise de minuta de Portaria — apuração InvestSUS — ${referencia} — Minuta SEI Nº ${minuta} - SES.UCP.ACP.
+
+Prezadas(os),
+
+Encaminha-se para análise a minuta em epígrafe, relativa aos valores apurados no InvestSUS. Joinville não consta no anexo da ${rotuloPortariaFederal(d.portariaFederal)}, de ${dataExtensoMunicipal(d.portariaFederalData)}. A minuta não reconhece homologação individualizada nem autoriza pagamento. Solicita-se avaliação da redação e das providências cabíveis, condicionada a execução financeira à manifestação da área competente.
+
+Atenciosamente,`;
   return `${enderecamento}
 
 Assunto: Publicação de Portaria${d.tipo_parcela === "decimo_terceiro" ? ` sobre ${referencia}` : ""} - Minuta SEI Nº ${minuta} - SES.UCP.ACP.
