@@ -123,3 +123,5 @@ describe("listagem executiva do Piso", () => {
     expect(resumoListagemPiso({ ...base, piso_participantes: [{...base.piso_participantes![0], valor_devido: 0}] }).valorPrevisto).toBe(0);
   });
 });
+
+it("situação excepcional não é tratada como homologação esquecida",()=>{const r=resumoListagemPiso({id:"n",competencia:"11/2026",status:"em_andamento",etapas_concluidas:{"1":true,"2":true},valor_homologado:null,valor_transferido:null,credito_fms_valor:null,portaria_conferencia:{bloqueio_financeiro:true}});expect(r.sinais).toContain("analise_financeira_excepcional");expect(r.sinais).not.toContain("sem_homologacao");expect(r.sinais).not.toContain("transferencia_pendente");});

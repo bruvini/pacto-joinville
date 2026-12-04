@@ -15,6 +15,7 @@ export function CurrencyInput({
   placeholder = "R$ 0,00",
   disabled,
   onBlur,
+  onClear,
 }: {
   value: number | null | undefined;
   onChange: (n: number) => void;
@@ -24,6 +25,8 @@ export function CurrencyInput({
   placeholder?: string;
   disabled?: boolean;
   onBlur?: () => void;
+  /** Quando fornecido, limpar o campo representa ausência, não zero. */
+  onClear?: () => void;
 }) {
   const display =
     value == null || isNaN(value)
@@ -32,6 +35,7 @@ export function CurrencyInput({
 
   const handle = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, "");
+    if (!digits && onClear) { onClear(); return; }
     onChange(digits ? parseInt(digits, 10) / 100 : 0);
   };
 
