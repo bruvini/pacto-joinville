@@ -122,6 +122,10 @@ export function EtapaPiso({
   }, [c.municipal_config]);
   const err = (e: any) => toast.error(e.message ?? String(e));
   const saveComp = async (campo: string, valor: any) => {
+    if (campo === "portaria_gm_url_dou" && valor != null && !urlDouValida(String(valor))) {
+      toast.error("Informe um endereço oficial válido da Imprensa Nacional.");
+      return false;
+    }
     const financeiros = ["valor_homologado", "desconto_saldo", "acerto_contas", "valor_transferido"] as const;
     if (financeiros.some((item) => item === campo)) {
       try {
@@ -346,7 +350,9 @@ export function EtapaPiso({
       const arq = await enviarArquivo(file, cid, "portaria_gm", undefined, true);
       const resultado: any = await processarEvidenciaPiso(cid, arq.id, "portaria_gm");
       const dados = resultado.dados ?? {};
-      dados.campos_nao_extraidos?.length
+      dados.joinville_localizada === false
+        ? toast.warning("Metadados da publicação registrados. A linha de Joinville não foi extraída; a ausência no anexo ainda precisa de conferência humana.")
+        : dados.campos_nao_extraidos?.length
         ? toast.warning(
             `PDF processado no servidor. Confira manualmente: ${dados.campos_nao_extraidos.join(", ")}.`,
           )
@@ -368,7 +374,9 @@ export function EtapaPiso({
     try {
       const resultado: any = await processarEvidenciaPiso(cid, arq.id, "portaria_gm");
       const dados = resultado.dados ?? {};
-      dados.campos_nao_extraidos?.length
+      dados.joinville_localizada === false
+        ? toast.warning("Metadados da publicação registrados. A linha de Joinville não foi extraída; a ausência no anexo ainda precisa de conferência humana.")
+        : dados.campos_nao_extraidos?.length
         ? toast.warning(
             `PDF reprocessado no servidor. Confira manualmente: ${dados.campos_nao_extraidos.join(", ")}.`,
           )

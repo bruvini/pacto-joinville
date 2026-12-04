@@ -1,3 +1,4 @@
+import { urlDouValida } from "@/lib/piso/dou";
 import { CampoBlur } from "@/components/piso/campos";
 import { ArquivosEvidencia } from "@/components/piso/ArquivosEvidencia";
 import { ImportarArquivoPiso } from "@/components/piso/ImportarArquivoPiso";
@@ -58,6 +59,8 @@ export function PortariaFederal13Piso({
       </div>
       <CampoBlur label="Link da Portaria no Diário Oficial da União"
         value={c.portaria_gm_url_dou} disabled={!canEdit}
+        invalid={Boolean(c.portaria_gm_url_dou && !urlDouValida(c.portaria_gm_url_dou))}
+        hint="Use o link da publicação ou do visualizador oficial da Imprensa Nacional."
         onSave={v => onSave("portaria_gm_url_dou", v)}/>
 
     </section>

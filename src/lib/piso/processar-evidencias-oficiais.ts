@@ -1,3 +1,4 @@
+import { urlDouValida } from "@/lib/piso/dou";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -30,7 +31,7 @@ async function carregarArquivoOficial(
     throw new Error("Você não tem permissão para processar documentos oficiais do Piso.");
 
   const {data:competencia,error:competenciaErro}=await admin.from("piso_competencias")
-    .select("id,tipo_parcela,status,exercicio_referencia")
+    .select("id,tipo_parcela,status,exercicio_referencia,portaria_gm_numero,valor_homologado,desconto_saldo,acerto_contas,valor_transferido")
     .eq("id",data.competenciaId).single();
   if(competenciaErro||!competencia)throw new Error("Competência do Piso não localizada.");
   if(competencia.status==="encerrada")
@@ -129,8 +130,15 @@ export const processarPortariaPisoServidor=createServerFn({method:"POST"})
       throw new Error("A Portaria não identifica expressamente a 13ª parcela na ementa.");
     if(competencia.tipo_parcela!=="decimo_terceiro"&&parcela13)
       throw new Error("A publicação é da 13ª parcela e não pode preencher uma competência mensal.");
-    if(!dados.joinville_localizada)
-      throw new Error(`O PDF ${arquivo.nome_original} foi lido, mas não foi possível identificar os quatro valores da linha financeira de Joinville. É possível conferi-los manualmente.`);
+    if(!dados.joinville_localizada) {
+      if (competencia.tipo_parcela === "decimo_terceiro")
+        throw new Error("Confira manualmente os valores da Portaria da 13ª.");
+      if (["valor_homologado","desconto_saldo","acerto_contas","valor_transferido"].some(k => competencia[k] != null))
+        throw new Error("A extração incompleta não substituirá uma publicação que já possui valores oficiais. Confira a nova evidência manualmente.");
+      const numero = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+      if (competencia.portaria_gm_numero && numero(competencia.portaria_gm_numero) !== numero(dados.numero))
+        throw new Error("A publicação extraída difere da registrada. Confira a identificação antes de substituir os metadados.");
+    }
 
     const patch=Object.fromEntries(Object.entries({
       portaria_gm_numero:dados.numero,
@@ -139,14 +147,19 @@ export const processarPortariaPisoServidor=createServerFn({method:"POST"})
       portaria_gm_edicao:dados.edicao,
       portaria_gm_secao:dados.secao,
       portaria_gm_pagina:dados.pagina,
-      valor_homologado:dados.valor_homologado,
-      desconto_saldo:dados.desconto_saldo,
-      acerto_contas:dados.acerto_contas,
-      valor_transferido:dados.valor_transferido,
+      valor_homologado:dados.joinville_localizada ? dados.valor_homologado : null,
+      desconto_saldo:dados.joinville_localizada ? dados.desconto_saldo : null,
+      acerto_contas:dados.joinville_localizada ? dados.acerto_contas : null,
+      valor_transferido:dados.joinville_localizada ? dados.valor_transferido : null,
     }).filter(([,valor])=>valor!=null));
-    const {error}=await admin.from("piso_competencias")
-      .update(patch).eq("id",data.competenciaId);
-    if(error)throw error;
+    let gravacao = admin.from("piso_competencias").update(patch).eq("id",data.competenciaId).neq("status","encerrada");
+    if (!dados.joinville_localizada) {
+      // Evita que uma edição concorrente transforme valores anteriores em dados de outra publicação.
+      for (const k of ["valor_homologado","desconto_saldo","acerto_contas","valor_transferido"]) gravacao = gravacao.is(k,null);
+      gravacao = competencia.portaria_gm_numero == null ? gravacao.is("portaria_gm_numero",null) : gravacao.eq("portaria_gm_numero",competencia.portaria_gm_numero);
+    }
+    const {data:gravada,error}=await gravacao.select("id").maybeSingle();
+    if(error || !gravada)throw error ?? new Error("A competência mudou durante o processamento. Recarregue e confira a evidência.");
 
     const {error:logErro}=await admin.from("historico_logs").insert({
       piso_competencia_id:data.competenciaId,
@@ -154,8 +167,8 @@ export const processarPortariaPisoServidor=createServerFn({method:"POST"})
       acao:"Piso · Portaria GM/MS processada no servidor",
       detalhes:{
         arquivo_id:arquivo.id,sha256:arquivo.sha256,portaria:dados.numero,
-        valor_homologado:dados.valor_homologado,
-        valor_transferido:dados.valor_transferido,origem_calculo:"server_fn",
+        valor_homologado:dados.joinville_localizada ? dados.valor_homologado : null,
+        valor_transferido:dados.joinville_localizada ? dados.valor_transferido : null,origem_calculo:"server_fn", joinville_localizada:dados.joinville_localizada, conferencia_ausencia:false,
       },
     });
     if(logErro)throw new Error("Portaria extraída e salva, mas falhou o registro do histórico: "+logErro.message);
@@ -213,7 +226,7 @@ export const salvarValorPortariaPisoServidor = createServerFn({ method: "POST" }
     if (buscaError || !competencia) throw new Error("Competência não encontrada.");
     if (competencia.status === "encerrada")
       throw new Error("Competência encerrada. Reabra formalmente para alterar os valores.");
-    if (data.valor !== null && (!competencia.portaria_gm_numero || !/^https:\/\/(?:www\.)?in\.gov\.br\//i.test(competencia.portaria_gm_url_dou ?? "")))
+    if (data.valor !== null && (!competencia.portaria_gm_numero || !urlDouValida(competencia.portaria_gm_url_dou)))
       throw new Error("Informe primeiro o número da Portaria e o link oficial do DOU.");
     const anterior = competencia[data.campo];
     const { data: atualizada, error: atualizarError } = await admin.from("piso_competencias")

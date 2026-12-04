@@ -1,0 +1,3 @@
+BEGIN TRANSACTION READ ONLY;
+SELECT jsonb_build_object('guardas',(SELECT count(*) FROM pg_trigger WHERE tgrelid='public.piso_competencias'::regclass AND tgname='trg_piso_guard_url_dou' AND tgenabled IN ('O','A')), 'link_alternativo_valido',public.piso_url_dou_valida('https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?jornal=515&pagina=177&data=03/12/2026'), 'link_falso_rejeitado',NOT public.piso_url_dou_valida('https://www.in.gov.br.evil.com/web/dou/x'), 'links_historicos_invalidos',(SELECT count(*) FROM public.piso_competencias WHERE portaria_gm_url_dou IS NOT NULL AND NOT public.piso_url_dou_valida(portaria_gm_url_dou))) AS piso_p1a;
+COMMIT;

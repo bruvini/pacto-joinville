@@ -32,20 +32,8 @@ export const transferenciaFederalEsperada = (
   acerto: number | null | undefined,
 ) => Math.max(Number(homologado ?? 0) - Number(desconto ?? 0), 0) + Number(acerto ?? 0);
 
-/** URL do DOU: https + domínio in.gov.br + caminho /web/dou/. */
-export function urlDouValida(u: string | null | undefined): boolean {
-  if (!u) return false;
-  try {
-    const url = new URL(u.trim());
-    return (
-      url.protocol === "https:" &&
-      /(^|\.)in\.gov\.br$/i.test(url.hostname) &&
-      url.pathname.includes("/web/dou/")
-    );
-  } catch {
-    return false;
-  }
-}
+import { urlDouValida } from "./dou";
+export { urlDouValida } from "./dou";
 
 export type MatrizSlot = { tipo_documento: string; slot_key: string; opcional: boolean };
 export type Doc = {
@@ -246,7 +234,7 @@ export function pendenciasEtapa(n: number, ctx: CtxPiso): string[] {
       if (!c.portaria_gm_numero) p.push("Informe o número da Portaria GM/MS.");
       if (!c.portaria_gm_data_publicacao) p.push("Informe a data de publicação.");
       if (!urlDouValida(c.portaria_gm_url_dou))
-        p.push("URL do DOU inválida (https, in.gov.br, /web/dou/).");
+        p.push("Informe um link oficial do DOU: publicação ou visualizador da Imprensa Nacional.");
       if (c.valor_homologado == null) p.push("Informe o valor homologado.");
       if (c.valor_apurado_investsus == null) p.push("Informe o valor apurado no InvestSUS.");
       if (

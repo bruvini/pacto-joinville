@@ -41,3 +41,11 @@ describe("extração da Portaria GM/MS", () => {
     ]).toEqual([100000, 120000, 35000, 35000]);
   });
 });
+
+it("preserva metadados sem inferir valores quando Joinville não é extraída", () => {
+  const r = extrairDadosPortariaGm("PORTARIA GM/MS Nº 12.600, DE 2 DE DEZEMBRO DE 2026 Publicação: 03/12/2026 | Edição: 230 | Seção: 1 | Página: 177 SC 420900 JARAGUA DO SUL MUNICIPAL 1,00 - - 1,00");
+  expect(r.numero).toBe("12.600");
+  expect(r.data_publicacao).toBe("2026-12-03");
+  expect(r.joinville_localizada).toBe(false);
+  expect([r.valor_homologado,r.desconto_saldo,r.acerto_contas,r.valor_transferido]).toEqual([null,null,null,null]);
+});
