@@ -211,15 +211,6 @@ export function gerarMemorandoMunicipal(d: DadosModeloMunicipal): string {
 
   if (d.situacaoFederalExcepcional && !d.ausenciaFederalConferida)
     return "Conferência da publicação federal pendente. Reconferir os documentos antes de elaborar o memorando.";
-  if (d.ausenciaFederalConferida) return `${enderecamento}
-
-Assunto: Análise de minuta de Portaria — apuração InvestSUS — ${referencia} — Minuta SEI Nº ${minuta} - SES.UCP.ACP.
-
-Prezadas(os),
-
-Encaminha-se para análise a minuta em epígrafe, relativa aos valores apurados no InvestSUS. Joinville não consta no anexo da ${rotuloPortariaFederal(d.portariaFederal)}, de ${dataExtensoMunicipal(d.portariaFederalData)}. A minuta não reconhece homologação individualizada nem autoriza pagamento. Solicita-se avaliação da redação e das providências cabíveis, condicionada a execução financeira à manifestação da área competente.
-
-Atenciosamente,`;
   return `${enderecamento}
 
 Assunto: Publicação de Portaria${d.tipo_parcela === "decimo_terceiro" ? ` sobre ${referencia}` : ""} - Minuta SEI Nº ${minuta} - SES.UCP.ACP.

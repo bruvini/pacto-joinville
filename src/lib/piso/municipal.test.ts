@@ -113,13 +113,15 @@ describe("modelos municipais do Piso", () => {
   });
 });
 
-it("novembro sem município no anexo: minuta e memorando não atribuem apuração à União",()=>{
+it("novembro sem município no anexo: minuta excepcional e memorando padrão de publicação",()=>{
  const d={...base,competencia:"11/2026",portariaFederal:"12.600",portariaFederalData:"2026-12-02",totalPublicado:10099.68,valorHomologado:null,valorTransferido:null,ausenciaFederalConferida:true,situacaoFederalExcepcional:true};
  const texto=gerarMinutaMunicipal(d);
  expect(texto).toContain("não está relacionado no anexo");
  expect(texto).toContain("não constitui homologação federal");
  expect(texto).toContain("VALOR APURADO");
  expect(texto).not.toContain("conforme relatório e cálculo do Ministério da Saúde");
- expect(gerarMemorandoMunicipal(d)).toContain("Joinville não consta no anexo");
+ expect(gerarMemorandoMunicipal(d)).toBe(gerarMemorandoMunicipal({...d,ausenciaFederalConferida:false,situacaoFederalExcepcional:false}));
+ expect(gerarMemorandoMunicipal(d)).toContain("solicita-se a elaboração e publicação de portaria conforme minuta em epígrafe.");
+ expect(gerarMemorandoMunicipal(d)).not.toContain("Análise de minuta");
  expect(gerarMinutaMunicipal({...d,ausenciaFederalConferida:false})).toContain("Conferência da publicação federal pendente");
 });
