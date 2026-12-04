@@ -363,7 +363,7 @@ CREATE INDEX piso_p4_pagamentos_comp_idx ON public.piso_p4_pagamentos(competenci
 CREATE INDEX piso_p4_pagamentos_sub_idx ON public.piso_p4_pagamentos(subempenho_id);
 ALTER TABLE public.piso_p4_pagamentos ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.piso_p4_pagamentos FROM PUBLIC,anon,authenticated;
-GRANT SELECT ON public.piso_p4_pagamentos TO authenticated;
+GRANT SELECT ON public.piso_p4_pagamentos TO authenticated,service_role;
 CREATE POLICY "piso p4 eventos read" ON public.piso_p4_pagamentos FOR SELECT TO authenticated USING(public.has_any_role(auth.uid(),ARRAY['acp','aco','admin']::public.app_role[]));
 
 CREATE OR REPLACE FUNCTION public.piso_p4_evidencia_valida(p_sei text,p_link text,p_data date)
@@ -903,6 +903,9 @@ BEGIN
  IF TG_TABLE_NAME='piso_documentos' AND tipo IN ('programacao_pagamento','comprovante_pagamento') AND TG_OP<>'DELETE' THEN RAISE EXCEPTION 'Use o livro de eventos de pagamento excepcional.' USING ERRCODE='23514'; END IF;
  IF TG_TABLE_NAME='piso_notificacoes_email' AND TG_OP<>'DELETE' THEN RAISE EXCEPTION 'Use a comunicação por evento excepcional.' USING ERRCODE='23514'; END IF;
  cadeia:=CASE WHEN TG_TABLE_NAME='piso_subempenhos' THEN (j->>'id')::uuid ELSE COALESCE((j->>'subempenho_id')::uuid,doc.subempenho_id) END;
+ IF cadeia IS NULL AND tipo IN ('solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho') AND oid IS NOT NULL THEN
+   SELECT id INTO cadeia FROM public.piso_subempenhos WHERE obrigacao_id=oid AND legado;
+ END IF;
  IF cadeia IS NOT NULL AND EXISTS(SELECT 1 FROM public.piso_p4_pagamentos WHERE subempenho_id=cadeia) THEN
    IF TG_TABLE_NAME='piso_subempenhos' AND (TG_OP<>'UPDATE' OR (j->'valor',j->'obrigacao_id') IS DISTINCT FROM (ant->'valor',ant->'obrigacao_id')) THEN RAISE EXCEPTION 'Cadeia programada protegida.' USING ERRCODE='23514'; END IF;
    IF tipo IN ('solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho') AND (TG_OP<>'UPDATE' OR TG_TABLE_NAME<>'piso_documentos' OR (j->'numero',j->'numero_sei',j->'link_sei',j->'data_documento',j->'dados') IS DISTINCT FROM (ant->'numero',ant->'numero_sei',ant->'link_sei',ant->'data_documento',ant->'dados')) THEN RAISE EXCEPTION 'Evidência de cadeia programada protegida.' USING ERRCODE='23514'; END IF;
@@ -1055,7 +1058,7 @@ AS $$
       AND btrim(pr.link_sei) ~* '^(https?://)?(([a-z0-9-]+\.)+[a-z0-9-]+|localhost)(:[0-9]+)?([/?#][^[:space:]]*)?$'
       AND pr.data_documento IS NOT NULL
   ) END;
-$;
+$$;
 REVOKE EXECUTE ON FUNCTION public.piso_programacao_pagamento_pronta(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.piso_programacao_pagamento_pronta(uuid) TO authenticated, service_role;
 
