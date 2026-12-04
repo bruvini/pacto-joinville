@@ -1,0 +1,55 @@
+name: Piso P3 — autorização e concorrência AFC
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/piso-p3*.sql','scripts/piso-p1b*.sql','.github/workflows/piso-p3-sql.yml','src/components/piso/*AfcPiso.tsx','src/lib/piso/autorizacao-afc*']
+  push:
+    branches: [main]
+    paths: ['scripts/piso-p3*.sql','scripts/piso-p1b*.sql','.github/workflows/piso-p3-sql.yml','src/components/piso/*AfcPiso.tsx','src/lib/piso/autorizacao-afc*']
+permissions:
+  contents: read
+jobs:
+  postgres-sintetico:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: piso_p1b_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d piso_p1b_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar conferência e guardas em banco isolado
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d piso_p1b_fixture -v ON_ERROR_STOP=1 "$@"; }
+          pg < scripts/piso-p1b-fixture.sql
+          pg < scripts/piso-p3-fixture.sql
+          pg < scripts/piso-p1a-dou-oficial.sql
+          pg < scripts/piso-p1b-conferencia.sql
+          pg < scripts/piso-p3a-manifestacao.sql
+          pg < scripts/piso-p3-autorizacao.sql
+          pg < scripts/piso-p3-cenarios.sql
+          pg < scripts/piso-p3-race1.sql > /tmp/piso-race1.log 2>&1 &
+          pid=$!
+          sleep 1
+          set +e
+          pg < scripts/piso-p3-race2.sql > /tmp/piso-race2.log 2>&1
+          segundo=$?
+          wait "$pid"
+          primeiro=$?
+          set -e
+          cat /tmp/piso-race1.log /tmp/piso-race2.log
+          test "$primeiro" = 0
+          test "$segundo" != 0
+          grep -q 'Disponibilidade insuficiente após reservas concorrentes' /tmp/piso-race2.log
+          pg < scripts/piso-p3-racecheck.sql
+          pg < scripts/piso-p3-postflight.sql
