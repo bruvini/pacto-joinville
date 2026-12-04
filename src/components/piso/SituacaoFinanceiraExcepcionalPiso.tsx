@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth, hasRole } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { brl } from "@/lib/format";
 import { toast } from "sonner";
 import type { CtxPiso } from "@/lib/piso/regras";
-const rotulos:Record<string,string>={em_analise:"Em análise",sem_saldo:"Sem disponibilidade confirmada",saldo_em_avaliacao:"Saldo anterior em avaliação"};
+const rotulos:Record<string,string>={em_analise:"Em análise",sem_saldo:"Sem saldo disponível — informado pela ACO",saldo_em_avaliacao:"Saldo anterior em avaliação"};
 export function SituacaoFinanceiraExcepcionalPiso({ctx,canEdit,onChange}:{ctx:CtxPiso;canEdit:boolean;onChange:()=>void}) {
  const c=ctx.comp, atual=c.manifestacao_financeira_afc;
  const {roles}=useAuth();
- const pode=canEdit && hasRole(roles,"aco") && c.status!=="encerrada";
+ const pode=canEdit && roles.includes("aco") && c.status!=="encerrada";
  const contas=useQuery({queryKey:["piso_contas_afc"],queryFn:async()=>{const {data,error}=await supabase.from("piso_afc_contas_fms").select("*").order("identificacao");if(error)throw error;return data??[];}});
  const [situacao,setSituacao]=useState("em_analise"),[conta,setConta]=useState(""),[valor,setValor]=useState(""),[sei,setSei]=useState(""),[link,setLink]=useState(""),[just,setJust]=useState(""),[norma,setNorma]=useState(""),[orc,setOrc]=useState(""),[busy,setBusy]=useState(false);
  const saldo=situacao==="saldo_em_avaliacao";
@@ -20,6 +20,7 @@ export function SituacaoFinanceiraExcepcionalPiso({ctx,canEdit,onChange}:{ctx:Ct
  <p className="text-sm text-muted-foreground">A ausência no anexo não comprova saldo nem crédito. A ACO registra a manifestação documental. A reserva e a autorização de execução ainda dependem da integração financeira.</p>
  <div className="grid gap-2 sm:grid-cols-3">{[["Apurado InvestSUS",c.valor_apurado_investsus],["Crédito efetivo registrado",c.credito_fms_valor],["Valor em avaliação",atual?.valor_proposto]].map(([l,v])=><div key={String(l)} className="rounded border p-3"><p className="text-xs">{l}</p><b>{v==null?"Não informado":brl(Number(v))}</b></div>)}</div>
  <p className="rounded bg-muted p-3 text-sm">Manifestação atual: <b>{rotulos[atual?.situacao]??"Em análise"}</b>. Execução bloqueada.{atual?.registrado_em&&<> Registro: {new Date(atual.registrado_em).toLocaleString("pt-BR")}. SEI: {atual.numero_sei}.</>}</p>
+ {atual && <div className="rounded border p-3 text-xs space-y-1"><p>Justificativa: {atual.justificativa}</p><p>Fundamentação: {atual.fundamentacao || "Não informada"}</p><p>Referência orçamentária: {atual.referencia_orcamentaria || "Não informada"}</p><p>Documento SEI: {atual.numero_sei}</p></div>}
  {atual?.extrato && <p className="text-xs">Fotografia registrada: {atual.extrato.identificacao} · {atual.extrato.data_saldo} · saldo {brl(atual.extrato.saldo_bancario)} · compromissos {brl(atual.extrato.compromissos_preexistentes)} · outras reservas {brl(atual.extrato.outras_reservas)} · disponibilidade aritmética {brl(atual.extrato.disponibilidade)}. Não constitui reserva.</p>}
  {!pode ? <p className="text-xs text-muted-foreground">Registro da manifestação reservado à ACO. A ACP pode acompanhar a decisão.</p> : <div className="space-y-2">
  <label className="block text-xs">Situação<select className="block w-full rounded border bg-background p-2" value={situacao} onChange={e=>setSituacao(e.target.value)}>{Object.entries(rotulos).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
