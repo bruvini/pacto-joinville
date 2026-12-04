@@ -44,3 +44,20 @@ UPDATE public.piso_competencias SET manifestacao_financeira_afc='{"situacao":"em
 DO $$ BEGIN IF (public.piso_p4_estado('10000000-0000-0000-0000-000000000001')->>'vigente') IS DISTINCT FROM 'false' OR (SELECT valor_pago FROM public.piso_obrigacoes WHERE id='40000000-0000-0000-0000-000000000001')<>10099.68 OR NOT (SELECT etapas_reconferir @> ARRAY[2,3,4,7,8] FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'Reconferência ou histórico incorretos'; END IF; END $$;
 RESET ROLE;
 SELECT 'P4: disponibilidade documental, ausência de reserva, execução e reconferência verificadas' AS resultado;
+
+-- P5: trilha de seis marcos, idempotência e mudança de evidência com mesmo valor.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $$ DECLARE anterior text; BEGIN
+ IF (SELECT count(*) FROM public.historico_logs WHERE piso_competencia_id='10000000-0000-0000-0000-000000000001' AND acao LIKE 'Piso · Evento documental:%')<>6 THEN RAISE EXCEPTION 'Trilha de eventos incompleta'; END IF;
+ SELECT manifestacao_financeira_afc->>'id' INTO anterior FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001';
+ UPDATE public.piso_competencias SET manifestacao_financeira_afc='{"situacao":"em_analise"}' WHERE id='10000000-0000-0000-0000-000000000001';
+ IF (SELECT manifestacao_financeira_afc->>'id' FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001') IS DISTINCT FROM anterior THEN RAISE EXCEPTION 'Gravação idêntica não deve gerar nova manifestação'; END IF;
+END $$;
+INSERT INTO public.piso_arquivos(id,competencia_id,categoria,sha256,mime,nome_original,enviado_em) VALUES('20000000-0000-0000-0000-000000000099','10000000-0000-0000-0000-000000000001','investsus',repeat('b',64),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','investsus-revisado.xlsx','2026-12-05');
+DO $$ BEGIN IF NOT (SELECT (public.piso_p4_estado(id)->'motivos_reconferencia') ? 'apuracao_alterada' AND (public.piso_p4_estado(id)->>'disponibilidade_vigente')='false' FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'Nova evidência com mesmo valor deveria invalidar disponibilidade'; END IF; END $$;
+UPDATE public.piso_competencias SET manifestacao_financeira_afc='{"situacao":"saldo_confirmado","referencia":"Nova informação da área financeira"}' WHERE id='10000000-0000-0000-0000-000000000001';
+UPDATE public.piso_participantes SET valor_devido=valor_devido+1 WHERE id='30000000-0000-0000-0000-000000000001';
+DO $$ BEGIN IF NOT (SELECT (public.piso_p4_estado(id)->'motivos_reconferencia') ? 'distribuicao_alterada' AND (public.piso_p4_estado(id)->>'vigente')='false' FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001') THEN RAISE EXCEPTION 'Distribuição alterada sem reconferência'; END IF; END $$;
+RESET ROLE;
+SELECT 'P5: evidências, idempotência e histórico verificados' AS resultado;

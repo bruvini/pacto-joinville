@@ -280,7 +280,7 @@ END $preflight$;
 -- Registro documental, sem criar reservas ou exigir acesso do financeiro.
 CREATE OR REPLACE FUNCTION public.piso_p4_distribuicao(p_comp uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
- SELECT COALESCE(jsonb_object_agg(p.id::text,to_jsonb(p.valor_devido)),'{}'::jsonb) FROM public.piso_participantes p WHERE p.competencia_id=p_comp AND NOT p.sem_elegiveis
+ SELECT COALESCE(jsonb_object_agg(p.id::text,jsonb_build_object('valor_devido',p.valor_devido,'prestador_id',p.prestador_id)),'{}'::jsonb) FROM public.piso_participantes p WHERE p.competencia_id=p_comp AND NOT p.sem_elegiveis
 $$;
 CREATE OR REPLACE FUNCTION public.piso_p4_publicacao_vigente(c public.piso_competencias)
 RETURNS boolean LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $$
@@ -291,9 +291,29 @@ BEGIN
  RETURN COALESCE(FOUND AND c.portaria_conferencia->>'arquivo_id'=pdf.id::text AND c.portaria_conferencia->>'sha256'=pdf.sha256 AND c.portaria_conferencia->'publicacao'=public.piso_p1b_publicacao(c) AND (CASE WHEN c.portaria_conferencia->>'situacao'='nao_relacionado' THEN c.valor_homologado IS NULL AND c.desconto_saldo IS NULL AND c.acerto_contas IS NULL AND c.valor_transferido IS NULL ELSE c.valor_homologado IS NOT NULL AND c.desconto_saldo IS NOT NULL AND c.acerto_contas IS NOT NULL AND c.valor_transferido IS NOT NULL END),false);
 END;
 $$;
+-- P5: a evidência é parte da identidade da informação, não apenas seu total.
+CREATE OR REPLACE FUNCTION public.piso_p5_evidencia_investsus(c public.piso_competencias)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT jsonb_build_object('arquivo',(SELECT jsonb_build_object('id',a.id,'sha256',a.sha256) FROM public.piso_arquivos a WHERE a.competencia_id=c.id AND a.categoria='investsus' ORDER BY a.enviado_em DESC NULLS LAST,a.id DESC LIMIT 1),'resumo',to_jsonb(c)->'investsus_resumo','auditoria',to_jsonb(c)->'investsus_auditoria')
+$$;
+CREATE OR REPLACE FUNCTION public.piso_p5_motivos(c public.piso_competencias)
+RETURNS text[] LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $$
+DECLARE m jsonb:=c.manifestacao_financeira_afc; motivos text[]:='{}';
+BEGIN
+ IF NOT public.piso_p4_publicacao_vigente(c) THEN motivos:=array_append(motivos,'publicacao_pendente'); END IF;
+ IF m IS NULL OR m->>'modo' IS DISTINCT FROM 'acompanhamento_documental' THEN RETURN array_append(motivos,'disponibilidade_nao_registrada'); END IF;
+ IF m->'conferencia_federal' IS DISTINCT FROM c.portaria_conferencia THEN motivos:=array_append(motivos,'publicacao_alterada'); END IF;
+ IF (m->>'apurado')::numeric IS DISTINCT FROM c.valor_apurado_investsus OR m->'evidencia_investsus' IS DISTINCT FROM public.piso_p5_evidencia_investsus(c) THEN motivos:=array_append(motivos,'apuracao_alterada'); END IF;
+ IF m->'distribuicao' IS DISTINCT FROM public.piso_p4_distribuicao(c.id) THEN motivos:=array_append(motivos,'distribuicao_alterada'); END IF;
+ RETURN motivos;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p5_evidencia_investsus(public.piso_competencias),public.piso_p5_motivos(public.piso_competencias) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.piso_p5_evidencia_investsus(public.piso_competencias),public.piso_p5_motivos(public.piso_competencias) TO authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.piso_p4_manifestacao_vigente(c public.piso_competencias)
 RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
- SELECT COALESCE(public.piso_p4_publicacao_vigente(c) AND c.manifestacao_financeira_afc->>'modo'='acompanhamento_documental' AND c.manifestacao_financeira_afc->>'situacao' IN ('em_analise','sem_saldo','saldo_confirmado') AND c.manifestacao_financeira_afc->>'id' IS NOT NULL AND c.manifestacao_financeira_afc->>'registrado_por' IS NOT NULL AND c.manifestacao_financeira_afc->'conferencia_federal'=c.portaria_conferencia AND (c.manifestacao_financeira_afc->>'apurado')::numeric=c.valor_apurado_investsus AND c.manifestacao_financeira_afc->'distribuicao'=public.piso_p4_distribuicao(c.id),false)
+ SELECT COALESCE(public.piso_p4_publicacao_vigente(c) AND c.manifestacao_financeira_afc->>'modo'='acompanhamento_documental' AND c.manifestacao_financeira_afc->>'situacao' IN ('em_analise','sem_saldo','saldo_confirmado') AND c.manifestacao_financeira_afc->>'id' IS NOT NULL AND c.manifestacao_financeira_afc->>'registrado_por' IS NOT NULL AND c.manifestacao_financeira_afc->'conferencia_federal'=c.portaria_conferencia AND (c.manifestacao_financeira_afc->>'apurado')::numeric=c.valor_apurado_investsus AND cardinality(public.piso_p5_motivos(c))=0,false)
 $$;
 CREATE OR REPLACE FUNCTION public.piso_p3a_guardar_manifestacao()
 RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
@@ -309,7 +329,8 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.piso_afc_conciliacoes a WHERE a.competencia_id=OLD.id AND a.autorizacao_saldo_anterior IS NOT NULL) THEN RAISE EXCEPTION 'Decisão AFC histórica exige regularização antes de mudar a modalidade.' USING ERRCODE='23514'; END IF;
  p:=NEW.manifestacao_financeira_afc; situacao:=p->>'situacao';
  IF p IS NULL OR jsonb_typeof(p)<>'object' OR (p-'situacao'-'referencia')<>'{}'::jsonb OR COALESCE(situacao,'') NOT IN ('em_analise','sem_saldo','saldo_confirmado') OR length(COALESCE(p->>'referencia',''))>2000 OR (situacao='saldo_confirmado' AND NULLIF(btrim(p->>'referencia'),'') IS NULL) THEN RAISE EXCEPTION 'Informe a situação e, se confirmado, a origem da informação recebida.' USING ERRCODE='23514'; END IF;
- NEW.manifestacao_financeira_afc:=jsonb_build_object('id',gen_random_uuid(),'modo','acompanhamento_documental','situacao',situacao,'referencia',NULLIF(btrim(p->>'referencia'),''),'registrado_por',auth.uid(),'registrado_em',now(),'conferencia_federal',OLD.portaria_conferencia,'apurado',OLD.valor_apurado_investsus,'distribuicao',public.piso_p4_distribuicao(OLD.id),'autoriza_execucao',false,'reserva_efetuada',false);
+ IF public.piso_p4_manifestacao_vigente(OLD) AND OLD.manifestacao_financeira_afc->>'situacao'=situacao AND OLD.manifestacao_financeira_afc->>'referencia' IS NOT DISTINCT FROM NULLIF(btrim(p->>'referencia'),'') THEN NEW.manifestacao_financeira_afc:=OLD.manifestacao_financeira_afc; RETURN NEW; END IF;
+ NEW.manifestacao_financeira_afc:=jsonb_build_object('id',gen_random_uuid(),'modo','acompanhamento_documental','situacao',situacao,'referencia',NULLIF(btrim(p->>'referencia'),''),'registrado_por',auth.uid(),'registrado_em',now(),'conferencia_federal',OLD.portaria_conferencia,'apurado',OLD.valor_apurado_investsus,'distribuicao',public.piso_p4_distribuicao(OLD.id),'evidencia_investsus',public.piso_p5_evidencia_investsus(OLD),'autoriza_execucao',false,'reserva_efetuada',false);
  NEW.etapas_reconferir:=ARRAY(SELECT DISTINCT e FROM unnest(COALESCE(NEW.etapas_reconferir,'{}'::integer[])||ARRAY(SELECT n FROM unnest(ARRAY[2,3,4,5,6,7,8,9,10]) n WHERE OLD.etapas_concluidas->>n::text='true')) e ORDER BY e);
  RETURN NEW;
 END;
@@ -489,7 +510,7 @@ BEGIN
  SELECT * INTO c FROM public.piso_competencias WHERE id=p_competencia;
  IF NOT FOUND OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' THEN RETURN NULL; END IF;
  v:=public.piso_p4_cobertura(c);
- RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'disponibilidade_vigente',public.piso_p4_manifestacao_vigente(c),'eventos',COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.programado_em,e.id) FROM public.piso_p4_pagamentos e WHERE e.competencia_id=p_competencia),'[]'::jsonb));
+ RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'disponibilidade_vigente',public.piso_p4_manifestacao_vigente(c),'motivos_reconferencia',to_jsonb(public.piso_p5_motivos(c)),'eventos',COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.programado_em,e.id) FROM public.piso_p4_pagamentos e WHERE e.competencia_id=p_competencia),'[]'::jsonb));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p4_estado(uuid) FROM PUBLIC,anon;
@@ -1043,5 +1064,67 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.piso_programacao_pagamento_pronta(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.piso_programacao_pagamento_pronta(uuid) TO authenticated, service_role;
 
+
+
+-- Persistir reconferência nos descendentes já concluídos, inclusive se a UI não estiver aberta.
+CREATE OR REPLACE FUNCTION public.piso_p5_etapas_afetadas(c public.piso_competencias)
+RETURNS integer[] LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT ARRAY(SELECT DISTINCT e FROM unnest(COALESCE(c.etapas_reconferir,'{}'::integer[])||ARRAY(SELECT n FROM unnest(ARRAY[2,3,4,5,6,7,8,9,10]) n WHERE c.etapas_concluidas->>n::text='true')) e ORDER BY e)
+$$;
+REVOKE ALL ON FUNCTION public.piso_p5_etapas_afetadas(public.piso_competencias) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.piso_p5_etapas_afetadas(public.piso_competencias) TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.piso_p5_competencia()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF OLD.portaria_conferencia->>'bloqueio_financeiro'='true' AND (NEW.portaria_conferencia IS DISTINCT FROM OLD.portaria_conferencia OR NEW.valor_apurado_investsus IS DISTINCT FROM OLD.valor_apurado_investsus OR public.piso_p5_evidencia_investsus(NEW) IS DISTINCT FROM public.piso_p5_evidencia_investsus(OLD)) THEN
+   NEW.etapas_reconferir:=public.piso_p5_etapas_afetadas(NEW);
+ END IF;
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p5_competencia() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER trg_piso_p5_competencia BEFORE UPDATE ON public.piso_competencias FOR EACH ROW EXECUTE FUNCTION public.piso_p5_competencia();
+
+CREATE OR REPLACE FUNCTION public.piso_p5_evidencia_alterada()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE anterior uuid; atual uuid; c public.piso_competencias%ROWTYPE; etapas integer[];
+BEGIN
+ IF TG_TABLE_NAME='piso_arquivos' THEN
+   IF TG_OP<>'INSERT' AND OLD.categoria IN ('investsus','portaria_gm') THEN anterior:=OLD.competencia_id; END IF;
+   IF TG_OP<>'DELETE' AND NEW.categoria IN ('investsus','portaria_gm') THEN atual:=NEW.competencia_id; END IF;
+ ELSE
+   IF TG_OP='UPDATE' AND (OLD.competencia_id,OLD.prestador_id,OLD.valor_devido,OLD.sem_elegiveis) IS NOT DISTINCT FROM (NEW.competencia_id,NEW.prestador_id,NEW.valor_devido,NEW.sem_elegiveis) THEN RETURN NEW; END IF;
+   IF TG_OP<>'INSERT' THEN anterior:=OLD.competencia_id; END IF;
+   IF TG_OP<>'DELETE' THEN atual:=NEW.competencia_id; END IF;
+ END IF;
+ FOR c IN SELECT * FROM public.piso_competencias WHERE id IN (anterior,atual) AND portaria_conferencia->>'bloqueio_financeiro'='true' AND status<>'encerrada' ORDER BY id FOR UPDATE LOOP
+   IF public.piso_p4_manifestacao_vigente(c) THEN CONTINUE; END IF;
+   etapas:=public.piso_p5_etapas_afetadas(c);
+   IF etapas IS DISTINCT FROM c.etapas_reconferir THEN UPDATE public.piso_competencias SET etapas_reconferir=etapas WHERE id=c.id; END IF;
+ END LOOP;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p5_evidencia_alterada() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER trg_piso_p5_arquivos AFTER INSERT OR UPDATE OR DELETE ON public.piso_arquivos FOR EACH ROW EXECUTE FUNCTION public.piso_p5_evidencia_alterada();
+CREATE TRIGGER trg_piso_p5_participantes AFTER INSERT OR UPDATE OR DELETE ON public.piso_participantes FOR EACH ROW EXECUTE FUNCTION public.piso_p5_evidencia_alterada();
+
+-- Histórico operacional: registrar os três marcos, sem copiar destinatários ou corpo de e-mail.
+CREATE OR REPLACE FUNCTION public.piso_p5_auditar_pagamento()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE acao text; responsavel uuid; evidencia text; ocorrido date; uname text;
+BEGIN
+ IF TG_OP='INSERT' THEN acao:='Programação'; responsavel:=NEW.programado_por; evidencia:=NEW.programacao_sei; ocorrido:=NEW.programacao_data;
+ ELSIF OLD.pago_em IS NULL AND NEW.pago_em IS NOT NULL THEN acao:='Pagamento'; responsavel:=NEW.pago_por; evidencia:=NEW.comprovante_sei; ocorrido:=NEW.data_pagamento;
+ ELSIF OLD.comunicado_em IS NULL AND NEW.comunicado_em IS NOT NULL THEN acao:='Comunicação'; responsavel:=NEW.comunicado_por; evidencia:=NEW.comunicacao_sei; ocorrido:=NEW.comunicacao_data;
+ ELSE RETURN NEW; END IF;
+ SELECT nome INTO uname FROM public.profiles WHERE id=responsavel;
+ INSERT INTO public.historico_logs(piso_competencia_id,usuario_id,usuario_nome,acao,detalhes)
+ VALUES(NEW.competencia_id,responsavel,uname,'Piso · Evento documental: '||acao,jsonb_build_object('evento_id',NEW.id,'participante_id',NEW.participante_id,'valor',NEW.valor,'numero_sei',evidencia,'data_documento',ocorrido));
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p5_auditar_pagamento() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER trg_piso_p5_auditar_pagamento AFTER INSERT OR UPDATE ON public.piso_p4_pagamentos FOR EACH ROW EXECUTE FUNCTION public.piso_p5_auditar_pagamento();
 
 COMMIT;

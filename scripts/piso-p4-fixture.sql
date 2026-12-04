@@ -18,3 +18,7 @@ INSERT INTO public.piso_encaminhamentos(id,documento_id,acao) VALUES(gen_random_
 
 CREATE OR REPLACE FUNCTION public.has_any_role(uuid,public.app_role[]) RETURNS boolean LANGUAGE sql AS $$ SELECT CASE $1 WHEN '00000000-0000-0000-0000-000000000001'::uuid THEN 'acp'::public.app_role=ANY($2) WHEN '00000000-0000-0000-0000-000000000002'::uuid THEN 'aco'::public.app_role=ANY($2) WHEN '00000000-0000-0000-0000-000000000003'::uuid THEN 'admin'::public.app_role=ANY($2) ELSE false END $$;
 INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-000000000003');
+
+CREATE TABLE IF NOT EXISTS public.profiles(id uuid PRIMARY KEY,nome text);
+CREATE TABLE IF NOT EXISTS public.historico_logs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),piso_competencia_id uuid,usuario_id uuid,usuario_nome text,acao text,detalhes jsonb,data_hora timestamptz DEFAULT now());
+GRANT SELECT ON public.historico_logs TO authenticated;
