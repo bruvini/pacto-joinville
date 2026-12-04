@@ -315,6 +315,28 @@ $$;
 REVOKE ALL ON FUNCTION public.piso_p4_cobertura(public.piso_competencias) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.piso_p4_cobertura(public.piso_competencias) TO authenticated,service_role;
 
+-- Diagnóstico pós-pagamento somente leitura; não libera reservas.
+CREATE OR REPLACE FUNCTION public.piso_p4_diagnostico_reserva(p_competencia uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE r public.piso_afc_conciliacoes%ROWTYPE; a public.piso_afc_contas_fms%ROWTYPE; v_pago numeric; v_sub numeric; v_outros numeric; v_aut numeric;
+BEGIN
+ SELECT * INTO r FROM public.piso_afc_conciliacoes WHERE competencia_id=p_competencia;
+ IF NOT FOUND OR r.autorizacao_saldo_anterior IS NULL THEN RETURN NULL; END IF;
+ SELECT * INTO a FROM public.piso_afc_contas_fms WHERE id=r.conta_id;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ SELECT COALESCE(sum(o.valor_pago),0) INTO v_pago FROM public.piso_obrigacoes o JOIN public.piso_participantes p ON p.id=o.participante_id WHERE p.competencia_id=p_competencia;
+ SELECT COALESCE(sum(s.valor),0) INTO v_sub FROM public.piso_subempenhos s WHERE s.competencia_id=p_competencia;
+ SELECT COALESCE(sum(x.valor_reservado),0) INTO v_outros FROM public.piso_afc_conciliacoes x WHERE x.conta_id=a.id AND x.competencia_id<>p_competencia AND x.situacao IN ('confirmada','reconferir');
+ v_aut:=(r.autorizacao_saldo_anterior->>'valor_autorizado')::numeric;
+ RETURN jsonb_build_object('decisao_id',r.autorizacao_saldo_anterior->>'id','situacao',r.situacao,'data_extrato',a.data_saldo,'saldo_extrato',a.saldo_bancario,'compromissos_preexistentes',a.compromissos_preexistentes,'outras_reservas',v_outros,
+ 'autorizado',v_aut,'reservado',r.valor_reservado,'subempenhado',v_sub,'pago',v_pago,'autorizado_a_pagar',greatest(v_aut-v_pago,0),'reserva_acima_da_autorizacao',greatest(r.valor_reservado-v_aut,0),
+ 'disponibilidade_no_extrato_registrado',a.saldo_bancario-a.compromissos_preexistentes-v_outros-r.valor_reservado,
+ 'baixa_pendente',v_pago>0 OR r.valor_reservado>v_aut,'liberacao_automatica',false);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p4_diagnostico_reserva(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.piso_p4_diagnostico_reserva(uuid) TO authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.piso_p4_estado(p_competencia uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE c public.piso_competencias%ROWTYPE; v jsonb;
@@ -322,7 +344,7 @@ BEGIN
  SELECT * INTO c FROM public.piso_competencias WHERE id=p_competencia;
  IF NOT FOUND OR c.portaria_conferencia->>'bloqueio_financeiro' IS DISTINCT FROM 'true' THEN RETURN NULL; END IF;
  v:=public.piso_p4_cobertura(c);
- RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v);
+ RETURN jsonb_build_object('integrada',true,'vigente',v IS NOT NULL,'cobertura',v,'reserva',public.piso_p4_diagnostico_reserva(p_competencia));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.piso_p4_estado(uuid) FROM PUBLIC,anon;
@@ -738,6 +760,23 @@ BEGIN
  END IF;
  IF pid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.piso_participantes p WHERE p.id=pid AND p.competencia_id=c.id) THEN RAISE EXCEPTION 'Instituição fora da competência.' USING ERRCODE='23514'; END IF;
  IF TG_OP='UPDATE' AND (j->'id',j->'participante_id',j->'competencia_id',j->'tipo',j->'documento_id',j->'slot') IS DISTINCT FROM (ant->'id',ant->'participante_id',ant->'competencia_id',ant->'tipo',ant->'documento_id',ant->'slot') THEN RAISE EXCEPTION 'Identidade financeira protegida.' USING ERRCODE='23514'; END IF;
+ -- Um comprovante por NE não é um livro de pagamentos parcelados.
+ -- Não reutilizar a prova anterior para ampliar um pagamento já registrado.
+ IF COALESCE(o.valor_pago,0)>0 THEN
+   IF TG_TABLE_NAME='piso_obrigacoes' AND TG_OP='UPDATE'
+      AND (j->'valor_pago',j->'data_pagamento',j->'data_programacao') IS DISTINCT FROM (ant->'valor_pago',ant->'data_pagamento',ant->'data_programacao') THEN
+     RAISE EXCEPTION 'Pagamento já registrado: complemento ou correção exige evento financeiro independente.' USING ERRCODE='23514';
+   ELSIF TG_TABLE_NAME='piso_subempenhos' AND (TG_OP<>'UPDATE' OR (j->'valor',j->'obrigacao_id') IS DISTINCT FROM (ant->'valor',ant->'obrigacao_id')) THEN
+     RAISE EXCEPTION 'NE já paga: preserve a cadeia executada; complemento exige nova cadeia de pagamento independente.' USING ERRCODE='23514';
+   ELSIF tipo IN ('solicitacao_ne','nota_empenho','solicitacao_liquidacao','aviso_liquidacao','aviso_subempenho','programacao_pagamento','comprovante_pagamento') AND
+      (TG_OP<>'UPDATE' OR TG_TABLE_NAME<>'piso_documentos' OR (j->'numero',j->'numero_sei',j->'link_sei',j->'data_documento',j->'dados') IS DISTINCT FROM (ant->'numero',ant->'numero_sei',ant->'link_sei',ant->'data_documento',ant->'dados')) THEN
+     RAISE EXCEPTION 'Evidência de pagamento registrado protegida; utilize regularização auditada.' USING ERRCODE='23514';
+   END IF;
+ END IF;
+ IF TG_TABLE_NAME='piso_notificacoes_email' AND TG_OP='UPDATE' AND ant->>'enviado_em' IS NOT NULL AND
+    (j->'enviado_em',j->'assunto',j->'corpo',j->'destinatarios',j->'processo_sei_numero',j->'processo_sei_link') IS DISTINCT FROM (ant->'enviado_em',ant->'assunto',ant->'corpo',ant->'destinatarios',ant->'processo_sei_numero',ant->'processo_sei_link') THEN
+   RAISE EXCEPTION 'Preserve a comunicação já enviada; complemento exige novo registro de envio.' USING ERRCODE='23514';
+ END IF;
  IF TG_TABLE_NAME='piso_obrigacoes' THEN
    IF TG_OP='DELETE' THEN
      IF COALESCE(o.valor_empenhado,0)>0 OR COALESCE(o.valor_pago,0)>0 OR EXISTS(SELECT 1 FROM public.piso_documentos d WHERE d.obrigacao_id=oid AND d.tipo<>'solicitacao_ne') OR EXISTS(SELECT 1 FROM public.piso_subempenhos s WHERE s.obrigacao_id=oid) OR EXISTS(SELECT 1 FROM public.piso_documentos d JOIN public.piso_encaminhamentos e ON e.documento_id=d.id WHERE d.obrigacao_id=oid AND e.acao='encaminhado') THEN RAISE EXCEPTION 'Preserve a obrigação financeira e seu histórico.' USING ERRCODE='23514'; END IF;
