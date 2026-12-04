@@ -1,3 +1,4 @@
+import { notificarPortariaProcessada } from "@/components/piso/notificarPortariaProcessada";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -350,13 +351,7 @@ export function EtapaPiso({
       const arq = await enviarArquivo(file, cid, "portaria_gm", undefined, true);
       const resultado: any = await processarEvidenciaPiso(cid, arq.id, "portaria_gm");
       const dados = resultado.dados ?? {};
-      dados.joinville_localizada === false
-        ? toast.warning("Metadados da publicação registrados. A linha de Joinville não foi extraída; a ausência no anexo ainda precisa de conferência humana.")
-        : dados.campos_nao_extraidos?.length
-        ? toast.warning(
-            `PDF processado no servidor. Confira manualmente: ${dados.campos_nao_extraidos.join(", ")}.`,
-          )
-        : toast.success("Portaria GM/MS processada no servidor e vinculada à competência.");
+      notificarPortariaProcessada(dados);
       onChange();
     } catch (e) {
       err(e);
@@ -374,13 +369,7 @@ export function EtapaPiso({
     try {
       const resultado: any = await processarEvidenciaPiso(cid, arq.id, "portaria_gm");
       const dados = resultado.dados ?? {};
-      dados.joinville_localizada === false
-        ? toast.warning("Metadados da publicação registrados. A linha de Joinville não foi extraída; a ausência no anexo ainda precisa de conferência humana.")
-        : dados.campos_nao_extraidos?.length
-        ? toast.warning(
-            `PDF reprocessado no servidor. Confira manualmente: ${dados.campos_nao_extraidos.join(", ")}.`,
-          )
-        : toast.success("Portaria GM/MS reprocessada no servidor.");
+      notificarPortariaProcessada(dados);
       onChange();
     } catch (e) {
       err(e);
