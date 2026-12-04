@@ -1,7 +1,8 @@
+import { requerAnulacaoContextoPiso } from "./execucao-afc";
 import { etapaLiberadaPiso, prerequisitosTransitivosEtapaPiso } from "./etapas";
 import { pendenciasEtapa, type CtxPiso } from "./regras";
 import { calcularReconferencia, contextoCompleto } from "./reconferencia";
-import { programacaoPagamentoProntaPiso, requerAnulacaoPiso } from "./anulacao";
+import { programacaoPagamentoProntaPiso } from "./anulacao";
 
 /** Contexto incompleto nunca equivale a uma etapa sem pendências. */
 export function pendenciasConclusao(n: number, ctx: CtxPiso | null | undefined): string[] {
@@ -17,7 +18,7 @@ export function pendenciasConclusao(n: number, ctx: CtxPiso | null | undefined):
     },
   });
   const reconferencia = calcularReconferencia(ctx);
-  const exigeAnulacao = requerAnulacaoPiso(ctx.obrigs);
+  const exigeAnulacao = requerAnulacaoContextoPiso(ctx);
   const requisitos = prerequisitosTransitivosEtapaPiso(n, ctx.comp.tipo_parcela, exigeAnulacao);
   const anteriores = reconferencia.filter((etapa) => requisitos.includes(etapa));
   if (anteriores.length)

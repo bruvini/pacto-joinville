@@ -14,7 +14,7 @@ function capitalizarPrimeira(valor: string): string {
   return valor ? valor.charAt(0).toLocaleUpperCase("pt-BR") + valor.slice(1) : valor;
 }
 
-export function montarNotificacaoPiso(competencia: string, usuarioNome: string) {
+export function montarNotificacaoPiso(competencia: string, usuarioNome: string, excepcional=false) {
   const competenciaPorExtenso = competenciaExtenso(competencia);
   const competenciaTitulo = capitalizarPrimeira(competenciaPorExtenso);
   const assinatura = usuarioNome.trim() || "[Usuário logado]";
@@ -23,7 +23,7 @@ export function montarNotificacaoPiso(competencia: string, usuarioNome: string) 
     assunto: `Piso de Enfermagem - ${competenciaTitulo}`,
     corpo: `Bom dia,
 
-Encaminhamos a programação de repasse referente à competência de ${competenciaPorExtenso} do recurso relativo ao Piso da Enfermagem, em consonância com as Portarias mensais e demais documentos.
+${excepcional ? `Encaminhamos a programação referente à cobertura financeira autorizada para esta instituição, relativa ao Piso da Enfermagem da competência de ${competenciaPorExtenso}, mediante utilização de saldo anterior, conforme documentos anexos. A programação não constitui confirmação do pagamento nem quitação de eventual saldo da apuração.` : `Encaminhamos a programação de repasse referente à competência de ${competenciaPorExtenso} do recurso relativo ao Piso da Enfermagem, em consonância com as Portarias mensais e demais documentos.`}
 
 Seguem em anexo:
 - Portaria mensal;

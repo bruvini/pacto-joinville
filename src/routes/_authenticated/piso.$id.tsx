@@ -1,3 +1,4 @@
+import { requerAnulacaoContextoPiso, type EstadoExecucaoP4 } from "@/lib/piso/execucao-afc";
 import { rotuloParcelaPiso } from "@/lib/piso/parcelas";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,7 @@ import { brl } from "@/lib/format";
 import { consultarFonte, reunirFontes } from "@/lib/piso/carregamento";
 import { pendenciasConclusao, validarConclusao } from "@/lib/piso/conclusao";
 import { conclusaoAutomaticaPermitidaPiso, assinaturaTentativaConclusaoPiso } from "@/lib/piso/conclusaoAutomatica";
-import { programacaoPagamentoProntaPiso, requerAnulacaoPiso } from "@/lib/piso/anulacao";
+import { programacaoPagamentoProntaPiso } from "@/lib/piso/anulacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SeiButton } from "@/components/inputs/SeiLink";
 import { calcularReconferencia, reconferenciaMudou, reconferenciaAposConclusao } from "@/lib/piso/reconferencia";
@@ -231,6 +232,12 @@ function PisoCompetencia() {
           if (error) throw new Error("Conciliação AFC: " + error.message);
           return { registro: data ?? null, habilitada: true };
         })(),
+        execucaoAfc: (async () => {
+          const { data, error } = await supabase.rpc("piso_p4_estado", { p_competencia:id });
+          if (error && ["42883","PGRST202"].includes(error.code)) return null;
+          if (error) throw new Error("Execução AFC: "+error.message);
+          return data as unknown as EstadoExecucaoP4 | null;
+        })(),
         reservasAfc: (async () => {
           const { data, error } = await supabase.from("piso_afc_conciliacoes")
             .select("conta_id,competencia_id,valor_reservado,situacao")
@@ -326,6 +333,7 @@ function PisoCompetencia() {
           notificacoesEmail: extra.data.notificacoesEmail,
           conciliacaoAfc: extra.data.conciliacaoAfc.registro,
           afcHabilitada: extra.data.conciliacaoAfc.habilitada,
+          execucaoAfc: extra.data.execucaoAfc,
           reservasAfc: extra.data.reservasAfc,
         }
       : null;
@@ -521,7 +529,7 @@ function PisoCompetencia() {
       comp.data.etapas_concluidas,
       calcularReconferencia(ctx),
       comp.data.tipo_parcela,
-      requerAnulacaoPiso(ctx.obrigs),
+      requerAnulacaoContextoPiso(ctx),
       programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs),
     ) &&
     (!comp.data.etapas_concluidas?.[String(etapaAbertaInterna)] || calcularReconferencia(ctx).includes(etapaAbertaInterna))
@@ -532,7 +540,7 @@ function PisoCompetencia() {
       ? (etapaParalelaSelecionada ??
         calcularReconferencia(ctx).find(n => pendenciasConclusao(n, ctx).length === 0) ??
         etapaAtualPiso(comp.data.etapas_concluidas, comp.data.tipo_parcela,
-          requerAnulacaoPiso(ctx.obrigs)))
+          requerAnulacaoContextoPiso(ctx)))
       : null;
   const precisaConclusaoAutomatica =
     alvoConclusaoAutomatica != null &&
@@ -591,7 +599,7 @@ function PisoCompetencia() {
   if (!comp.data) return <p className="text-sm">Competência não encontrada.</p>;
   const c = comp.data;
   const concl = c.etapas_concluidas ?? {};
-  const exigeAnulacao = requerAnulacaoPiso(extra.data?.obrigs ?? []);
+  const exigeAnulacao = ctx ? requerAnulacaoContextoPiso(ctx) : false;
   const programacaoPronta = !!ctx && programacaoPagamentoProntaPiso(ctx.docs, ctx.obrigs);
   const podeAcessar = (n: number) => etapaLiberadaPiso(n, concl, reconferenciaCalculada, c.tipo_parcela, exigeAnulacao, programacaoPronta);
   const atual = etapaAtualPiso(concl, c.tipo_parcela, exigeAnulacao);
@@ -742,6 +750,7 @@ function PisoCompetencia() {
                 encaminhamentos: extra.data?.encaminhamentos ?? [],
                 notificacoesEmail: extra.data?.notificacoesEmail ?? [],
                 conciliacaoAfc: extra.data?.conciliacaoAfc.registro ?? null,
+                execucaoAfc: extra.data?.execucaoAfc ?? null,
                 reservasAfc: extra.data?.reservasAfc ?? [],
                 assinaturas: extra.data?.assinaturas ?? [],
                 matriz: extra.data?.matriz ?? [],

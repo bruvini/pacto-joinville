@@ -55,6 +55,7 @@ export function gerarRelatorioExecutivoPiso(
     encaminhamentos?: any[];
     notificacoesEmail?: any[];
     conciliacaoAfc?: any;
+    execucaoAfc?: any;
     reservasAfc?: any[];
     assinaturas?: any[];
     matriz?: any[];
@@ -193,7 +194,8 @@ export function gerarRelatorioExecutivoPiso(
       return `<tr><td>${esc(p.prestadores?.nome_instituicao)}</td><td>${esc(destinatarios)}</td><td>${esc(notificacao?.assunto)}</td><td>${dataHora(notificacao?.enviado_em)}</td><td>${esc(notificacao?.enviado_por_nome)}</td><td>${esc(notificacao?.processo_sei_numero)}<br><small>${linkProcesso}</small></td></tr>`;
     })
     .join("");
-  const saldosAnulacao = saldosAnulacaoPiso(obrigacoes);
+  const coberturaP4 = extras.execucaoAfc?.vigente ? extras.execucaoAfc.cobertura : null;
+  const saldosAnulacao = comp.portaria_conferencia?.bloqueio_financeiro && (!coberturaP4 || coberturaP4.saldo_nao_coberto!==0) ? [] : saldosAnulacaoPiso(obrigacoes);
   const linhasAnulacao = saldosAnulacao.map(s => {
     const instituicao = participantes.find(p => p.id === s.participanteId)?.prestadores?.nome_instituicao;
     const solicitacao = documentos.find(d => d.obrigacao_id === s.obrigacaoId && d.tipo === "solicitacao_anulacao");
@@ -251,10 +253,10 @@ export function gerarRelatorioExecutivoPiso(
     .map(([l, v]) => `<div class="card"><small>${l}</small><b>${auditoriaAtual && v != null ? v : "Não apurado"}</b></div>`)
     .join("")}</div>
   <h3>2A. Conciliação Planilhas de Carga × InvestSUS</h3>${tabelaConciliacao("Críticas que exigem ação", (o) => o.severidade === "erro")}${tabelaConciliacao("Alertas para conferência", (o) => o.severidade === "alerta")}${tabelaConciliacao("Ausências sem complemento esperado", (o) => o.regra === "ausencia_sem_complemento")}${tabelaConciliacao("Fora da conciliação por erro de origem", (o) => o.regra === "fora_conciliacao_origem")}
-  <h3>Portaria GM/MS</h3>${comp.portaria_conferencia?.bloqueio_financeiro ? `<p class="note">Situação federal excepcional: ${esc(comp.portaria_conferencia.situacao)}. Aguardando decisão financeira; esta conferência não autoriza execução.</p>` : ""}<table><tr><td>Número</td><td>${esc(comp.portaria_gm_numero)}</td><td>Data do ato</td><td>${data(comp.portaria_gm_data_ato)}</td></tr><tr><td>Publicação</td><td>${data(comp.portaria_gm_data_publicacao)}</td><td>Edição / seção / página</td><td>${esc(comp.portaria_gm_edicao)} / ${esc(comp.portaria_gm_secao)} / ${esc(comp.portaria_gm_pagina)}</td></tr><tr><td>PDF</td><td>${hash(arquivoPortaria)}</td><td>DOU</td><td>${linkDou}</td></tr><tr><td>Homologado</td><td>${dinheiro(comp.valor_homologado)}</td><td>Desconto</td><td>${dinheiro(comp.desconto_saldo)}</td></tr><tr><td>Acerto</td><td>${dinheiro(comp.acerto_contas)}</td><td>Transferido</td><td>${dinheiro(comp.valor_transferido)}</td></tr></table>
+  <h3>Portaria GM/MS</h3>${comp.portaria_conferencia?.bloqueio_financeiro ? `<p class="note">Situação federal excepcional: ${esc(comp.portaria_conferencia.situacao)}. A conferência federal isolada não autoriza execução.</p>` : ""}<table><tr><td>Número</td><td>${esc(comp.portaria_gm_numero)}</td><td>Data do ato</td><td>${data(comp.portaria_gm_data_ato)}</td></tr><tr><td>Publicação</td><td>${data(comp.portaria_gm_data_publicacao)}</td><td>Edição / seção / página</td><td>${esc(comp.portaria_gm_edicao)} / ${esc(comp.portaria_gm_secao)} / ${esc(comp.portaria_gm_pagina)}</td></tr><tr><td>PDF</td><td>${hash(arquivoPortaria)}</td><td>DOU</td><td>${linkDou}</td></tr><tr><td>Homologado</td><td>${dinheiro(comp.valor_homologado)}</td><td>Desconto</td><td>${dinheiro(comp.desconto_saldo)}</td></tr><tr><td>Acerto</td><td>${dinheiro(comp.acerto_contas)}</td><td>Transferido</td><td>${dinheiro(comp.valor_transferido)}</td></tr></table>
   ${secaoAtosMunicipaisDetalhadaPiso(fontesRelatorio)}
   <p class="note">${esc(parecerMunicipal)}</p>
-  ${comp.portaria_conferencia?.bloqueio_financeiro ? `<p class="note">Manifestação financeira ACO: ${esc(comp.manifestacao_financeira_afc?.situacao ?? "em_analise")}. Valor em avaliação: ${dinheiro(comp.manifestacao_financeira_afc?.valor_proposto)}. Sem autorização de execução nesta fase.</p>` : ""}
+  ${comp.portaria_conferencia?.bloqueio_financeiro ? `<p class="note">Manifestação financeira ACO: ${esc(comp.manifestacao_financeira_afc?.situacao ?? "em_analise")}. Valor em avaliação: ${dinheiro(comp.manifestacao_financeira_afc?.valor_proposto)}. Cobertura vigente: ${dinheiro(coberturaP4?.autorizado)}. Reserva: ${dinheiro(coberturaP4?.reservado)}. Saldo apurado sem cobertura: ${dinheiro(coberturaP4?.saldo_nao_coberto)}. A reserva não representa novo repasse federal.</p>` : ""}
   <h2>4. Crédito recebido no FMS</h2><table><tr><td>Data</td><td>${data(comp.credito_fms_data)}</td><td>Valor efetivamente creditado</td><td>${dinheiro(comp.credito_fms_valor)}</td></tr><tr><td>Informação SEI</td><td>${esc(comp.credito_fms_referencia)}<br>Número SEI: ${esc(numeroSeiCreditoPiso(comp))}</td><td>Link SEI</td><td>${linkCredito}</td></tr><tr><td>Transferido / diferença</td><td>${dinheiro(comp.valor_transferido)} / ${comp.credito_fms_valor==null || comp.valor_transferido==null ? "Não informado" : brl(Number(comp.credito_fms_valor)-Number(comp.valor_transferido))}</td><td>Justificativa</td><td>${esc(comp.justificativa_credito)}</td></tr></table>
   <h2>4A. Conciliação Financeira da Assistência Complementar (controle complementar)</h2><p>${comp.portaria_conferencia?.bloqueio_financeiro ? "Competência excepcional: ausência de autorização financeira impede execução e encerramento." : "A ausência de conciliação bancária não equivale a disponibilidade comprovada nem impede o encerramento operacional."}</p>
   <p class="note">Situação: <b>${esc(situacaoAfc)}</b>. Fonte no âmbito do FMS: ${esc(contaFms?.identificacao)}.

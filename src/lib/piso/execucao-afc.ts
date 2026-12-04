@@ -1,0 +1,29 @@
+import { travaExcepcionalPiso } from "./conferencia-federal";
+import { requerAnulacaoPiso } from "./anulacao";
+import type { CtxPiso } from "./regras";
+export type CoberturaP4={decisao_id:string;autorizado:number;reservado:number;apurado:number;saldo_nao_coberto:number;municipal_vigente:boolean;etapa4_vigente:boolean;distribuicao:Record<string,{autorizado:number;devido:number;subempenhado:number;pago:number}>};
+export type EstadoExecucaoP4={integrada:boolean;vigente:boolean;cobertura:CoberturaP4|null};
+export function coberturaAfcP4(ctx:Pick<CtxPiso,"comp"|"execucaoAfc"|"conciliacaoAfc">):CoberturaP4|null{
+ if(!travaExcepcionalPiso(ctx.comp)||ctx.execucaoAfc?.integrada!==true||ctx.execucaoAfc.vigente!==true)return null;
+ const c=ctx.execucaoAfc.cobertura;
+ const livro=ctx.conciliacaoAfc as any;
+ if(!c||livro?.situacao!=="confirmada"||livro.autorizacao_saldo_anterior?.id!==c.decisao_id)return null;
+ return c;
+}
+export function execucaoAfcDisponivel(ctx:Pick<CtxPiso,"comp"|"execucaoAfc"|"conciliacaoAfc">,etapa:number){
+ if(!travaExcepcionalPiso(ctx.comp))return true;
+ const c=coberturaAfcP4(ctx);
+ if(!c||c.municipal_vigente!==true)return false;
+ if(etapa===4)return true;
+ if(c.etapa4_vigente!==true)return false;
+ if(etapa===9||etapa===10){if(c.saldo_nao_coberto!==0)return false;}
+ const requer=etapa>=7?[5,6]:etapa===6?[5]:[];
+ return requer.every(n=>ctx.comp.etapas_concluidas?.[String(n)]===true&&!ctx.comp.etapas_reconferir?.includes(n));
+}
+export function valorAlvoP4(ctx:CtxPiso,pid:string):number|null {
+ if(!travaExcepcionalPiso(ctx.comp))return ctx.parts.find(p=>p.id===pid)?.valor_devido??null;
+ return coberturaAfcP4(ctx)?.distribuicao[pid]?.autorizado??null;
+}
+export function requerAnulacaoContextoPiso(ctx:CtxPiso):boolean{
+ return (!travaExcepcionalPiso(ctx.comp)||execucaoAfcDisponivel(ctx,10))&&requerAnulacaoPiso(ctx.obrigs);
+}

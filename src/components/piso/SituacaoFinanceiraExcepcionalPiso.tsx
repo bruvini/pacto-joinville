@@ -1,3 +1,4 @@
+import { ResumoCoberturaAfcPiso } from "./ResumoCoberturaAfcPiso";
 import { AutorizacaoSaldoAfcPiso } from "./AutorizacaoSaldoAfcPiso";
 import { CadastroContaAfcPiso } from "./CadastroContaAfcPiso";
 import { useState } from "react";
@@ -19,9 +20,9 @@ export function SituacaoFinanceiraExcepcionalPiso({ctx,canEdit,onChange}:{ctx:Ct
  const enviar=async()=>{setBusy(true);try{const pedido={situacao,conta_id:saldo?conta:null,valor_proposto:saldo?Number(valor):null,numero_sei:sei,link_sei:link,justificativa:just,fundamentacao:norma,referencia_orcamentaria:orc};const {data,error}=await supabase.from("piso_competencias").update({manifestacao_financeira_afc:pedido}).eq("id",c.id).select("id").single();if(error||!data)throw error??new Error("Registro não confirmado.");toast.success("Manifestação registrada; execução permanece bloqueada.");onChange();}catch(e){toast.error((e as any)?.message??String(e));}finally{setBusy(false);}};
  return <section className="space-y-4 rounded-lg border p-4">
  <h3 className="font-semibold">Disponibilidade financeira — situação excepcional</h3>
- <p className="text-sm text-muted-foreground">A ausência no anexo não comprova saldo nem crédito. A ACO registra a manifestação documental. A autorização de cobertura e a reserva são registradas pela ACO abaixo. A execução financeira permanece protegida até a integração operacional.</p>
+ <p className="text-sm text-muted-foreground">A ausência no anexo não comprova saldo nem crédito. A ACO registra a manifestação documental. A autorização de cobertura e a reserva são registradas pela ACO abaixo. A execução depende de cobertura vigente e dos atos municipais e financeiros concluídos.</p>
  <div className="grid gap-2 sm:grid-cols-3">{[["Apurado InvestSUS",c.valor_apurado_investsus],["Crédito efetivo registrado",c.credito_fms_valor],["Valor em avaliação",atual?.valor_proposto]].map(([l,v])=><div key={String(l)} className="rounded border p-3"><p className="text-xs">{l}</p><b>{v==null?"Não informado":brl(Number(v))}</b></div>)}</div>
- <p className="rounded bg-muted p-3 text-sm">Manifestação atual: <b>{rotulos[atual?.situacao]??"Em análise"}</b>. Execução bloqueada.{atual?.registrado_em&&<> Registro: {new Date(atual.registrado_em).toLocaleString("pt-BR")}. SEI: {atual.numero_sei}.</>}</p>
+ <p className="rounded bg-muted p-3 text-sm">Manifestação atual: <b>{rotulos[atual?.situacao]??"Em análise"}</b>. A manifestação isolada não autoriza execução.{atual?.registrado_em&&<> Registro: {new Date(atual.registrado_em).toLocaleString("pt-BR")}. SEI: {atual.numero_sei}.</>}</p>
  {atual && <div className="rounded border p-3 text-xs space-y-1"><p>Justificativa: {atual.justificativa}</p><p>Fundamentação: {atual.fundamentacao || "Não informada"}</p><p>Referência orçamentária: {atual.referencia_orcamentaria || "Não informada"}</p><p>Documento SEI: {atual.numero_sei}</p></div>}
  {atual?.extrato && <p className="text-xs">Fotografia registrada: {atual.extrato.identificacao} · {atual.extrato.data_saldo} · saldo {brl(atual.extrato.saldo_bancario)} · compromissos {brl(atual.extrato.compromissos_preexistentes)} · outras reservas {brl(atual.extrato.outras_reservas)} · disponibilidade aritmética {brl(atual.extrato.disponibilidade)}. A manifestação isolada não constitui reserva.</p>}
  {!pode ? <p className="text-xs text-muted-foreground">Registro da manifestação reservado à ACO. A ACP pode acompanhar a decisão.</p> : <div className="space-y-2">
@@ -32,5 +33,6 @@ export function SituacaoFinanceiraExcepcionalPiso({ctx,canEdit,onChange}:{ctx:Ct
  </div>}
  <CadastroContaAfcPiso contas={contas.data??[]} pode={canEdit && roles.includes("admin")} onChange={()=>void contas.refetch()} />
  <AutorizacaoSaldoAfcPiso ctx={ctx} pode={pode} onChange={onChange}/>
+ <ResumoCoberturaAfcPiso ctx={ctx}/>
  </section>;
 }

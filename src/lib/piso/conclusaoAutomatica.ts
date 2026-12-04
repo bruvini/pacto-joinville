@@ -24,6 +24,7 @@ export function assinaturaTentativaConclusaoPiso(etapa: number, ctx: CtxPiso): s
     ctx.comp.etapas_reconferir,
     ctx.comp.valor_homologado,
     ctx.comp.portaria_conferencia,
+    ctx.execucaoAfc,
     (ctx.arquivos ?? []).map(a=>[a.id,a.sha256]),
     ctx.comp.valor_apurado_investsus,
     ctx.comp.credito_fms_data, ctx.comp.credito_fms_valor, ctx.comp.credito_fms_referencia,

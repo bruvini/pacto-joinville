@@ -1,5 +1,5 @@
+import { requerAnulacaoContextoPiso } from "./execucao-afc";
 import { etapasVisiveisPiso, prerequisitosTransitivosEtapaPiso } from "./etapas";
-import { requerAnulacaoPiso } from "./anulacao";
 import { pendenciasEtapa, type CtxPiso } from "./regras";
 
 export function contextoCompleto(ctx: CtxPiso | null | undefined): ctx is CtxPiso {
@@ -22,7 +22,7 @@ export function contextoCompleto(ctx: CtxPiso | null | undefined): ctx is CtxPis
 /** Preserva as marcações dos triggers até reconferência explícita pelo usuário. */
 export function calcularReconferencia(ctx: CtxPiso): number[] {
   const etapas = new Set<number>(ctx.comp.etapas_reconferir ?? []);
-  const requerAnulacao = requerAnulacaoPiso(ctx.obrigs);
+  const requerAnulacao = requerAnulacaoContextoPiso(ctx);
   const concluidas = ctx.comp.etapas_concluidas ?? {};
   for (const etapa of etapasVisiveisPiso(ctx.comp.tipo_parcela, requerAnulacao)) {
     if (!concluidas[String(etapa.n)]) continue;

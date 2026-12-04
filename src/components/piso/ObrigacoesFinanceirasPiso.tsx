@@ -1,3 +1,5 @@
+import { valorAlvoP4, coberturaAfcP4 } from "@/lib/piso/execucao-afc";
+import { travaExcepcionalPiso } from "@/lib/piso/conferencia-federal";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +55,8 @@ export function ObrigacoesFinanceirasPiso({
   salvarObrigacao,
   onChange,
 }: Props) {
+  const excepcional = travaExcepcionalPiso(ctx.comp);
+  const cobertura = coberturaAfcP4(ctx);
   const doc = renderDocumento;
   const saveObrig = salvarObrigacao;
   const [aberto, setAberto] = useState<string | null>(null);
@@ -110,9 +114,9 @@ export function ObrigacoesFinanceirasPiso({
         return <section key={part.id} className="space-y-3 rounded-lg border p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><h3 className="font-semibold">{nomeInst(part)}</h3>
-              {etapa === 6 && <p className="text-xs text-muted-foreground">Devido: {part.valor_devido == null ? "A apurar" : brl(part.valor_devido)} · Total das solicitações: {brl(total)}</p>}
+              {etapa === 6 && <p className="text-xs text-muted-foreground">Devido: {part.valor_devido == null ? "A apurar" : brl(part.valor_devido)} {excepcional && <>· Cobertura: {valorAlvoP4(ctx,part.id)==null?"A confirmar":brl(valorAlvoP4(ctx,part.id))} </>}· Total das solicitações: {brl(total)}</p>}
             </div>
-            {etapa===6 && canEdit && <Button size="sm" variant="outline" disabled={busy || !registradas.length} onClick={()=>{setNovaNe(registradas.length===1?registradas[0].id:"");setNovaInstituicao(part.id);}}><Plus className="mr-1 h-4 w-4"/>Cadastrar solicitação de subempenho</Button>}
+            {etapa===6 && canEdit && (!excepcional || Number(cobertura?.distribuicao[part.id]?.autorizado??0)>0) && <Button size="sm" variant="outline" disabled={busy || !registradas.length} onClick={()=>{setNovaNe(registradas.length===1?registradas[0].id:"");setNovaInstituicao(part.id);}}><Plus className="mr-1 h-4 w-4"/>Cadastrar solicitação de subempenho</Button>}
           </div>
           {etapa===6 && <p className="text-xs text-muted-foreground">Uma NE pode ter nenhuma, uma ou várias solicitações; selecione a nota dentro da solicitação.</p>}
           {etapa===6 && <Dialog open={novaInstituicao===part.id} onOpenChange={open=>{if(!open && !busy){setNovaInstituicao(null);setNovaNe("");}}}>
@@ -130,8 +134,8 @@ export function ObrigacoesFinanceirasPiso({
           {notas.map(o=>{
         const nota = acharDoc(ctx.docs, "nota_empenho", { obrigacao_id: o.id });
         const cadeias = (ctx.subempenhos ?? []).filter(s => s.obrigacao_id === o.id);
-        const valorReferencia = valorLiquidadoNe(o, ctx.obrigs, ctx.subempenhos) ?? (!modoSubempenhoExplicito(o.participante_id, ctx.obrigs, ctx.subempenhos) ? part.valor_devido : null);
-        const usaPagamento = obrigacaoRequerPagamento(o, ctx.obrigs, ctx.subempenhos);
+        const valorReferencia = excepcional ? (cadeias.some(s=>s.valor==null)?null:totalSubempenhado(o.id,cadeias)) : valorLiquidadoNe(o, ctx.obrigs, ctx.subempenhos) ?? (!modoSubempenhoExplicito(o.participante_id, ctx.obrigs, ctx.subempenhos) ? part.valor_devido : null);
+        const usaPagamento = excepcional ? totalSubempenhado(o.id,cadeias)>0 : obrigacaoRequerPagamento(o, ctx.obrigs, ctx.subempenhos);
         return (
           <div key={o.id} className="space-y-3 rounded-md border p-3">
             <p className="text-sm font-semibold">NE {nota?.numero ?? "a registrar"} · {etapa===6 ? `Empenhado: ${o.valor_empenhado == null ? "A informar" : brl(o.valor_empenhado)}` : `A pagar: ${valorReferencia == null ? "A informar" : brl(valorReferencia)}`}</p>
@@ -154,7 +158,7 @@ export function ObrigacoesFinanceirasPiso({
                     <div className="flex flex-wrap items-center gap-2"><div className="mr-auto"><p className="font-medium">Solicitação {s.sequencia}{s.legado ? " · registro anterior" : ""}</p><p className="text-xs text-muted-foreground">{s.valor == null ? "Valor a informar" : brl(s.valor)}</p></div><Badge variant="outline">{docCompleto(ctx, sub) && avisoEncaminhado ? "Subempenho registrado" : avisoEncaminhado ? "Aguardando subempenho" : solicitacaoCompleta ? "Em liquidação" : "Solicitação em andamento"}</Badge><Button size="sm" variant="outline" onClick={() => setAberto(s.id)}>Abrir solicitação</Button></div>
                     <Dialog open={aberto === s.id} onOpenChange={open => setAberto(open ? s.id : null)}><DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto"><DialogHeader><DialogTitle>Solicitação de subempenho · {nomeInst(part)}</DialogTitle><DialogDescription>NE {nota?.numero ?? "a informar"} · {valorReferencia == null ? "Valor a informar" : brl(valorReferencia)}</DialogDescription></DialogHeader>
                     <label className="grid gap-2 text-sm font-medium rounded-md border p-3">Nota de empenho vinculada
-                      <select className="h-10 rounded-md border bg-background px-3 text-sm" value={o.id} disabled={dis || busy || impedimentoAlteracao(o)} onChange={e=>{const destino=registradas.find(n=>n.id===e.target.value);if(destino) void trocarNe(s,destino,o);}}>
+                      <select className="h-10 rounded-md border bg-background px-3 text-sm" value={o.id} disabled={excepcional || dis || busy || impedimentoAlteracao(o)} onChange={e=>{const destino=registradas.find(n=>n.id===e.target.value);if(destino) void trocarNe(s,destino,o);}}>
                         {!registradas.some(n=>n.id===o.id) && <option value={o.id}>NE {nota?.numero ?? "a registrar"}</option>}
                         {registradas.map(n=><option key={n.id} value={n.id} disabled={n.id!==o.id && !!impedimentoAlteracao(n)}>NE {acharDoc(ctx.docs,"nota_empenho",{obrigacao_id:n.id})?.numero} · {n.ne_saldo_disponivel != null ? `Saldo global ${brl(Number(n.ne_saldo_disponivel))}` : brl(n.valor_empenhado)}</option>)}
                       </select>
