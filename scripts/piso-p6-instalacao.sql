@@ -15,6 +15,9 @@ DO $p6$ BEGIN
  IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_validar_documento_cadeia()')),'[[:space:]]+','','g')) IS DISTINCT FROM 'd9d07ed83dd921acf6e4de9207ca6b0f' THEN RAISE EXCEPTION 'Contrato divergente: piso_validar_documento_cadeia.'; END IF;
  IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_validar_saldo_ne_global()')),'[[:space:]]+','','g')) IS DISTINCT FROM '0dac4968b77c0743c5dad1a444976e9c' THEN RAISE EXCEPTION 'Contrato divergente: piso_validar_saldo_ne_global.'; END IF;
  IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_bloquear_anulacao_sem_programacao()')),'[[:space:]]+','','g')) IS DISTINCT FROM '517bc09d89c34b74afde6a09067e6fe4' THEN RAISE EXCEPTION 'Contrato divergente: piso_bloquear_anulacao_sem_programacao.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_validar_dependencias_conclusao()')),'[[:space:]]+','','g')) IS DISTINCT FROM 'cb910af91748fd1b321cb495ec1d7323' THEN RAISE EXCEPTION 'Contrato divergente: piso_validar_dependencias_conclusao.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_validar_fluxo_anulacao_concluida()')),'[[:space:]]+','','g')) IS DISTINCT FROM '72ffb82dd422fa25b381e5b3833a4bf4' THEN RAISE EXCEPTION 'Contrato divergente: piso_validar_fluxo_anulacao_concluida.'; END IF;
+ IF md5(regexp_replace((SELECT prosrc FROM pg_proc WHERE oid=to_regprocedure('public.piso_saldo_anulavel_ne(uuid)')),'[[:space:]]+','','g')) IS DISTINCT FROM '4e3fa88907e2eebfd7dd9ce7c221b546' THEN RAISE EXCEPTION 'Contrato divergente: piso_saldo_anulavel_ne.'; END IF;
 END $p6$;
 CREATE TEMP TABLE piso_p6_snapshot_antes ON COMMIT DROP AS
 SELECT 'piso_competencias' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_competencias x
@@ -39,7 +42,7 @@ SELECT 'piso_afc_conciliacoes' AS tabela,count(*) AS registros,md5(COALESCE(stri
 UNION ALL
 SELECT 'piso_afc_contas_fms' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_afc_contas_fms x
 UNION ALL
-SELECT 'historico_logs' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.historico_logs x;
+SELECT 'historico_logs' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.historico_logs x WHERE x.piso_competencia_id IS NOT NULL;
 DO $preflight$ BEGIN
  IF regexp_replace((SELECT prosrc FROM pg_proc WHERE oid='public.piso_p1b_guarda_competencia()'::regprocedure),'[[:space:]]+','','g') IS DISTINCT FROM regexp_replace($baseline$
 DECLARE anterior jsonb; pedido jsonb; situacao text; pdf public.piso_arquivos%ROWTYPE; bloqueio boolean:=false; n integer; mudou boolean; confirmado boolean;
@@ -1187,6 +1190,21 @@ $$;
 REVOKE ALL ON FUNCTION public.piso_p5_auditar_reconferencia() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER trg_piso_p5_auditar_reconferencia AFTER UPDATE ON public.piso_competencias FOR EACH ROW EXECUTE FUNCTION public.piso_p5_auditar_reconferencia();
 
+-- Rótulos exclusivos dos gatilhos novos: não permitir que o cliente simule auditoria.
+CREATE OR REPLACE FUNCTION public.piso_p6_guardar_trilha()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE dono name;
+BEGIN
+ IF NEW.acao LIKE 'Piso · Evento documental:%' OR NEW.acao IN ('Piso · Reconferência sinalizada','Piso · Reconferência confirmada') THEN
+  SELECT pg_get_userbyid(proowner) INTO dono FROM pg_proc WHERE oid='public.piso_p5_auditar_pagamento()'::regprocedure;
+  IF current_user<>dono OR NEW.piso_competencia_id IS NULL THEN RAISE EXCEPTION 'Evento de auditoria reservado aos gatilhos do servidor.' USING ERRCODE='42501'; END IF;
+ END IF;
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.piso_p6_guardar_trilha() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER trg_piso_p6_guardar_trilha BEFORE INSERT ON public.historico_logs FOR EACH ROW EXECUTE FUNCTION public.piso_p6_guardar_trilha();
+
 CREATE TEMP TABLE piso_p6_snapshot_depois ON COMMIT DROP AS
 SELECT 'piso_competencias' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_competencias x
 UNION ALL
@@ -1210,13 +1228,14 @@ SELECT 'piso_afc_conciliacoes' AS tabela,count(*) AS registros,md5(COALESCE(stri
 UNION ALL
 SELECT 'piso_afc_contas_fms' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.piso_afc_contas_fms x
 UNION ALL
-SELECT 'historico_logs' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.historico_logs x;
+SELECT 'historico_logs' AS tabela,count(*) AS registros,md5(COALESCE(string_agg(to_jsonb(x)::text,E'\n' ORDER BY to_jsonb(x)::text),'')) AS hash FROM public.historico_logs x WHERE x.piso_competencia_id IS NOT NULL;
 DO $p6_post$ BEGIN
  IF EXISTS(SELECT 1 FROM (SELECT * FROM piso_p6_snapshot_antes EXCEPT SELECT * FROM piso_p6_snapshot_depois) x) OR EXISTS(SELECT 1 FROM (SELECT * FROM piso_p6_snapshot_depois EXCEPT SELECT * FROM piso_p6_snapshot_antes) x) THEN RAISE EXCEPTION 'Instalação alterou dados existentes; transação cancelada.'; END IF;
  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.piso_p4_pagamentos'::regclass) OR has_table_privilege('anon','public.piso_p4_pagamentos','SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated','public.piso_p4_pagamentos','INSERT,UPDATE,DELETE') OR NOT has_table_privilege('authenticated','public.piso_p4_pagamentos','SELECT') THEN RAISE EXCEPTION 'Permissões inesperadas do livro de pagamentos.'; END IF;
  IF (SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg_piso_p5_%' AND NOT tgisinternal AND tgenabled='O')<>5 THEN RAISE EXCEPTION 'Gatilhos P5 incompletos.'; END IF;
  IF (SELECT count(*) FROM pg_trigger WHERE tgname='trg_piso_p1b_execucao' AND tgfoid='public.piso_p4_guarda_movimento()'::regprocedure AND tgenabled='O')<>6 THEN RAISE EXCEPTION 'Guardas P4 incompletas.'; END IF;
  IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND (p.proname LIKE 'piso_p4_%' OR p.proname LIKE 'piso_p5_%') AND has_function_privilege('anon',p.oid,'EXECUTE')) THEN RAISE EXCEPTION 'Função P4/P5 exposta ao anon.'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='trg_piso_p6_guardar_trilha' AND tgrelid='public.historico_logs'::regclass AND tgenabled='O') OR has_function_privilege('anon','public.piso_p6_guardar_trilha()','EXECUTE') THEN RAISE EXCEPTION 'Proteção da trilha incompleta.'; END IF;
  IF EXISTS(SELECT 1 FROM public.piso_p4_pagamentos) THEN RAISE EXCEPTION 'Livro deveria iniciar vazio.'; END IF;
 END $p6_post$;
 SELECT jsonb_build_object('piso_p6_instalacao',jsonb_build_object('dados_preservados',true,'tabelas_conferidas',(SELECT count(*) FROM piso_p6_snapshot_antes),'guardas_execucao',6,'guardas_reconferencia',5,'eventos',0,'rls',true)) AS resultado;

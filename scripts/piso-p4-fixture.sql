@@ -27,3 +27,11 @@ ALTER TABLE public.piso_competencias ADD COLUMN IF NOT EXISTS competencia text D
 ALTER TABLE public.piso_obrigacoes ADD COLUMN IF NOT EXISTS exercicio integer;
 INSERT INTO public.piso_assinatura_matriz(tipo_documento,slot_key,opcional) VALUES ('solicitacao_ne','auditor_fiscal',false),('solicitacao_ne','comissao',false),('solicitacao_ne','coordenador_ufi',false),('solicitacao_ne','diretora_financeira',false),('solicitacao_liquidacao','comissao',false),('aviso_liquidacao','comissao',false);
 INSERT INTO public.piso_documento_assinaturas(documento_id,slot) SELECT '70000000-0000-0000-0000-000000000002',slot_key FROM public.piso_assinatura_matriz WHERE tipo_documento='solicitacao_ne';
+
+-- Matriz sintética com os quatro slots obrigatórios observados em produção.
+ALTER TABLE public.piso_assinatura_matriz ADD COLUMN cargos text[] DEFAULT ARRAY['Cargo fixture'];
+ALTER TABLE public.piso_documento_assinaturas ADD COLUMN servidor_nome text DEFAULT 'Signatário fixture', ADD COLUMN cargo text DEFAULT 'Cargo fixture', ADD COLUMN assinado_em timestamptz DEFAULT now();
+ALTER TABLE public.piso_encaminhamentos ADD COLUMN destino text;
+ALTER TABLE public.piso_documentos ADD COLUMN created_at timestamptz DEFAULT now();
+INSERT INTO public.piso_assinatura_matriz(tipo_documento,slot_key,opcional) VALUES ('solicitacao_anulacao','fiscal',false),('solicitacao_anulacao','gerente',false),('solicitacao_anulacao','diretor',false),('solicitacao_anulacao','financeira',false);
+GRANT INSERT ON public.historico_logs TO authenticated;

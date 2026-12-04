@@ -7,6 +7,7 @@ SELECT jsonb_build_object('piso_p6',jsonb_build_object(
  'eventos',(SELECT count(*) FROM public.piso_p4_pagamentos),
  'guardas_execucao',(SELECT count(*) FROM pg_trigger WHERE tgname='trg_piso_p1b_execucao' AND tgfoid='public.piso_p4_guarda_movimento()'::regprocedure AND tgenabled='O'),
  'guardas_reconferencia',(SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'trg_piso_p5_%' AND NOT tgisinternal AND tgenabled='O'),
+ 'guarda_trilha',(SELECT count(*) FROM pg_trigger WHERE tgname='trg_piso_p6_guardar_trilha' AND tgrelid='public.historico_logs'::regclass AND tgenabled='O'),
  'rls',(SELECT relrowsecurity FROM pg_class WHERE oid='public.piso_p4_pagamentos'::regclass),
  'anon_leitura',has_table_privilege('anon','public.piso_p4_pagamentos','SELECT'),
  'escrita_direta',has_table_privilege('authenticated','public.piso_p4_pagamentos','INSERT,UPDATE,DELETE'),

@@ -81,3 +81,22 @@ DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.historico_logs WHERE piso_competencia_id='10000000-0000-0000-0000-000000000001' AND acao='Piso · Reconferência sinalizada' AND detalhes->'motivos' ? 'apuracao_alterada') OR NOT EXISTS(SELECT 1 FROM public.historico_logs WHERE piso_competencia_id='10000000-0000-0000-0000-000000000001' AND acao='Piso · Reconferência confirmada') THEN RAISE EXCEPTION 'Histórico de reconferência não registrado'; END IF;
 END $$;
 RESET ROLE;
+
+-- P6: anulação, encerramento e trilha reservada ao servidor.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $$ BEGIN BEGIN INSERT INTO public.historico_logs(piso_competencia_id,usuario_id,acao,detalhes) VALUES('10000000-0000-0000-0000-000000000001',auth.uid(),'Piso · Reconferência confirmada','{}'); RAISE EXCEPTION 'FALHA: trilha forjada'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $$;
+UPDATE public.piso_competencias SET manifestacao_financeira_afc='{"situacao":"saldo_confirmado","referencia":"Conferência final da disponibilidade"}' WHERE id='10000000-0000-0000-0000-000000000001';
+DO $$ DECLARE n integer; BEGIN FOREACH n IN ARRAY ARRAY[2,3,4,5,6,7,8] LOOP UPDATE public.piso_competencias SET etapas_reconferir=array_remove(etapas_reconferir,n) WHERE id='10000000-0000-0000-0000-000000000001'; END LOOP; END $$;
+DO $$ BEGIN BEGIN UPDATE public.piso_competencias SET etapas_concluidas=etapas_concluidas||'{"9":true}',status='encerrada' WHERE id='10000000-0000-0000-0000-000000000001'; RAISE EXCEPTION 'FALHA: encerrou antes da anulação'; EXCEPTION WHEN check_violation THEN NULL; END; END $$;
+INSERT INTO public.piso_documentos(id,competencia_id,tipo,numero_sei,link_sei,data_documento,obrigacao_id) VALUES('70000000-0000-0000-0000-000000000020','10000000-0000-0000-0000-000000000001','solicitacao_anulacao','160','https://sei.example.org/160','2026-12-04','40000000-0000-0000-0000-000000000001');
+DO $$ BEGIN BEGIN INSERT INTO public.piso_encaminhamentos(id,documento_id,acao,destino) VALUES(gen_random_uuid(),'70000000-0000-0000-0000-000000000020','encaminhado','SEFAZ.UCG.AEO'); RAISE EXCEPTION 'FALHA: envio sem quatro assinaturas'; EXCEPTION WHEN check_violation THEN NULL; END; END $$;
+INSERT INTO public.piso_documento_assinaturas(documento_id,slot) SELECT '70000000-0000-0000-0000-000000000020',slot_key FROM public.piso_assinatura_matriz WHERE tipo_documento='solicitacao_anulacao' AND NOT opcional;
+INSERT INTO public.piso_encaminhamentos(id,documento_id,acao,destino) VALUES(gen_random_uuid(),'70000000-0000-0000-0000-000000000020','encaminhado','SEFAZ.UCG.AEO');
+INSERT INTO public.piso_documentos(id,competencia_id,tipo,numero_sei,link_sei,data_documento,obrigacao_id) VALUES('70000000-0000-0000-0000-000000000021','10000000-0000-0000-0000-000000000001','aviso_anulacao','161','https://sei.example.org/161','2026-12-04','40000000-0000-0000-0000-000000000001');
+UPDATE public.piso_obrigacoes SET valor_anulado=5900.32 WHERE id='40000000-0000-0000-0000-000000000001';
+UPDATE public.piso_competencias SET etapas_concluidas=etapas_concluidas||'{"10":true}' WHERE id='10000000-0000-0000-0000-000000000001';
+UPDATE public.piso_competencias SET etapas_concluidas=etapas_concluidas||'{"9":true}',relatorio_gerado_em=now(),status='encerrada' WHERE id='10000000-0000-0000-0000-000000000001';
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM public.piso_competencias WHERE id='10000000-0000-0000-0000-000000000001' AND status='encerrada') OR (SELECT valor_pago FROM public.piso_obrigacoes WHERE id='40000000-0000-0000-0000-000000000001')<>10099.68 THEN RAISE EXCEPTION 'Encerramento ou valor pago incorreto'; END IF; END $$;
+RESET ROLE;
+SELECT 'P6: anulação e encerramento testados com as dependências e os quatro slots obrigatórios' AS resultado;
